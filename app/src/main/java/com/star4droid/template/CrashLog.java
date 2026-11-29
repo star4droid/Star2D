@@ -101,7 +101,7 @@ public class CrashLog {
 						done.run();
 					}
 				}).create();
-		d.show();
+		d.show(); com.star4droid.star2d.ui.Ui.fitDialog(d);
 		d.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(new android.view.View.OnClickListener() {
 			public void onClick(android.view.View v) {
 				ClipboardManager cm = (ClipboardManager) a.getSystemService(Context.CLIPBOARD_SERVICE);

@@ -155,27 +155,32 @@ public class CustomBody extends Image implements PlayerItem {
 			//define its properties
 			ChainShape shape = new ChainShape();
 			ArrayList<Vector2> array = new ArrayList<>();
-			if(!customDef.Points.equals("")){
-                String pointsStr = customDef.Points;
-                for (String point : pointsStr.split("-")) {
-                    String[] coords = point.split(",");
-                    if (coords.length == 2) {
-        				try {
-                        	// scaled like the picture (same as the editor outline)
-                        	float px = (Utils.getFloat(coords[0]) * width - width*0.5f) * customDef.Scale_X;
-                        	float py = ((1 - Utils.getFloat(coords[1])) * height - height*0.5f) * customDef.Scale_Y; // Flip Y-axis
-                        	array.add(new Vector2((UI ? 1 : StageImp.WORLD_SCALE) * px,(UI ? 1 : StageImp.WORLD_SCALE) *  py));
-        				} catch(Exception e){}
-                    }
-                }
-    			Vector2[] points = new Vector2[array.size()];
-    			int po = 0;
-    			for(Vector2 vec:array){
-    			    points[po] = vec;
-    			    po++;
-    			}
-    			shape.createLoop(points);
+			// the outline: "x,y-x,y-..." in 0..1 of the picture. Read every number in order and pair them, so a
+			// missing '-' (old default "0,0-1,0,1,1-0,1") still gives its points; fewer than 3 distinct points
+			// would abort Box2D natively (no body, no OnBodyCreated), so the picture's rectangle is used instead.
+			java.util.ArrayList<Float> nums = new java.util.ArrayList<>();
+			for (String n : customDef.Points.split("[,\\-\\s;]+")) {
+			    if (n.isEmpty()) continue;
+			    try { nums.add(Float.parseFloat(n)); } catch (Exception e) {}
 			}
+			for (int i = 0; i + 1 < nums.size(); i += 2) {
+			    float px = (nums.get(i) * width - width*0.5f) * customDef.Scale_X;
+			    float py = ((1 - nums.get(i + 1)) * height - height*0.5f) * customDef.Scale_Y; // Flip Y-axis
+			    Vector2 v = new Vector2((UI ? 1 : StageImp.WORLD_SCALE) * px, (UI ? 1 : StageImp.WORLD_SCALE) * py);
+			    boolean same = false;
+			    for (Vector2 o : array) if (o.dst2(v) < 0.000025f) { same = true; break; }
+			    if (!same) array.add(v);
+			}
+			if (array.size() < 3) {
+			    array.clear();
+			    float hw = (UI ? 1 : StageImp.WORLD_SCALE) * width * 0.5f * Math.abs(customDef.Scale_X),
+			          hh = (UI ? 1 : StageImp.WORLD_SCALE) * height * 0.5f * Math.abs(customDef.Scale_Y);
+			    if (hw < 0.01f) hw = 0.01f;
+			    if (hh < 0.01f) hh = 0.01f;
+			    array.add(new Vector2(-hw, -hh)); array.add(new Vector2(hw, -hh));
+			    array.add(new Vector2(hw, hh)); array.add(new Vector2(-hw, hh));
+			}
+			shape.createLoop(array.toArray(new Vector2[0]));
 			FixtureDef fx = new FixtureDef();
 			fx.shape = shape;
 			fx.friction=customDef.friction;

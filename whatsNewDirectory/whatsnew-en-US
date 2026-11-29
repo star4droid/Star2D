@@ -1,6 +1,7 @@
-New: World Builder in the editor (build icon in the top bar): land, trees, houses, water and colliders.
-New 3D element "World": shows a world in your scene with its ground and colliders.
-New: Shader library beside the Shader property: 57 ready shaders with pictures.
-Blocks in the list look like the real blocks.
-UI holder and World: Edit, Choose and New at the top of the properties.
-Home: "Support" with community links, Telegram and platform icons.
+New: Blocks Store tab in the Market: share and get custom blocks and whole sections.
+New: World Builder in the editor, and the 3D "World" element.
+Shader library: 57 ready shaders. Skybox image picker.
+Camera Zoom: 1 = normal view, bigger = farther.
+No ads button in the editor.
+Dialogs scroll and always show their buttons.
+Fix: OnBodyCreated of custom bodies.

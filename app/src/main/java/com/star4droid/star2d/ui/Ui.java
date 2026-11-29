@@ -304,6 +304,106 @@ public final class Ui {
         return l;
     }
 
+    /**
+     * Layout of a list inside a dialog: {@code height} when there is room, smaller when the screen is short (landscape),
+     * so the dialog's title, other rows and buttons stay on screen and the list scrolls.
+     */
+    public static LinearLayout.LayoutParams shrinkable(int width, int height) {
+        return new LinearLayout.LayoutParams(width, height, 1f);
+    }
+
+    /**
+     * Keeps a shown dialog inside the visible part of the screen. The editor hides the system bars; when a dialog opens
+     * they can come back over its bottom (its Save / Cancel buttons) until the next layout (keyboard, resume). This caps
+     * the dialog's height to the screen minus the bars and, when its content is still taller and has no list of its own,
+     * lets that content scroll. Call right after show(); returns the dialog.
+     */
+    public static <T extends android.app.Dialog> T fitDialog(T d) {
+        if (d == null) return null;
+        try {
+            final android.view.Window w = d.getWindow();
+            if (w == null) return d;
+            final View decor = w.getDecorView();
+            final Runnable fit = () -> {
+                try {
+                    if (!d.isShowing()) return;
+                    int maxH = usableHeight(d.getContext());
+                    if (maxH <= 0) return;
+                    wrapTallContent(d, maxH);
+                    int h = decor.getHeight();
+                    if (h > maxH) {
+                        android.view.WindowManager.LayoutParams lp = w.getAttributes();
+                        w.setLayout(lp.width, maxH);
+                    }
+                } catch (Throwable ignored) {
+                }
+            };
+            decor.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
+                if (b - t != ob - ot) decor.post(fit);
+            });
+            decor.post(fit);
+        } catch (Throwable ignored) {
+        }
+        return d;
+    }
+
+    /** Height a dialog may use: the screen minus the system bars and cutout (even while they are hidden), minus a margin. */
+    static int usableHeight(Context c) {
+        android.app.Activity a = activityOf(c);
+        android.util.DisplayMetrics dm = c.getResources().getDisplayMetrics();
+        int screenH = dm.heightPixels, top = 0, bottom = 0;
+        if (a != null) {
+            View root = a.getWindow().getDecorView();
+            if (root.getHeight() > 0) screenH = root.getHeight();
+            androidx.core.view.WindowInsetsCompat in = androidx.core.view.ViewCompat.getRootWindowInsets(root);
+            if (in != null) {
+                androidx.core.graphics.Insets i = in.getInsetsIgnoringVisibility(androidx.core.view.WindowInsetsCompat.Type.systemBars() | androidx.core.view.WindowInsetsCompat.Type.displayCutout());
+                top = i.top;
+                bottom = i.bottom;
+            }
+        }
+        return screenH - top - bottom - dp(c, 24);
+    }
+
+    static android.app.Activity activityOf(Context c) {
+        while (c instanceof android.content.ContextWrapper) {
+            if (c instanceof android.app.Activity) return (android.app.Activity) c;
+            c = ((android.content.ContextWrapper) c).getBaseContext();
+        }
+        return null;
+    }
+
+    /** A dialog's own view taller than the room and without a list or scroll of its own goes into a ScrollView. */
+    private static void wrapTallContent(android.app.Dialog d, int maxH) {
+        View custom = d.findViewById(androidx.appcompat.R.id.custom);
+        if (custom == null) custom = d.findViewById(android.R.id.custom);
+        if (!(custom instanceof ViewGroup) || ((ViewGroup) custom).getChildCount() != 1) return;
+        ViewGroup holder = (ViewGroup) custom;
+        View content = holder.getChildAt(0);
+        if (content.getTag(FIT_TAG) != null || scrolls(content)) return;
+        if (d.getWindow().getDecorView().getHeight() <= maxH) return;
+        content.setTag(FIT_TAG, Boolean.TRUE);
+        ViewGroup.LayoutParams lp = content.getLayoutParams();
+        holder.removeView(content);
+        android.widget.ScrollView sv = new android.widget.ScrollView(d.getContext());
+        sv.setFillViewport(true);
+        sv.setTag(FIT_TAG, Boolean.TRUE);
+        sv.addView(content, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        holder.addView(sv, lp != null ? new FrameLayout.LayoutParams(lp.width, ViewGroup.LayoutParams.WRAP_CONTENT) : new FrameLayout.LayoutParams(-1, -2));
+    }
+
+    private static final int FIT_TAG = 0x5f17d1a1;
+
+    private static boolean scrolls(View v) {
+        if (v instanceof android.widget.ScrollView || v instanceof android.widget.AbsListView || v instanceof androidx.recyclerview.widget.RecyclerView
+                || v instanceof androidx.core.widget.NestedScrollView || v instanceof android.webkit.WebView) return true;
+        if (v instanceof ViewGroup) {
+            ViewGroup g = (ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) if (scrolls(g.getChildAt(i))) return true;
+        }
+        return false;
+    }
+
     public static LinearLayout.LayoutParams weight(float w) {
         return new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, w);
     }

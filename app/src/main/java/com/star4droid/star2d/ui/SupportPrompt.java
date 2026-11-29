@@ -127,7 +127,7 @@ public final class SupportPrompt {
         box.addView(row);
 
         dlg.setCanceledOnTouchOutside(true);
-        dlg.show();
+        dlg.show(); com.star4droid.star2d.ui.Ui.fitDialog(dlg);
         if (dlg.getWindow() != null) {
             dlg.getWindow().setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
             int w = Math.min((int) (a.getResources().getDisplayMetrics().widthPixels * 0.92f), (int) (420 * d));

@@ -8,7 +8,7 @@ import java.lang.reflect.Field;
 public class CustomDef extends ItemDef {
 	public ElementEvent elementEvents;
 	public static final String TYPE="CUSTOM";
-	public String image="",parentName ="",Tint="",type="DYNAMIC",name="", Collision="",Points = "0,0-1,0,1,1-0,1",Script="";
+	public String image="",parentName ="",Tint="",type="DYNAMIC",name="", Collision="",Points = "0,0-1,0-1,1-0,1",Script="";
 	public boolean Active=true,Bullet=false,isSensor=false,Fixed_Rotation=false,Visible=true;
 	public float x=0,y=0,z=0,rotation=0,Gravity_Scale=1,
 	density=1,Scale_X=1,Scale_Y=1,friction=0,restitution=0.5f,

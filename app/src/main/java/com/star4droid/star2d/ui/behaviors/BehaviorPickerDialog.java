@@ -135,7 +135,7 @@ public final class BehaviorPickerDialog {
 		rv.setItemViewCacheSize(10);
 		rv.setClipToPadding(false);
 		rv.setPadding(0, 0, 0, Ui.dp(c, 8));
-		col.addView(rv, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, (int) (c.getResources().getDisplayMetrics().heightPixels * 0.55f)));
+		col.addView(rv, com.star4droid.star2d.ui.Ui.shrinkable(ViewGroup.LayoutParams.MATCH_PARENT, (int) (c.getResources().getDisplayMetrics().heightPixels * 0.55f)));
 
 		final RecyclerView.Adapter<VH> adapter = new RecyclerView.Adapter<VH>() {
 			@Override public int getItemCount() { return st.rows.size(); }

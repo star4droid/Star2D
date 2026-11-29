@@ -144,7 +144,7 @@ public class SheetImportDialog {
                 })
                 .setNegativeButton(Tr.t("cancel", "Cancel"), null)
                 .create();
-        dialog.show();
+        dialog.show(); com.star4droid.star2d.ui.Ui.fitDialog(dialog);
 
         // decode once, in the background (reduced when the picture is huge), build the opaque mask
         busy.setVisibility(View.VISIBLE);

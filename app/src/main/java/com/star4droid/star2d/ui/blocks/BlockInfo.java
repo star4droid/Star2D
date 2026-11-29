@@ -149,7 +149,8 @@ public final class BlockInfo {
         b("writeToFile", "Write file", "اكتب ملفاً", "Saves text to a file.", "يحفظ نصاً في ملف.");
         b("writeInternal", "Write internal file", "اكتب ملفاً داخلياً", "Saves text to the game's private storage.", "يحفظ نصاً في ذاكرة اللعبة الخاصة.");
         // camera
-        b("setZoom", "Set zoom", "اضبط التقريب", "Camera zoom: smaller = closer.", "تقريب الكاميرا: أصغر = أقرب.");
+        b("setZoom", "Set zoom", "اضبط التقريب", "Magnification of the camera: bigger = closer. The scene's normal view is 4; 1 shows 4 times more of the scene. Easier: Set camera zoom (1 = normal).", "تكبير الكاميرا: أكبر = أقرب. العرض العادي للمشهد هو 4، والقيمة 1 تُظهر المشهد أبعد بأربع مرات. الأسهل: اضبط تقريب الكاميرا (1 = عادي).");
+        b("setCameraZoom", "Set camera zoom", "اضبط تقريب الكاميرا", "1 = the scene's normal view, 2 = twice as close, 0.5 = twice as far. Overrides the camera element's Zoom.", "1 = العرض العادي للمشهد، 2 = أقرب بمرتين، 0.5 = أبعد بمرتين. يغيّر Zoom لعنصر الكاميرا أيضاً.");
         b("cameraFollow", "Camera follow", "الكاميرا تتبع", "Centers the camera on an element (use in OnStep to keep following).", "يوسّط الكاميرا على عنصر (ضعه في OnStep ليتبعه باستمرار).");
         b("setCameraXAt", "Camera X to element", "الكاميرا أفقياً إلى عنصر", "Moves the camera horizontally to an element.", "يحرك الكاميرا أفقياً إلى عنصر.");
         b("setCameraYAt", "Camera Y to element", "الكاميرا رأسياً إلى عنصر", "Moves the camera vertically to an element.", "يحرك الكاميرا رأسياً إلى عنصر.");

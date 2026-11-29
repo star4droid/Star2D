@@ -172,7 +172,7 @@ public class PivotEditPanel extends FrameLayout {
             col.addView(note, Ui.matchWrap());
             ScrollView sv = new ScrollView(a);
             sv.addView(col, Ui.matchWrap());
-            new AlertDialog.Builder(a)
+            com.star4droid.star2d.ui.Ui.fitDialog(new AlertDialog.Builder(a)
                     .setTitle(Tr.t("pv_presets", "Sides and center"))
                     .setView(sv)
                     .setNegativeButton(Tr.t("cancel", "Cancel"), null)
@@ -188,7 +188,7 @@ public class PivotEditPanel extends FrameLayout {
                             for (int ax = 0; ax < pick.length; ax++) if (pick[ax] >= 0) pe.preset(ax, pick[ax]);
                         });
                     })
-                    .show();
+                    .show());
         });
     }
 

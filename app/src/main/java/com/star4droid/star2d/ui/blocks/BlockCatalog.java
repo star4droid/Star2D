@@ -504,6 +504,7 @@ public final class BlockCatalog {
         r("Input", "frame time", "getDelta()");
         r("Input", "camera x", "(getCameraX()/" + WS + ")");
         r("Input", "camera y", "(getCameraY()/" + WS + ")");
+        r("Input", "camera zoom", "getCameraZoom()");
         r("Data", "saved text ___", "getValue(\"%1$s\")");
         r("Data", "saved number ___", "getNumber(\"%1$s\")");
         r("Data", "number variable ___ of ___", "com.star4droid.template.Utils.ObjectVars.getFloat(%2$s,\"%1$s\")");

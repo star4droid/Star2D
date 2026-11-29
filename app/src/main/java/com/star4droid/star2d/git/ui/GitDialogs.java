@@ -70,7 +70,7 @@ public final class GitDialogs {
                         g.onRefresh.run();
                     }))
                     .setNegativeButton(T("close", "Close"), null).create();
-            d[0].show();
+            d[0].show(); com.star4droid.star2d.ui.Ui.fitDialog(d[0]);
         });
     }
 
@@ -95,7 +95,7 @@ public final class GitDialogs {
             col.addView(n, lp);
             ScrollView sv = new ScrollView(g.a);
             sv.addView(col);
-            new AlertDialog.Builder(g.a).setTitle(T("git_tags", "Tags")).setView(sv)
+            com.star4droid.star2d.ui.Ui.fitDialog(new AlertDialog.Builder(g.a).setTitle(T("git_tags", "Tags")).setView(sv)
                     .setPositiveButton(T("git_add_tag", "Add tag & push tags"), (x, w) -> {
                         final String name = n.getText().toString().trim().replace(' ', '-');
                         g.workWithProgress(T("git_pushing", "Pushing..."), false, (r, p) -> {
@@ -104,7 +104,7 @@ public final class GitDialogs {
                             return true;
                         }, ok -> Snack.show(T("git_done", "Done")));
                     })
-                    .setNegativeButton(T("close", "Close"), null).show();
+                    .setNegativeButton(T("close", "Close"), null).show());
         });
     }
 
@@ -140,7 +140,7 @@ public final class GitDialogs {
                 if (done != null) done.run();
             });
         }));
-        d.show();
+        d.show(); com.star4droid.star2d.ui.Ui.fitDialog(d);
     }
 
     /** Connect the project to a repository that already exists (your own, or any you can read). */
@@ -261,7 +261,7 @@ public final class GitDialogs {
         col.addView(Ui.sectionLabel(g.a, T("git_pr_body", "Describe your changes (optional)")));
         final EditText body = Ui.input(g.a, "", "");
         col.addView(body);
-        new AlertDialog.Builder(g.a).setTitle(T("git_pull_request", "Pull request") + " → " + fork.parent).setView(col)
+        com.star4droid.star2d.ui.Ui.fitDialog(new AlertDialog.Builder(g.a).setTitle(T("git_pull_request", "Pull request") + " → " + fork.parent).setView(col)
                 .setPositiveButton(T("git_send", "Send"), (d, w) ->
                         GitHubSession.async(() -> {
                             GitHubApi api = GitHubSession.api(g.a);
@@ -275,6 +275,6 @@ public final class GitDialogs {
                                 if (url != null && !url.isEmpty()) openUrl(g, url);
                             }
                         }))
-                .setNegativeButton(T("cancel", "Cancel"), null).show();
+                .setNegativeButton(T("cancel", "Cancel"), null).show());
     }
 }

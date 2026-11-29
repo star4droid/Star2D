@@ -533,6 +533,14 @@ public class BlockCreatorActivity extends AppCompatActivity {
 
     /** null = the sections screen; a category name = that section's blocks; EXAMPLES = the example blocks. */
     private String openSection;
+
+    /** Back from the Blocks Store: blocks may have been added, so the list is shown again (not while editing a block). */
+    private boolean leftForStore;
+    @Override protected void onPause() { super.onPause(); leftForStore = editing == null && openSection == null; }
+    @Override protected void onRestart() {
+        super.onRestart();
+        if (leftForStore && editing == null && openSection == null) { BlockCatalog.reload(this); showList(); }
+    }
     private static final String EXAMPLES = "\u0001examples";
 
     private void showList() {
@@ -549,7 +557,10 @@ public class BlockCreatorActivity extends AppCompatActivity {
         root.setLayoutDirection(rtl ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
         ImageView add = Ui.iconButton(c, R.drawable.ic_s2_add, t("new", "New block"), v -> chooseKind());
         add.setBackground(Ui.ripple(Ui.ACCENT, Ui.dp(c, 10)));
-        root.addView(topBar(t("title", "Block creator"), v -> finish(), add), Ui.matchWrap());
+        // the Blocks Store (Market tab): get blocks other people shared, or share these
+        ImageView store = Ui.iconButton(c, R.drawable.ic_s2_market, Tr.t("mk_tab_blocks", "Blocks Store"), v ->
+                startActivity(new android.content.Intent(c, com.star4droid.star2d.suda.MarketActivity.class).putExtra("blocks", true)));
+        root.addView(topBar(t("title", "Block creator"), v -> finish(), store, add), Ui.matchWrap());
         LinearLayout col = Ui.column(c);
         col.setPadding(Ui.dp(c, 12), Ui.dp(c, 8), Ui.dp(c, 12), Ui.dp(c, 24));
 
@@ -770,8 +781,8 @@ public class BlockCreatorActivity extends AppCompatActivity {
             });
             col.addView(row, Ui.margins(Ui.matchWrap(), c, 0, 5, 0, 5));
         }
-        d[0] = new AlertDialog.Builder(c).setTitle(t("choose_kind", "What kind of block?")).setView(col)
-                .setNegativeButton(Tr.t("cancel", "Cancel"), null).show();
+        d[0] = com.star4droid.star2d.ui.Ui.fitDialog(new AlertDialog.Builder(c).setTitle(t("choose_kind", "What kind of block?")).setView(col)
+                .setNegativeButton(Tr.t("cancel", "Cancel"), null).show());
     }
 
     // ================================================================ editor screen
@@ -1332,11 +1343,11 @@ public class BlockCreatorActivity extends AppCompatActivity {
     }
 
     private void confirmLeave() {
-        new AlertDialog.Builder(this)
+        com.star4droid.star2d.ui.Ui.fitDialog(new AlertDialog.Builder(this)
                 .setTitle(t("leave", "Leave without saving?"))
                 .setPositiveButton(t("leave_ok", "Leave"), (d, w) -> showList())
                 .setNegativeButton(Tr.t("cancel", "Cancel"), null)
-                .show();
+                .show());
     }
 
     @Override

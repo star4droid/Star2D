@@ -59,6 +59,11 @@ public final class MarketApi {
 
     public static JsonObject mine(Context c) throws Exception { return Suda3D.exec(req(c, "/mine", true).get().build()); }
 
+    /** My uploads of one store: "blocks" for the Blocks Store, anything else for projects and games. */
+    public static JsonObject mine(Context c, String kind) throws Exception {
+        return Suda3D.exec(req(c, BlocksPack.KIND.equals(kind) ? "/mine?kind=blocks" : "/mine", true).get().build());
+    }
+
     public static JsonObject get(Context c, long id) throws Exception { return Suda3D.exec(req(c, "/projects/" + id, false).get().build()); }
 
     public static void delete(Context c, long id) throws Exception {

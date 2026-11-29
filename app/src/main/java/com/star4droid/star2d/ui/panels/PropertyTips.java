@@ -61,7 +61,7 @@ public final class PropertyTips {
         t("Text Align", "Where the lines sit in the box: LEFT, CENTER or RIGHT (use RIGHT or CENTER for Arabic).", "موضع الأسطر في الصندوق: LEFT أو CENTER أو RIGHT (استخدم RIGHT أو CENTER للعربية).");
         t("tileX", "Repeat the image horizontally.", "تكرار الصورة أفقياً.");
         t("tileY", "Repeat the image vertically.", "تكرار الصورة رأسياً.");
-        t("Zoom", "Camera zoom. Smaller = closer.", "تقريب الكاميرا: أصغر = أقرب.");
+        t("Zoom", "How much of the scene the camera shows: 1 = the normal view (the frame you see here), 2 = twice as much (farther), 0.5 = twice as close.", "كم يظهر من المشهد: 1 = العرض العادي (الإطار الظاهر هنا)، 2 = ضعف المساحة (أبعد)، 0.5 = أقرب بمرتين.");
         t("Duration", "Effect duration in seconds.", "مدة التأثير بالثواني.");
         t("Distance", "How far the light reaches.", "مدى وصول الضوء.");
         t("rays", "Light quality (more rays = smoother, slower).", "جودة الضوء (أشعة أكثر = أنعم وأبطأ).");

@@ -155,7 +155,7 @@ public final class CommentsSheet {
             if (pad != root.getPaddingBottom()) root.setPadding(0, 0, 0, pad);
         });
         paintTitle();
-        dlg.show();
+        dlg.show(); com.star4droid.star2d.ui.Ui.fitDialog(dlg);
         loadTop(true);
     }
 
@@ -295,9 +295,9 @@ public final class CommentsSheet {
                     input.requestFocus();
                     break;
                 case 2:
-                    new AlertDialog.Builder(a).setMessage(Tr.t("sc_delete_comment_q", "Delete this comment?"))
+                    com.star4droid.star2d.ui.Ui.fitDialog(new AlertDialog.Builder(a).setMessage(Tr.t("sc_delete_comment_q", "Delete this comment?"))
                             .setPositiveButton(Tr.t("delete", "Delete"), (d, w) -> PostView.run(a, () -> CommunityApi.deleteComment(a, id), () -> afterDelete(r)))
-                            .setNegativeButton(Tr.t("cancel", "Cancel"), null).show();
+                            .setNegativeButton(Tr.t("cancel", "Cancel"), null).show());
                     break;
                 case 3: history(id); break;
                 case 4: PostView.reportDialog(a, "comment", id); break;
@@ -341,7 +341,7 @@ public final class CommentsSheet {
                         sb.append(Social.timeAgo(Suda3D.str(o, "at"))).append("\n").append(Suda3D.str(o, "body")).append("\n\n");
                     }
                     sb.append(Tr.t("sc_now_text", "Current")).append(":\n").append(Suda3D.str(r, "current"));
-                    new AlertDialog.Builder(a).setTitle(Tr.t("sc_history", "Edit history")).setMessage(sb.toString()).setPositiveButton(Tr.t("ok", "OK"), null).show();
+                    com.star4droid.star2d.ui.Ui.fitDialog(new AlertDialog.Builder(a).setTitle(Tr.t("sc_history", "Edit history")).setMessage(sb.toString()).setPositiveButton(Tr.t("ok", "OK"), null).show());
                 });
             } catch (Exception e) { Ui.ui(() -> Ui.toast(a, Social.err(e))); }
         });

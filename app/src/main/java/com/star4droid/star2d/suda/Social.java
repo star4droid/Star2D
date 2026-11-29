@@ -292,9 +292,9 @@ public final class Social {
         TextView t = Ui.text(c, url, 13, 0xFF4FC3F7);
         t.setTextIsSelectable(true);
         col.addView(t);
-        new AlertDialog.Builder(c).setTitle(Tr.t("sc_open_link", "Do you want to go to the link?")).setView(col)
+        com.star4droid.star2d.ui.Ui.fitDialog(new AlertDialog.Builder(c).setTitle(Tr.t("sc_open_link", "Do you want to go to the link?")).setView(col)
                 .setPositiveButton(Tr.t("sc_go", "Go"), (d, w) -> Paywall.openUrl(c, url))
-                .setNegativeButton(Tr.t("cancel", "Cancel"), null).show();
+                .setNegativeButton(Tr.t("cancel", "Cancel"), null).show());
     }
 
     /** Shaded, optionally underlined clickable piece of text. */
@@ -400,7 +400,7 @@ public final class Social {
         String cur = Suda3D.notifLang(a).isEmpty() ? deviceNotifLang() : Suda3D.notifLang(a);
         for (int i = 0; i < NOTIF_CODES.length; i++) if (NOTIF_CODES[i].equals(cur)) sel = i;
         final int[] pick = {sel};
-        new AlertDialog.Builder(a).setTitle(Tr.t("sc_notif_lang", "Notification language"))
+        com.star4droid.star2d.ui.Ui.fitDialog(new AlertDialog.Builder(a).setTitle(Tr.t("sc_notif_lang", "Notification language"))
                 .setSingleChoiceItems(NOTIF_NAMES, sel, (d, w) -> pick[0] = w)
                 
                 .setPositiveButton(Tr.t("ok", "OK"), (d, w) -> Suda3D.IO.execute(() -> {
@@ -409,7 +409,7 @@ public final class Social {
                         Suda3D.setIdentity(a, me);
                         Ui.ui(() -> { if (done != null) done.run(); });
                     } catch (Exception e) { Ui.ui(() -> Ui.toast(a, err(e))); }
-                })).show();
+                })).show());
     }
 
     // ------------------------------------------------------------------ notifications badge (read state lives on the device)

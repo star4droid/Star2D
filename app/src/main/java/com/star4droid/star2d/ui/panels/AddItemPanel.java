@@ -211,7 +211,7 @@ public class AddItemPanel implements PanelHost.Panel {
         }
         android.widget.ScrollView sv = new android.widget.ScrollView(c);
         sv.addView(col);
-        new android.app.AlertDialog.Builder(c)
+        com.star4droid.star2d.ui.Ui.fitDialog(new android.app.AlertDialog.Builder(c)
                 .setTitle(Tr.t("s3_import_done", "Imported") + ": " + models.size())
                 .setView(sv)
                 .setPositiveButton(Tr.t("s3d_add_scene", "Add to scene"), (d, w) -> {
@@ -221,7 +221,7 @@ public class AddItemPanel implements PanelHost.Panel {
                     });
                 })
                 .setNegativeButton(Tr.t("s3d_keep_files", "Only keep the files"), null)
-                .show();
+                .show());
     }
 
     /** "Generate with SUDA3D" entries + import of downloaded workspace / generated results. */

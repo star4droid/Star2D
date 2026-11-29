@@ -142,7 +142,7 @@ public final class ColorPickerDialog {
                 .setNegativeButton(Tr.t("cancel", "Cancel"), null)
                 .create();
         d.setOnDismissListener(x -> { if (!finished[0]) done.on(null); });
-        d.show();
+        d.show(); com.star4droid.star2d.ui.Ui.fitDialog(d);
     }
 
     // ------------------------------------------------------------- views

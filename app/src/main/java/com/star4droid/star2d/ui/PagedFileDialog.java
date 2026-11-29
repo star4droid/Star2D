@@ -139,7 +139,7 @@ public final class PagedFileDialog {
                 Ui.toast(c, ex.toString());
             }
         });
-        return b.show();
+        return com.star4droid.star2d.ui.Ui.fitDialog(b.show());
     }
 
     // ----------------------------------------------------------------------------------------------- hex
@@ -176,11 +176,11 @@ public final class PagedFileDialog {
         LinearLayout box = Ui.column(c);
         box.setPadding(Ui.dp(c, 12), Ui.dp(c, 4), Ui.dp(c, 12), 0);
         box.addView(pager(c, prev, info, next, Tr.t("pg_binary", "Binary file (read only): bytes shown in pages") + " · " + size(len)));
-        box.addView(sv, new LinearLayout.LayoutParams(-1, (int) (c.getResources().getDisplayMetrics().heightPixels * 0.5f)));
-        return new AlertDialog.Builder(c).setTitle(f.getName()).setView(box)
+        box.addView(sv, com.star4droid.star2d.ui.Ui.shrinkable(-1, (int) (c.getResources().getDisplayMetrics().heightPixels * 0.5f)));
+        return com.star4droid.star2d.ui.Ui.fitDialog(new AlertDialog.Builder(c).setTitle(f.getName()).setView(box)
                 .setPositiveButton(Tr.t("close", "Close"), null)
                 .setNeutralButton(Tr.t("copy", "Copy"), (d, w) -> Dialogs.copy(c, t.getText().toString()))
-                .show();
+                .show());
     }
 
     private static String hexPage(File f, long start) {

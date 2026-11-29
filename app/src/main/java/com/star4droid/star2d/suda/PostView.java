@@ -185,7 +185,7 @@ public final class PostView {
                 return false;
             }
         }).into(iv);
-        d.show();
+        d.show(); com.star4droid.star2d.ui.Ui.fitDialog(d);
     }
 
     private static void menu(Activity a, View anchor, JsonObject p, Host host) {
@@ -201,9 +201,9 @@ public final class PostView {
             switch (it.getItemId()) {
                 case 1: editDialog(a, p, host); break;
                 case 2:
-                    new AlertDialog.Builder(a).setMessage(Tr.t("sc_delete_post_q", "Delete this post?"))
+                    com.star4droid.star2d.ui.Ui.fitDialog(new AlertDialog.Builder(a).setMessage(Tr.t("sc_delete_post_q", "Delete this post?"))
                             .setPositiveButton(Tr.t("delete", "Delete"), (d, w) -> run(a, () -> CommunityApi.deletePost(a, id), () -> host.removed(id)))
-                            .setNegativeButton(Tr.t("cancel", "Cancel"), null).show();
+                            .setNegativeButton(Tr.t("cancel", "Cancel"), null).show());
                     break;
                 case 3: run(a, () -> CommunityApi.pin(a, id, true), host::changed); break;
                 case 4: run(a, () -> CommunityApi.pin(a, id, false), host::changed); break;
@@ -232,9 +232,9 @@ public final class PostView {
         LinearLayout col = Ui.column(a);
         col.setPadding(Ui.dp(a, 18), Ui.dp(a, 8), Ui.dp(a, 18), 0);
         col.addView(e, Ui.matchWrap());
-        new AlertDialog.Builder(a).setTitle(Tr.t("edit", "Edit")).setView(col)
+        com.star4droid.star2d.ui.Ui.fitDialog(new AlertDialog.Builder(a).setTitle(Tr.t("edit", "Edit")).setView(col)
                 .setPositiveButton(Tr.t("save", "Save"), (d, w) -> run(a, () -> CommunityApi.editPost(a, id, e.getText().toString().trim()), host::changed))
-                .setNegativeButton(Tr.t("cancel", "Cancel"), null).show();
+                .setNegativeButton(Tr.t("cancel", "Cancel"), null).show());
     }
 
     /** Pick a reason, optional note, and send the report. */
@@ -243,13 +243,13 @@ public final class PostView {
             String[] keys = {"spam", "abuse", "inappropriate", "other"};
             String[] names = {Tr.t("sc_r_spam", "Spam"), Tr.t("sc_r_abuse", "Abuse or harassment"), Tr.t("sc_r_inappropriate", "Inappropriate content"), Tr.t("sc_r_other", "Other")};
             final int[] sel = {0};
-            new AlertDialog.Builder(a).setTitle(Tr.t("sc_report", "Report"))
+            com.star4droid.star2d.ui.Ui.fitDialog(new AlertDialog.Builder(a).setTitle(Tr.t("sc_report", "Report"))
                     .setSingleChoiceItems(names, 0, (d, w) -> sel[0] = w)
                     .setPositiveButton(Tr.t("sc_send", "Send"), (d, w) -> Suda3D.IO.execute(() -> {
                         try { CommunityApi.report(a, type, id, keys[sel[0]], null); Ui.ui(() -> Ui.toast(a, Tr.t("sc_reported", "Thanks, the report was sent."))); }
                         catch (Exception e) { Ui.ui(() -> Ui.toast(a, Social.err(e))); }
                     }))
-                    .setNegativeButton(Tr.t("cancel", "Cancel"), null).show();
+                    .setNegativeButton(Tr.t("cancel", "Cancel"), null).show());
         });
     }
 }

@@ -294,7 +294,7 @@ public class WorkspaceActivity extends Activity implements NodeGraphView.Host, J
                     changed(true);
                 }).setNegativeButton(Tr.t("cancel", "Cancel"), null).create();
         d.setOnCancelListener(x -> changed(true));
-        d.show();
+        d.show(); com.star4droid.star2d.ui.Ui.fitDialog(d);
     }
 
     @Override
@@ -488,7 +488,7 @@ public class WorkspaceActivity extends Activity implements NodeGraphView.Host, J
         }), Ui.margins(Ui.matchWrap(), this, 0, 8, 0, 0));
         dlg[0] = sheet(def.title(), col);
         dlg[0].setOnDismissListener(x -> changed(false));
-        dlg[0].show();
+        dlg[0].show(); com.star4droid.star2d.ui.Ui.fitDialog(dlg[0]);
     }
 
     // ------------------------------------------------------------ rig analysis

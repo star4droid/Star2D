@@ -252,14 +252,14 @@ public final class SmartEditor {
         if (all.isEmpty()) return;
         List<String> rows = new ArrayList<>();
         for (BuildError e : all) rows.add(e.line + ":" + e.column + "  " + e.headline());
-        new AlertDialog.Builder(activity)
+        com.star4droid.star2d.ui.Ui.fitDialog(new AlertDialog.Builder(activity)
                 .setTitle(Tr.t("ui_errors", "Errors") + " (" + all.size() + ")")
                 .setAdapter(new ArrayAdapter<>(activity, android.R.layout.simple_list_item_1, rows), (dlg, which) -> {
                     BuildError e = all.get(which);
                     goTo(e.line, e.column, e.column + Math.max(1, e.end - e.start));
                 })
                 .setNegativeButton(Tr.t("close", "Close"), null)
-                .show();
+                .show());
     }
 
     /** Scroll to a position and select the range (1-based line / columns). */

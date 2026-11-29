@@ -116,7 +116,7 @@ public final class TextDialog {
         if (message != null && !message.isEmpty()) b.setMessage(message);
         AlertDialog d = b.create();
         if (d.getWindow() != null) d.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE | WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
-        d.show();
+        d.show(); com.star4droid.star2d.ui.Ui.fitDialog(d);
         e.requestFocus();
         e.setSelection(e.getText().length());
         return d;

@@ -112,7 +112,7 @@ public class NajmaEditorActivity extends AppCompatActivity {
             // an existing script is asked about only while it is still the untouched Java template
             final android.content.SharedPreferences sp = from.getSharedPreferences("najma", Context.MODE_PRIVATE);
             if (f.isFile() && f.length() > 0 && (sp.getBoolean("java:" + path, false) || !pristine(NajmaProject.read(f)))) return false;
-            new AlertDialog.Builder(from).setTitle("لغة السكربت  ·  Script language")
+            com.star4droid.star2d.ui.Ui.fitDialog(new AlertDialog.Builder(from).setTitle("لغة السكربت  ·  Script language")
                     .setItems(new CharSequence[]{"نجمة (عربي)", "Java"}, (d, which) -> {
                         if (which == 1) {
                             sp.edit().putBoolean("java:" + path, true).apply();
@@ -126,7 +126,7 @@ public class NajmaEditorActivity extends AppCompatActivity {
                         openInstead(from, njm, null);
                         from.finish();
                     })
-                    .setOnCancelListener(d -> from.finish()).show();
+                    .setOnCancelListener(d -> from.finish()).show());
             return true;
         } catch (Throwable e) {
             return false;
@@ -539,10 +539,10 @@ public class NajmaEditorActivity extends AppCompatActivity {
     private void back() {
         hidePopup();
         if (edit == null || saved.equals(edit.getText().toString())) { finish(); return; }
-        new AlertDialog.Builder(this).setMessage("هل تريد حفظ التعديلات؟")
+        com.star4droid.star2d.ui.Ui.fitDialog(new AlertDialog.Builder(this).setMessage("هل تريد حفظ التعديلات؟")
                 .setPositiveButton("حفظ", (d, w) -> { save(false); finish(); })
                 .setNeutralButton("خروج بدون حفظ", (d, w) -> finish())
-                .setNegativeButton("إلغاء", null).show();
+                .setNegativeButton("إلغاء", null).show());
     }
 
     private void showJava() {
@@ -557,7 +557,7 @@ public class NajmaEditorActivity extends AppCompatActivity {
         tv.setText(r == null ? "" : r.java.replace(Najma.MARK, "").replaceAll("\n{3,}", "\n\n"));
         ScrollView sv = new ScrollView(this);
         sv.addView(tv);
-        new AlertDialog.Builder(this).setTitle("كود Java الناتج").setView(sv).setPositiveButton("إغلاق", null).show();
+        com.star4droid.star2d.ui.Ui.fitDialog(new AlertDialog.Builder(this).setTitle("كود Java الناتج").setView(sv).setPositiveButton("إغلاق", null).show());
     }
 
     private void help() {

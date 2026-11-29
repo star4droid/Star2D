@@ -45,6 +45,10 @@ public class MarketActivity extends Activity {
     private ImageView viewToggle;
     private LinearLayout chips;
     private boolean grid = true, loading, more, mineMode;
+    /** The Blocks Store tab: shared custom blocks and whole block sections (kind "blocks"). */
+    private boolean blocks;
+    private TextView tabProjects, tabBlocks;
+    private ImageView uploadBtn;
     private String kind = "", sort = "";
     private int page = 1, gen;
     private TextView[] chipViews;
@@ -54,11 +58,12 @@ public class MarketActivity extends Activity {
         super.onCreate(b);
         Tr.init(this);
         grid = Ui.prefs(this).getBoolean(PREF_GRID, true);
+        blocks = getIntent().getBooleanExtra("blocks", false);
         LinearLayout root = Ui.column(this);
         root.setBackgroundColor(Ui.BG);
 
         viewToggle = Ui.iconButton(this, grid ? R.drawable.ic_s2_view_list : R.drawable.ic_s2_view_grid, Tr.t("mk_view", "Grid / List"), v -> toggleView());
-        ImageView upload = Ui.iconButton(this, R.drawable.ic_s2_upload, Tr.t("mk_upload", "Upload a project"), v -> upload());
+        ImageView upload = uploadBtn = Ui.iconButton(this, R.drawable.ic_s2_upload, Tr.t("mk_upload", "Upload a project"), v -> upload());
         LinearLayout bar = SudaUi.topBar(this, Tr.t("mk_title", "Market"), viewToggle, upload);
         // "Experimental" tag next to the title
         TextView exp = Ui.text(this, Tr.t("mk_experimental", "Experimental"), 10.5f, 0xFF1B1300);
@@ -70,7 +75,7 @@ public class MarketActivity extends Activity {
         root.addView(bar, Ui.matchWrap());
 
         // search
-        search = Ui.input(this, "", Tr.t("mk_search", "Search projects"));
+        search = Ui.input(this, "", "");
         search.setImeOptions(EditorInfo.IME_ACTION_SEARCH);
         search.setOnEditorActionListener((v, a, e) -> { reload(); return true; });
         search.addTextChangedListener(new TextWatcher() {
@@ -85,25 +90,22 @@ public class MarketActivity extends Activity {
         });
         LinearLayout sb = Ui.column(this);
         sb.setPadding(Ui.dp(this, 12), Ui.dp(this, 10), Ui.dp(this, 12), Ui.dp(this, 4));
+        // store tabs, above the search field: projects and games | the Blocks Store
+        LinearLayout tabs = Ui.row(this);
+        tabs.setBackground(Ui.rounded(Ui.SURFACE_2, Ui.dp(this, 12), Ui.BORDER, 1));
+        tabs.setPadding(Ui.dp(this, 3), Ui.dp(this, 3), Ui.dp(this, 3), Ui.dp(this, 3));
+        tabProjects = tab(R.drawable.ic_s2_gamepad, Tr.t("mk_tab_projects", "Projects"), false);
+        tabBlocks = tab(R.drawable.ic_s2_blocks, Tr.t("mk_tab_blocks", "Blocks Store"), true);
+        tabs.addView(tabProjects, new LinearLayout.LayoutParams(0, Ui.dp(this, 38), 1));
+        tabs.addView(tabBlocks, new LinearLayout.LayoutParams(0, Ui.dp(this, 38), 1));
+        sb.addView(tabs, Ui.margins(Ui.matchWrap(), this, 0, 0, 0, 8));
         sb.addView(search, Ui.matchWrap());
         // filters
         android.widget.HorizontalScrollView hs = new android.widget.HorizontalScrollView(this);
         hs.setHorizontalScrollBarEnabled(false);
         chips = Ui.row(this);
         hs.addView(chips);
-        String[][] defs = {{"", Tr.t("mk_f_all", "All")}, {"project", Tr.t("mk_f_projects", "Projects")}, {"game", Tr.t("mk_f_games", "Games")},
-                {"popular", Tr.t("mk_f_popular", "Popular")}, {"mine", Tr.t("mk_f_mine", "Mine")}};
-        chipViews = new TextView[defs.length];
-        for (int i = 0; i < defs.length; i++) {
-            final String key = defs[i][0];
-            TextView c = Ui.text(this, defs[i][1], 13, Ui.TEXT);
-            c.setGravity(Gravity.CENTER);
-            c.setSingleLine(true);
-            c.setPadding(Ui.dp(this, 14), Ui.dp(this, 6), Ui.dp(this, 14), Ui.dp(this, 6));
-            c.setOnClickListener(v -> pick(key));
-            chipViews[i] = c;
-            chips.addView(c, Ui.margins(new LinearLayout.LayoutParams(-2, -2), this, 0, 6, 8, 6));
-        }
+        buildChips();
         sb.addView(hs, Ui.matchWrap());
         root.addView(sb, Ui.matchWrap());
 
@@ -131,8 +133,76 @@ public class MarketActivity extends Activity {
         body.addView(state, new FrameLayout.LayoutParams(-1, -2, Gravity.CENTER));
         root.addView(body, new LinearLayout.LayoutParams(-1, 0, 1));
         SudaUi.setup(this, root);
-        paintChips();
+        paintMode();
         reload();
+    }
+
+    private TextView tab(int icon, String label, boolean isBlocks) {
+        TextView t = Ui.text(this, label, 13.5f, Ui.TEXT);
+        t.setGravity(Gravity.CENTER);
+        t.setSingleLine(true);
+        t.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        android.graphics.drawable.Drawable d = getDrawable(icon).mutate();
+        d.setBounds(0, 0, Ui.dp(this, 18), Ui.dp(this, 18));
+        t.setCompoundDrawablesRelative(d, null, null, null);
+        t.setCompoundDrawablePadding(Ui.dp(this, 6));
+        t.setPadding(Ui.dp(this, 10), 0, Ui.dp(this, 10), 0);
+        t.setOnClickListener(v -> switchStore(isBlocks));
+        return t;
+    }
+
+    private void switchStore(boolean toBlocks) {
+        if (blocks == toBlocks) return;
+        blocks = toBlocks;
+        mineMode = false;
+        sort = "";
+        kind = blocks ? BlocksPack.KIND : "";
+        search.setText(""); // the watcher reloads after its short delay; reload now as well
+        buildChips();
+        paintMode();
+        reload();
+    }
+
+    /** Filters of the current store: projects have the project / game filters, the Blocks Store has none. */
+    private String[] chipKeys() {
+        return blocks ? new String[]{"", "popular", "mine"} : new String[]{"", "project", "game", "popular", "mine"};
+    }
+
+    private void buildChips() {
+        chips.removeAllViews();
+        String[] keys = chipKeys();
+        chipViews = new TextView[keys.length];
+        for (int i = 0; i < keys.length; i++) {
+            final String key = keys[i];
+            String label;
+            switch (key) {
+                case "project": label = Tr.t("mk_f_projects", "Projects"); break;
+                case "game": label = Tr.t("mk_f_games", "Games"); break;
+                case "popular": label = Tr.t("mk_f_popular", "Popular"); break;
+                case "mine": label = Tr.t("mk_f_mine", "Mine"); break;
+                default: label = Tr.t("mk_f_all", "All");
+            }
+            TextView c = Ui.text(this, label, 13, Ui.TEXT);
+            c.setGravity(Gravity.CENTER);
+            c.setSingleLine(true);
+            c.setPadding(Ui.dp(this, 14), Ui.dp(this, 6), Ui.dp(this, 14), Ui.dp(this, 6));
+            c.setOnClickListener(v -> pick(key));
+            chipViews[i] = c;
+            chips.addView(c, Ui.margins(new LinearLayout.LayoutParams(-2, -2), this, 0, 6, 8, 6));
+        }
+    }
+
+    private void paintMode() {
+        if (blocks) kind = BlocksPack.KIND;
+        for (TextView t : new TextView[]{tabProjects, tabBlocks}) {
+            boolean on = (t == tabBlocks) == blocks;
+            t.setBackground(on ? Ui.rounded(Ui.ACCENT, Ui.dp(this, 9)) : null);
+            t.setTextColor(on ? 0xFFFFFFFF : Ui.TEXT_2);
+            for (android.graphics.drawable.Drawable d : t.getCompoundDrawablesRelative()) if (d != null) d.setTint(on ? 0xFFFFFFFF : Ui.TEXT_2);
+        }
+        search.setHint(blocks ? Tr.t("mk_search_blocks", "Search blocks") : Tr.t("mk_search", "Search projects"));
+        uploadBtn.setContentDescription(blocks ? Tr.t("mk_share_blocks", "Share blocks") : Tr.t("mk_upload", "Upload a project"));
+        paintChips();
     }
 
     @Override protected void onResume() { super.onResume(); if (!items.isEmpty() || !loading) { /* refresh after edits/uploads */ if (stale) { stale = false; reload(); } } }
@@ -160,15 +230,15 @@ public class MarketActivity extends Activity {
     private void pick(String key) {
         mineMode = "mine".equals(key);
         sort = "popular".equals(key) ? "popular" : "";
-        kind = "project".equals(key) || "game".equals(key) ? key : "";
+        kind = blocks ? BlocksPack.KIND : "project".equals(key) || "game".equals(key) ? key : "";
         if (mineMode && !Suda3D.loggedIn(this)) { Paywall.login(this, () -> pick("mine")); return; }
         paintChips();
         reload();
     }
 
     private void paintChips() {
-        String cur = mineMode ? "mine" : !sort.isEmpty() ? "popular" : kind;
-        String[] keys = {"", "project", "game", "popular", "mine"};
+        String cur = mineMode ? "mine" : !sort.isEmpty() ? "popular" : blocks ? "" : kind;
+        String[] keys = chipKeys();
         for (int i = 0; i < chipViews.length; i++) {
             boolean on = keys[i].equals(cur);
             chipViews[i].setBackground(on ? Ui.rounded(Ui.ACCENT, Ui.dp(this, 16)) : Ui.rounded(Ui.SURFACE_2, Ui.dp(this, 16), Ui.BORDER, 1));
@@ -177,7 +247,7 @@ public class MarketActivity extends Activity {
 
     private void upload() {
         if (!Suda3D.loggedIn(this)) { Paywall.login(this, this::upload); return; }
-        startActivity(new Intent(this, MarketEditActivity.class));
+        startActivity(new Intent(this, MarketEditActivity.class).putExtra("blocks", blocks));
     }
 
     private void reload() { load(true); }
@@ -189,7 +259,7 @@ public class MarketActivity extends Activity {
         state.setText(fresh ? Tr.t("mk_loading", "Loading…") : "");
         final String q = search.getText().toString(), k = kind, so = sort;
         final int pg = page;
-        final boolean mineReq = mineMode;
+        final boolean mineReq = mineMode, blk = blocks;
         final boolean plain = k.isEmpty() && so.isEmpty() && !mineReq && q.trim().isEmpty();
         Suda3D.IO.execute(() -> {
             try {
@@ -202,17 +272,23 @@ public class MarketActivity extends Activity {
                         runOnUiThread(() -> { featured.clear(); featured.addAll(f); });
                     } catch (Exception ignored) { excl = false; runOnUiThread(featured::clear); }
                 } else if (!plain) { excl = false; runOnUiThread(featured::clear); }
-                JsonObject o = mineReq ? MarketApi.mine(this) : MarketApi.list(this, q, k, so, pg, 0, plain && excl);
+                JsonObject o = mineReq ? MarketApi.mine(this, blk ? BlocksPack.KIND : "") : MarketApi.list(this, q, k, so, pg, 0, plain && excl);
                 JsonArray arr = MarketApi.data(o);
                 int last = (int) Suda3D.num(o, "last_page", 1);
                 runOnUiThread(() -> {
                     if (my != gen || isFinishing()) return;
-                    for (JsonElement e : arr) items.add(e.getAsJsonObject());
+                    for (JsonElement e : arr) {
+                        JsonObject it = e.getAsJsonObject();
+                        // an older server ignores the kind of "mine": keep each store to its own uploads
+                        if (mineReq && blk != BlocksPack.KIND.equals(Suda3D.str(it, "kind"))) continue;
+                        items.add(it);
+                    }
                     adapter.notifyDataSetChanged();
                     page = pg + 1;
                     more = !mineReq && pg < last;
                     loading = false;
-                    state.setText(items.isEmpty() ? Tr.t(mineReq ? "mk_empty_mine" : "mk_empty", mineReq ? "You have not uploaded anything yet." : "Nothing here yet.") : "");
+                    state.setText(items.isEmpty() ? (blk && !mineReq ? Tr.t("mk_empty_blocks", "No shared blocks yet. Be the first: tap the upload button to share your custom blocks.")
+                            : Tr.t(mineReq ? "mk_empty_mine" : "mk_empty", mineReq ? "You have not uploaded anything yet." : "Nothing here yet.")) : "");
                 });
             } catch (Exception e) {
                 runOnUiThread(() -> {
@@ -303,7 +379,7 @@ public class MarketActivity extends Activity {
         long id = (long) Suda3D.num(m, "id", 0);
         if (m.has("has_icon") && m.get("has_icon").getAsBoolean())
             Glide.with(this).load(MarketApi.iconUrl(this, id, Suda3D.str(m, "updated_at"))).centerCrop().into(icon);
-        else { icon.setImageResource(R.drawable.ic_s2_gamepad); icon.setScaleType(ImageView.ScaleType.CENTER_INSIDE); icon.setPadding(isz / 4, isz / 4, isz / 4, isz / 4); icon.setImageTintList(android.content.res.ColorStateList.valueOf(Ui.TEXT_3)); }
+        else { icon.setImageResource(BlocksPack.KIND.equals(Suda3D.str(m, "kind")) ? R.drawable.ic_s2_blocks : R.drawable.ic_s2_gamepad); icon.setScaleType(ImageView.ScaleType.CENTER_INSIDE); icon.setPadding(isz / 4, isz / 4, isz / 4, isz / 4); icon.setImageTintList(android.content.res.ColorStateList.valueOf(Ui.TEXT_3)); }
         card.addView(icon, new LinearLayout.LayoutParams(isz, isz));
 
         LinearLayout texts = Ui.column(this);
@@ -325,7 +401,7 @@ public class MarketActivity extends Activity {
             texts.addView(au, Ui.matchWrap());
         }
         boolean game = "game".equals(Suda3D.str(m, "kind"));
-        String meta = (game ? Tr.t("mk_game", "Game") : Tr.t("mk_project", "Project")) + "  •  ↓ " + (int) Suda3D.num(m, "downloads", 0) + "  •  " + sizeText(Suda3D.num(m, "size_bytes", 0));
+        String meta = (game ? Tr.t("mk_game", "Game") : BlocksPack.KIND.equals(Suda3D.str(m, "kind")) ? Tr.t("mk_blocks", "Blocks") : Tr.t("mk_project", "Project")) + "  •  ↓ " + (int) Suda3D.num(m, "downloads", 0) + "  •  " + sizeText(Suda3D.num(m, "size_bytes", 0));
         TextView mt = Ui.text(this, meta, 11.5f, Ui.TEXT_3);
         mt.setMaxLines(1);
         mt.setEllipsize(android.text.TextUtils.TruncateAt.END);

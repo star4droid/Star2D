@@ -32,16 +32,16 @@ final class PullResult {
                 Snack.show(Tr.t("git_no_remote_branch", "This branch is not on GitHub yet. Push it first."));
                 break;
             case LOCAL_CHANGES:
-                new androidx.appcompat.app.AlertDialog.Builder(g.a)
+                com.star4droid.star2d.ui.Ui.fitDialog(new androidx.appcompat.app.AlertDialog.Builder(g.a)
                         .setTitle(Tr.t("git_err_dirty", "You have unsaved changes"))
                         .setMessage(Tr.t("git_dirty_pull", "Your changes would be overwritten by this update. Commit them first, or put them aside with Stash."))
-                        .setPositiveButton(Tr.t("ok", "OK"), null).show();
+                        .setPositiveButton(Tr.t("ok", "OK"), null).show());
                 break;
             default:
-                new androidx.appcompat.app.AlertDialog.Builder(g.a)
+                com.star4droid.star2d.ui.Ui.fitDialog(new androidx.appcompat.app.AlertDialog.Builder(g.a)
                         .setTitle(Tr.t("git_cannot_merge", "Cannot merge automatically"))
                         .setMessage(o.message == null ? "" : o.message)
-                        .setPositiveButton(Tr.t("ok", "OK"), null).show();
+                        .setPositiveButton(Tr.t("ok", "OK"), null).show());
         }
     }
 }

@@ -606,7 +606,7 @@ public class VisualScriptingView extends LinearLayout {
           });
       AlertDialog cd = dl.create();
       Utils.hideSystemUi(cd.getWindow());
-      cd.show();
+      cd.show(); com.star4droid.star2d.ui.Ui.fitDialog(cd);
     }
   }
 
@@ -1764,7 +1764,7 @@ public class VisualScriptingView extends LinearLayout {
                         .create();
                 cd.setView(listview1);
                 Utils.hideSystemUi(cd.getWindow());
-                cd.show();
+                cd.show(); com.star4droid.star2d.ui.Ui.fitDialog(cd);
                 targetText = value;
                 return;
           }
@@ -1787,7 +1787,7 @@ public class VisualScriptingView extends LinearLayout {
       final EditText edittext = cdCV.findViewById(R.id.edittext);
       final ImageView edit = cdCV.findViewById(R.id.edit);
       Utils.hideSystemUi(cd.getWindow());
-      cd.show();
+      cd.show(); com.star4droid.star2d.ui.Ui.fitDialog(cd);
       text.setText(value.getText().toString());
       edittext.setText(text.getText().toString());
       edittext.addTextChangedListener(

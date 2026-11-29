@@ -240,7 +240,7 @@ public final class UiMakerDialog implements UiPreviewView.Host, UiPropsView.Host
             engine.dispose();
         });
         Snack.pushHost(host);
-        dialog.show();
+        dialog.show(); com.star4droid.star2d.ui.Ui.fitDialog(dialog);
         loadEventContext(this::refreshTab);
         // back from the event editor: the ● marks may have changed
         host.getViewTreeObserver().addOnWindowFocusChangeListener(focus -> {
@@ -270,7 +270,7 @@ public final class UiMakerDialog implements UiPreviewView.Host, UiPropsView.Host
             then.run();
             return;
         }
-        new AlertDialog.Builder(act)
+        com.star4droid.star2d.ui.Ui.fitDialog(new AlertDialog.Builder(act)
                 .setTitle(Tr.t("uim_unsaved", "Unsaved changes"))
                 .setMessage(Tr.t("uim_unsaved_msg", "Save the changes to this UI before closing?"))
                 .setPositiveButton(Tr.t("save", "Save"), (d, i) -> {
@@ -278,7 +278,7 @@ public final class UiMakerDialog implements UiPreviewView.Host, UiPropsView.Host
                 })
                 .setNegativeButton(Tr.t("uim_discard", "Discard"), (d, i) -> then.run())
                 .setNeutralButton(Tr.t("cancel", "Cancel"), null)
-                .show();
+                .show());
     }
 
     // ------------------------------------------------------------------ layout
@@ -1326,10 +1326,10 @@ public final class UiMakerDialog implements UiPreviewView.Host, UiPropsView.Host
         });
         col.addView(custom, Ui.matchWrap());
         LinearLayout box = Ui.column(act);
-        box.addView(sv, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(act, 380)));
+        box.addView(sv, com.star4droid.star2d.ui.Ui.shrinkable(ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(act, 380)));
         dlg[0] = new AlertDialog.Builder(act).setTitle(Tr.t("uim_device", "Screen size")).setView(box)
                 .setNegativeButton(Tr.t("close", "Close"), null).create();
-        dlg[0].show();
+        dlg[0].show(); com.star4droid.star2d.ui.Ui.fitDialog(dlg[0]);
     }
 
     private static String checkSizeText(String v) {

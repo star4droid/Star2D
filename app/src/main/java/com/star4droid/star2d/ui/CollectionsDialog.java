@@ -152,11 +152,11 @@ public final class CollectionsDialog {
         }
         ScrollView sv = new ScrollView(a);
         sv.addView(col);
-        dlg[0] = new AlertDialog.Builder(a)
+        dlg[0] = com.star4droid.star2d.ui.Ui.fitDialog(new AlertDialog.Builder(a)
                 .setTitle(Tr.t("ui_collections", "Collections (free assets)"))
                 .setView(sv)
                 .setPositiveButton(Tr.t("close", "Close"), null)
-                .show();
+                .show());
     }
 
     private static void showLicense(Activity a, Pack p) {
@@ -168,7 +168,7 @@ public final class CollectionsDialog {
         t.setPadding(Ui.dp(a, 20), Ui.dp(a, 8), Ui.dp(a, 20), 0);
         t.setTextIsSelectable(true);
         t.setGravity(Gravity.START);
-        new AlertDialog.Builder(a).setTitle(Tr.t("ui_license", "License")).setView(t).setPositiveButton(Tr.t("ok", "OK"), null).show();
+        com.star4droid.star2d.ui.Ui.fitDialog(new AlertDialog.Builder(a).setTitle(Tr.t("ui_license", "License")).setView(t).setPositiveButton(Tr.t("ok", "OK"), null).show());
     }
 
     static byte[] readAll(InputStream in) throws Exception {

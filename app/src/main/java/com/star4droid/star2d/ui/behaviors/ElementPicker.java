@@ -49,7 +49,7 @@ final class ElementPicker {
 			EditText search = Ui.input(c, "", Tr.t("search", "Search"));
 			col.addView(search, Ui.matchWrap());
 			ListView lv = new ListView(c);
-			col.addView(lv, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, (int) (c.getResources().getDisplayMetrics().heightPixels * 0.45f)));
+			col.addView(lv, com.star4droid.star2d.ui.Ui.shrinkable(ViewGroup.LayoutParams.MATCH_PARENT, (int) (c.getResources().getDisplayMetrics().heightPixels * 0.45f)));
 			final List<String> shownNames = new ArrayList<>(), shownLabels = new ArrayList<>();
 			ArrayAdapter<String> ad = new ArrayAdapter<String>(c, android.R.layout.simple_list_item_1, shownLabels) {
 				@Override public View getView(int pos, View convert, ViewGroup parent) {
@@ -88,7 +88,7 @@ final class ElementPicker {
 				d.dismiss();
 				pick.on(shownNames.get(pos));
 			});
-			d.show();
+			d.show(); com.star4droid.star2d.ui.Ui.fitDialog(d);
 		});
 	}
 }

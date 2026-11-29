@@ -1420,7 +1420,7 @@ public class PropertiesPanel implements PanelHost.Panel {
         String[] names = bodies.toArray(new String[0]);
         boolean[] checked = new boolean[names.length];
         for (int i = 0; i < names.length; i++) checked[i] = cur.contains("(" + names[i] + ")");
-        new AlertDialog.Builder(c)
+        com.star4droid.star2d.ui.Ui.fitDialog(new AlertDialog.Builder(c)
                 .setTitle(Tr.t(f))
                 .setMultiChoiceItems(names, checked, (d, w, on) -> checked[w] = on)
                 .setPositiveButton(Tr.t("ok", "OK"), (d, w) -> {
@@ -1432,7 +1432,7 @@ public class PropertiesPanel implements PanelHost.Panel {
                     commit(() -> PropertyEditing.applyBody(Bridge.app(), f, nv));
                 })
                 .setNegativeButton(Tr.t("cancel", "Cancel"), null)
-                .show();
+                .show());
     }
 
     /** Body-script selector: bodies of the current scene, or "scene/body" from another scene. */

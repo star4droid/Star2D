@@ -37,7 +37,7 @@ public final class BusyDialog implements Progress {
     }
 
     public BusyDialog show() {
-        dialog.show();
+        dialog.show(); com.star4droid.star2d.ui.Ui.fitDialog(dialog);
         return this;
     }
 

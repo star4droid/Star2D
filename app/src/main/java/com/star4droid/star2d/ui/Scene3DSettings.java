@@ -1,11 +1,14 @@
 package com.star4droid.star2d.ui;
 
+import com.star4droid.star2d.evo.R;
+
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.graphics.Typeface;
 import android.text.InputType;
 import android.view.View;
 import android.widget.EditText;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -17,6 +20,7 @@ import com.star4droid.star2d.editor.LibgdxEditor;
 import com.star4droid.star2d.editor.three.Editor3D;
 import com.star4droid.star2d.editor.utils.EditorAction;
 
+import java.io.File;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 
@@ -36,7 +40,7 @@ public final class Scene3DSettings {
 			{"Sky", "choice", "GRADIENT", "GRADIENT,COLOR,IMAGE"},
 			{"Sky Top", "color", "#5C9EF2", ""},
 			{"Sky Bottom", "color", "#C7E0FA", ""},
-			{"Sky Image", "text", "", ""},
+			{"Sky Image", "image", "", ""},
 			{"Ambient Color", "color", "#737882", ""},
 			{"Ambient Intensity", "float", "1", ""},
 			{"Sun", "bool", "true", ""},
@@ -69,6 +73,7 @@ public final class Scene3DSettings {
 			PropertySet<String, Object> cfg = ed.getConfig();
 			LinkedHashMap<String, String> v = Bridge.snapshot(cfg);
 			v.put("__old", cfg.toString());
+			v.put("__images", ed.getProject().getImagesPath());
 			Editor3D e = ed.get3D();
 			if (e != null) {
 				v.put("__snap", String.valueOf(e.snap));
@@ -92,6 +97,7 @@ public final class Scene3DSettings {
 		col.addView(Ui.text(a, Tr.t("s3cfg_hint", "Look and physics of this 3D scene. CUSTOM lighting uses the colors below; the other presets set them for you."), 12.5f, Ui.TEXT_3));
 		final HashMap<String, String> out = new HashMap<>();
 		final HashMap<String, View> editors = new HashMap<>();
+		final HashMap<String, TextView> choiceViews = new HashMap<>();
 		for (String[] f : FIELDS) {
 			final String key = f[0];
 			String cur = v.containsKey(key) && v.get(key) != null && !v.get(key).isEmpty() ? v.get(key) : f[2];
@@ -120,7 +126,48 @@ public final class Scene3DSettings {
 						t.setText(shown[i]);
 					});
 				});
+				choiceViews.put(key, t);
 				col.addView(t, Ui.matchWrap());
+			} else if ("image".equals(f[1])) {
+				// a picture of the project (images folder): picker with folders and thumbnails; choosing one turns the sky to IMAGE
+				LinearLayout row = Ui.row(a);
+				row.setPadding(Ui.dp(a, 6), Ui.dp(a, 6), Ui.dp(a, 6), Ui.dp(a, 6));
+				row.setBackground(Ui.ripple(0xFF121417, Ui.dp(a, 7)));
+				ImageView iv = Ui.smallIcon(a, R.drawable.ic_s2_image, Ui.TEXT_3, 40);
+				row.addView(iv);
+				TextView name = Ui.text(a, cur.isEmpty() ? "[" + Tr.t("choose", "choose") + "]" : cur, 13.5f, Ui.TEXT);
+				name.setPadding(Ui.dp(a, 10), 0, 0, 0);
+				name.setMaxLines(2);
+				row.addView(name, Ui.weight(1));
+				final String imgs = v.get("__images");
+				if (imgs != null && !cur.isEmpty()) {
+					File img = new File(imgs, cur.startsWith("/") ? cur.substring(1) : cur);
+					if (img.isFile()) FilePickerDialog.thumb(iv, img, Ui.dp(a, 40));
+				}
+				ImageView clear = Ui.iconButton(a, R.drawable.ic_s2_close, Tr.t("img_clear", "Clear"), null);
+				clear.setVisibility(cur.isEmpty() ? View.GONE : View.VISIBLE);
+				clear.setOnClickListener(x -> {
+					out.put(key, "");
+					name.setText("[" + Tr.t("choose", "choose") + "]");
+					iv.setImageResource(R.drawable.ic_s2_image);
+					clear.setVisibility(View.GONE);
+				});
+				row.addView(clear);
+				row.setOnClickListener(x -> {
+					if (imgs == null) return;
+					FilePickerDialog.show(a, label(key), imgs, new String[]{"jpg", "png", "jpeg", "webp"}, true, (file, rel) -> {
+						out.put(key, rel);
+						name.setText(rel);
+						FilePickerDialog.thumb(iv, file, Ui.dp(a, 40));
+						clear.setVisibility(View.VISIBLE);
+						if (!"IMAGE".equals(out.get("Sky"))) {
+							out.put("Sky", "IMAGE");
+							TextView sky = choiceViews.get("Sky");
+							if (sky != null) sky.setText(Tr.t("IMAGE", "IMAGE"));
+						}
+					});
+				});
+				col.addView(row, Ui.matchWrap());
 			} else if ("color".equals(f[1])) {
 				LinearLayout row = Ui.row(a);
 				View sw = new View(a);
@@ -173,7 +220,7 @@ public final class Scene3DSettings {
 
 		ScrollView s = new ScrollView(a);
 		s.addView(col);
-		new AlertDialog.Builder(a)
+		com.star4droid.star2d.ui.Ui.fitDialog(new AlertDialog.Builder(a)
 				.setTitle(Tr.t("s3cfg_title", "3D scene settings"))
 				.setView(s)
 				.setPositiveButton(Tr.t("save", "Save"), (d, w) -> {
@@ -206,7 +253,7 @@ public final class Scene3DSettings {
 					Snack.show(Tr.t("saved", "Saved"));
 				})
 				.setNegativeButton(Tr.t("cancel", "Cancel"), null)
-				.show();
+				.show());
 	}
 
 	private static SwitchCompat sw(Activity a, String text, boolean on) {
@@ -320,6 +367,6 @@ public final class Scene3DSettings {
 		while (row != null && row.getChildCount() % perRow != 0) row.addView(new View(a), new LinearLayout.LayoutParams(0, 1, 1f));
 		ScrollView sv = new ScrollView(a);
 		sv.addView(col);
-		dlg[0] = new AlertDialog.Builder(a).setTitle(Tr.t("s3v_title", "3D view")).setView(sv).setNegativeButton(Tr.t("close", "Close"), null).show();
+		dlg[0] = com.star4droid.star2d.ui.Ui.fitDialog(new AlertDialog.Builder(a).setTitle(Tr.t("s3v_title", "3D view")).setView(sv).setNegativeButton(Tr.t("close", "Close"), null).show());
 	}
 }

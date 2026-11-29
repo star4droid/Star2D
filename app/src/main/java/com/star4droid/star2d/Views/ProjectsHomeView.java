@@ -503,7 +503,7 @@ public class ProjectsHomeView extends FrameLayout {
     }
 
     private void confirmDelete(File project) {
-        new AlertDialog.Builder(activity)
+        com.star4droid.star2d.ui.Ui.fitDialog(new AlertDialog.Builder(activity)
                 .setTitle(T("home_delete_project", "Delete project"))
                 .setMessage(String.format(T("home_delete_msg", "Delete \"%s\"? This can't be undone."), project.getName()))
                 .setPositiveButton(T("delete", "Delete"), (d, w) -> io.execute(() -> {
@@ -514,7 +514,7 @@ public class ProjectsHomeView extends FrameLayout {
                     });
                 }))
                 .setNegativeButton(T("cancel", "Cancel"), null)
-                .show();
+                .show());
     }
 
     private void createNewProject() {
@@ -767,17 +767,17 @@ public class ProjectsHomeView extends FrameLayout {
     }
 
     private void askRestart() {
-        new AlertDialog.Builder(activity)
+        com.star4droid.star2d.ui.Ui.fitDialog(new AlertDialog.Builder(activity)
                 .setTitle(T("ui_restart", "Restart required"))
                 .setMessage(T("langNextTime", "The new language will be applied after restarting Star3D."))
                 .setPositiveButton(T("ui_restart_now", "Restart now"), (d, w) -> restartApp())
                 .setNegativeButton(T("cancel", "Later"), null)
-                .show();
+                .show());
     }
 
     private void askLanguageOnFirstRun() {
         if (prefs().getBoolean("langSelected", false)) return;
-        new AlertDialog.Builder(activity)
+        com.star4droid.star2d.ui.Ui.fitDialog(new AlertDialog.Builder(activity)
                 .setTitle("Language / اللغة")
                 .setCancelable(false)
                 .setItems(LANG_NAMES, (d, which) -> {
@@ -787,7 +787,7 @@ public class ProjectsHomeView extends FrameLayout {
                     prefs().edit().putString("lang", code).putBoolean("langSelected", true).commit();
                     if (changed) restartApp();
                 })
-                .show();
+                .show());
     }
 
     private void restartApp() {
@@ -839,7 +839,7 @@ public class ProjectsHomeView extends FrameLayout {
             dialog.dismiss();
             callback.onName(name);
         }));
-        dialog.show();
+        dialog.show(); com.star4droid.star2d.ui.Ui.fitDialog(dialog);
     }
 
     private static void createDefaultPaths(File project) {

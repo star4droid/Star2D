@@ -38,12 +38,12 @@ public final class Paywall {
             b.setPadding(0, Ui.dp(c, 10), 0, 0);
             col.addView(b);
         }
-        new AlertDialog.Builder(c)
+        com.star4droid.star2d.ui.Ui.fitDialog(new AlertDialog.Builder(c)
                 .setTitle(Tr.t("s3d_offer_title", "SUDA3D credits"))
                 .setView(col)
                 .setPositiveButton(Tr.t("s3d_subscribe", "Subscribe now"), (d, w) -> openBuy(c))
                 .setNegativeButton(Tr.t("cancel", "Cancel"), null)
-                .show();
+                .show());
     }
 
     public static void openBuy(Context c) {
@@ -108,7 +108,7 @@ public final class Paywall {
                 }
             });
         }));
-        d.show();
+        d.show(); com.star4droid.star2d.ui.Ui.fitDialog(d);
     }
 
     /** Create an account: email + password + confirm password (must match, 8+ characters), then signs in. */
@@ -158,7 +158,7 @@ public final class Paywall {
                 }
             });
         }));
-        d.show();
+        d.show(); com.star4droid.star2d.ui.Ui.fitDialog(d);
     }
 
     /** True when this error means "no credits / not a paying user": shows the fake progress and the offer. */
@@ -188,7 +188,7 @@ public final class Paywall {
                 .setView(col)
                 .setNegativeButton(Tr.t("cancel", "Cancel"), null)
                 .create();
-        d.show();
+        d.show(); com.star4droid.star2d.ui.Ui.fitDialog(d);
         Handler h = new Handler(Looper.getMainLooper());
         final long start = System.currentTimeMillis();
         h.post(new Runnable() {
@@ -204,12 +204,12 @@ public final class Paywall {
                     return;
                 }
                 d.dismiss();
-                new AlertDialog.Builder(c)
+                com.star4droid.star2d.ui.Ui.fitDialog(new AlertDialog.Builder(c)
                         .setTitle(Tr.t("s3d_no_credits", "You don't have usage credits"))
                         .setMessage(Tr.t("s3d_no_credits_msg", "Buy SUDA3D credits to finish this generation and keep creating."))
                         .setPositiveButton(Tr.t("s3d_buy", "Buy credits"), (x, w) -> offer(c))
                         .setNegativeButton(Tr.t("cancel", "Cancel"), null)
-                        .show();
+                        .show());
             }
         });
     }

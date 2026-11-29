@@ -121,7 +121,7 @@ public class StringsDialog {
         list = Ui.column(c);
         ScrollView sv = new ScrollView(c);
         sv.addView(list);
-        col.addView(sv, new LinearLayout.LayoutParams(-1, (int) (c.getResources().getDisplayMetrics().heightPixels * 0.5f)));
+        col.addView(sv, com.star4droid.star2d.ui.Ui.shrinkable(-1, (int) (c.getResources().getDisplayMetrics().heightPixels * 0.5f)));
         refresh();
         dialog = new AlertDialog.Builder(c)
                 .setTitle(Tr.t("strings_title", "Game translations"))
@@ -129,7 +129,7 @@ public class StringsDialog {
                 .setPositiveButton(Tr.t("save", "Save"), (d, w) -> save())
                 .setNegativeButton(Tr.t("close", "Close"), null)
                 .create();
-        dialog.show();
+        dialog.show(); com.star4droid.star2d.ui.Ui.fitDialog(dialog);
         // AlertDialog sets FLAG_ALT_FOCUSABLE_IM when the view has no EditText at show time (the list can be empty, fields come later): that hides the keyboard
         if (dialog.getWindow() != null) {
             dialog.getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM | android.view.WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE);

@@ -91,7 +91,7 @@ public final class LightSettings {
 
         ScrollView s = new ScrollView(a);
         s.addView(col);
-        new AlertDialog.Builder(a)
+        com.star4droid.star2d.ui.Ui.fitDialog(new AlertDialog.Builder(a)
                 .setTitle(Tr.t("lightSettings", "Light settings"))
                 .setView(s)
                 .setPositiveButton(Tr.t("save", "Save"), (d, w) -> {
@@ -118,6 +118,6 @@ public final class LightSettings {
                     Snack.show(Tr.t("saved", "Saved"));
                 })
                 .setNegativeButton(Tr.t("cancel", "Cancel"), null)
-                .show();
+                .show());
     }
 }

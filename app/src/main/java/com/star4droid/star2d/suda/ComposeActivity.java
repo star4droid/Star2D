@@ -174,9 +174,9 @@ public class ComposeActivity extends Activity {
                     if (mine.isEmpty()) { Ui.toast(this, Tr.t("sc_no_published", "You have no published projects in the store.")); return; }
                     String[] names = new String[mine.size()];
                     for (int i = 0; i < names.length; i++) names[i] = Suda3D.str(mine.get(i), "name");
-                    new AlertDialog.Builder(this).setTitle(Tr.t("sc_mention_project", "Mention a project"))
+                    com.star4droid.star2d.ui.Ui.fitDialog(new AlertDialog.Builder(this).setTitle(Tr.t("sc_mention_project", "Mention a project"))
                             .setItems(names, (d, w) -> insertMention(typedAt, Suda3D.str(mine.get(w), "name"), (long) Suda3D.num(mine.get(w), "id", 0)))
-                            .setNegativeButton(Tr.t("cancel", "Cancel"), null).show();
+                            .setNegativeButton(Tr.t("cancel", "Cancel"), null).show());
                 });
             } catch (Exception e) { Ui.ui(() -> Ui.toast(this, Social.err(e))); }
         }));

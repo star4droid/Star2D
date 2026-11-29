@@ -101,6 +101,12 @@ setZoom((float)(%1$s));
 %2$s
 split
 -color:#387095•
+setCameraZoom zoom
+<<=>>
+setCameraZoom((float)(%1$s));
+%2$s
+split
+-color:#387095•
 cameraFollow body(Body)
 <<=>>
 setCameraXY(%1$s);

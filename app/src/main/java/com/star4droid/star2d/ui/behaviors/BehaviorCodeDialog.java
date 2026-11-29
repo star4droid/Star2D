@@ -163,7 +163,7 @@ final class BehaviorCodeDialog {
 		root.addView(bar, Ui.matchWrap());
 
 		dlg.setContentView(root);
-		dlg.show();
+		dlg.show(); com.star4droid.star2d.ui.Ui.fitDialog(dlg);
 		Window w = dlg.getWindow();
 		if (w != null) {
 			w.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT));

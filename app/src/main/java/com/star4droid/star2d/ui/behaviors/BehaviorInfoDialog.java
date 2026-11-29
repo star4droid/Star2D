@@ -104,7 +104,7 @@ final class BehaviorInfoDialog {
 			b.setNeutralButton(Tr.t("bhv_export", "Export .s2b"), (x, w) -> actions.exportS2b());
 			b.setNegativeButton(Tr.t("bhv_edit_code", "Edit code"), (x, w) -> actions.editCode());
 		}
-		b.show();
+		com.star4droid.star2d.ui.Ui.fitDialog(b.show());
 	}
 
 	// ------------------------------------------------------------------------------------------------ parts

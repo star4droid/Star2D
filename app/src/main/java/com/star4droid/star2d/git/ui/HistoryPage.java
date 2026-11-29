@@ -82,7 +82,7 @@ public final class HistoryPage {
         d.setOnShowListener(x -> d.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(v -> {
             actions(c, d);
         }));
-        d.show();
+        d.show(); com.star4droid.star2d.ui.Ui.fitDialog(d);
         g.work(r -> r.commitFiles(c.id), list -> {
             files.removeAllViews();
             if (list.isEmpty()) files.addView(Ui.text(g.a, T("git_no_files", "No file changes"), 13, Ui.TEXT_3));
@@ -109,7 +109,7 @@ public final class HistoryPage {
     private void actions(final GitRepo.CommitInfo c, final AlertDialog parent) {
         String[] items = {T("git_revert", "Undo this commit (revert)"), T("git_reset_soft", "Go back here, keep my changes"),
                 T("git_reset_hard", "Go back here, discard later changes"), T("git_copy_id", "Copy commit id")};
-        new AlertDialog.Builder(g.a).setItems(items, (dd, which) -> {
+        com.star4droid.star2d.ui.Ui.fitDialog(new AlertDialog.Builder(g.a).setItems(items, (dd, which) -> {
             if (which == 3) {
                 android.content.ClipboardManager cm = (android.content.ClipboardManager) g.a.getSystemService(android.content.Context.CLIPBOARD_SERVICE);
                 cm.setPrimaryClip(android.content.ClipData.newPlainText("commit", c.id));
@@ -142,6 +142,6 @@ public final class HistoryPage {
                     });
                 }
             });
-        }).show();
+        }).show());
     }
 }

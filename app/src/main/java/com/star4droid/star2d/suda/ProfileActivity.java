@@ -255,7 +255,7 @@ public class ProfileActivity extends Activity implements PostView.Host {
         LinearLayout col = Ui.column(this);
         col.setPadding(Ui.dp(this, 20), Ui.dp(this, 8), Ui.dp(this, 20), 0);
         col.addView(e);
-        new AlertDialog.Builder(this).setTitle(Tr.t("sc_change_name", "Change name")).setView(col)
+        com.star4droid.star2d.ui.Ui.fitDialog(new AlertDialog.Builder(this).setTitle(Tr.t("sc_change_name", "Change name")).setView(col)
                 .setPositiveButton(Tr.t("save", "Save"), (d, w) -> Suda3D.IO.execute(() -> {
                     try {
                         JsonObject me = CommunityApi.updateMe(this, e.getText().toString().trim(), null);
@@ -264,14 +264,14 @@ public class ProfileActivity extends Activity implements PostView.Host {
                         Ui.ui(this::load);
                     } catch (Exception ex) { Ui.ui(() -> Ui.toast(this, Social.err(ex))); }
                 }))
-                .setNegativeButton(Tr.t("cancel", "Cancel"), null).show();
+                .setNegativeButton(Tr.t("cancel", "Cancel"), null).show());
     }
 
     private void avatarMenu() {
-        new AlertDialog.Builder(this).setItems(new String[]{Tr.t("sc_change_photo", "Change picture"), Tr.t("sc_remove_photo", "Remove picture")}, (d, w) -> {
+        com.star4droid.star2d.ui.Ui.fitDialog(new AlertDialog.Builder(this).setItems(new String[]{Tr.t("sc_change_photo", "Change picture"), Tr.t("sc_remove_photo", "Remove picture")}, (d, w) -> {
             if (w == 0) startActivityForResult(new Intent(Intent.ACTION_GET_CONTENT).setType("image/*").addCategory(Intent.CATEGORY_OPENABLE), REQ_AVATAR);
             else Suda3D.IO.execute(() -> { try { CommunityApi.clearAvatar(this); Ui.ui(this::load); } catch (Exception e) { Ui.ui(() -> Ui.toast(this, Social.err(e))); } });
-        }).show();
+        }).show());
     }
 
     @Override protected void onActivityResult(int req, int res, Intent data) {
@@ -296,7 +296,7 @@ public class ProfileActivity extends Activity implements PostView.Host {
         boolean[] on = new boolean[names.length];
         for (int i = 0; i < names.length; i++) { names[i] = Social.badgeTitle(Social.MANUAL[i]); on[i] = have.contains(Social.MANUAL[i]); }
         final boolean[] was = on.clone();
-        new AlertDialog.Builder(this).setTitle(Tr.t("sc_give_badge", "Give a badge"))
+        com.star4droid.star2d.ui.Ui.fitDialog(new AlertDialog.Builder(this).setTitle(Tr.t("sc_give_badge", "Give a badge"))
                 .setMultiChoiceItems(names, on, (d, w, c) -> on[w] = c)
                 .setPositiveButton(Tr.t("save", "Save"), (d, w) -> Suda3D.IO.execute(() -> {
                     try {
@@ -304,6 +304,6 @@ public class ProfileActivity extends Activity implements PostView.Host {
                         Ui.ui(this::load);
                     } catch (Exception e) { Ui.ui(() -> Ui.toast(this, Social.err(e))); }
                 }))
-                .setNegativeButton(Tr.t("cancel", "Cancel"), null).show();
+                .setNegativeButton(Tr.t("cancel", "Cancel"), null).show());
     }
 }

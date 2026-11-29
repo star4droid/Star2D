@@ -99,8 +99,10 @@ public class SpriteSheetLoader extends Thread {
 	}
 	@Override
 	public void start() {
-		if(!loaded)
-			super.start();
+		if(!loaded){
+			// the asset manager can report "finished" again (clear on exit): a thread starts only once
+			if(getState()==Thread.State.NEW) super.start();
+		}
 		else loadListener.onLoadComplete(false,null);
 	}
 	public Animation getAnimation(String anim){

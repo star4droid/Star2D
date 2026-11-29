@@ -52,7 +52,7 @@ public class SPNote {
 					});
 				}
 			}.start();
-			dialog.show();
+			dialog.show(); com.star4droid.star2d.ui.Ui.fitDialog(dialog);
 		}
 	}
 	

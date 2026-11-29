@@ -128,7 +128,7 @@ public final class AnimExtractDialog {
                 .setNegativeButton(Tr.t("cancel", "Cancel"), null)
                 .setPositiveButton(Tr.t("anim_x_save", "Save"), null)
                 .create();
-        d.show();
+        d.show(); com.star4droid.star2d.ui.Ui.fitDialog(d);
         d.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
             final ArrayList<String> chosen = new ArrayList<>();
             for (CheckBox b : boxes) if (b.isChecked()) chosen.add(b.getText().toString());

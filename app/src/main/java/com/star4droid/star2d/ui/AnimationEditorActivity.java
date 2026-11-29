@@ -466,13 +466,13 @@ public class AnimationEditorActivity extends AppCompatActivity {
             super.onBackPressed();
             return;
         }
-        new AlertDialog.Builder(this)
+        com.star4droid.star2d.ui.Ui.fitDialog(new AlertDialog.Builder(this)
                 .setTitle(Tr.t("ui_unsaved", "Unsaved changes"))
                 .setMessage(Tr.t("anim_save_q", "Save this animation before closing?"))
                 .setPositiveButton(Tr.t("save", "Save"), (d, w) -> { save(); finish(); })
                 .setNegativeButton(Tr.t("ui_discard", "Discard"), (d, w) -> finish())
                 .setNeutralButton(Tr.t("cancel", "Cancel"), null)
-                .show();
+                .show());
     }
 
     // ================================================================ adapters

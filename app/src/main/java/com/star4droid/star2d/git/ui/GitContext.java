@@ -116,8 +116,8 @@ public final class GitContext {
                 hint = "";
         }
         String msg = e.getMessage() == null ? "" : e.getMessage();
-        new AlertDialog.Builder(a).setTitle(title)
+        com.star4droid.star2d.ui.Ui.fitDialog(new AlertDialog.Builder(a).setTitle(title)
                 .setMessage((hint.isEmpty() ? "" : hint + "\n\n") + msg)
-                .setPositiveButton(T("ok", "OK"), null).show();
+                .setPositiveButton(T("ok", "OK"), null).show());
     }
 }

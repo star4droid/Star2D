@@ -36,6 +36,8 @@ dependencies {
     // multiplayer on the local network (com.star4droid.template.net): TCP/UDP + host discovery
     implementation("com.esotericsoftware:kryonet:2.22.0-RC1")
     implementation(files("../app/libs/box2dlights-1.5.jar"))
+    // Mesh WORLD (template/d3/WorldLayer): worlds made in World Builder
+    implementation project(':worldbuilder:core')
 }
 
 // ---- runtime sources: the very same files the Android template compiles (no copies in git) ----

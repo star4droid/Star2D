@@ -528,7 +528,7 @@ public class FilesPanel implements PanelHost.Panel {
                 .setNeutralButton(Tr.t("ui_copy_path", "Copy path"), (x, w) -> Dialogs.copy(c, imagePath(f)))
                 .setNegativeButton(Tr.t("ui_more", "More"), (x, w) -> menu(c, grid, f))
                 .create();
-        d.show();
+        d.show(); com.star4droid.star2d.ui.Ui.fitDialog(d);
     }
 
     /** Path as used by setImage / properties ("/x.png" relative to images). */
@@ -563,7 +563,7 @@ public class FilesPanel implements PanelHost.Panel {
         LinearLayout box = Ui.column(c);
         box.setPadding(Ui.dp(c, 12), Ui.dp(c, 4), Ui.dp(c, 12), 0);
         box.addView(e, new LinearLayout.LayoutParams(-1, (int) (c.getResources().getDisplayMetrics().heightPixels * 0.55f)));
-        new AlertDialog.Builder(c)
+        com.star4droid.star2d.ui.Ui.fitDialog(new AlertDialog.Builder(c)
                 .setTitle(f.getName())
                 .setView(box)
                 .setPositiveButton(Tr.t("save", "Save"), (d, w) -> {
@@ -576,15 +576,15 @@ public class FilesPanel implements PanelHost.Panel {
                 })
                 .setNegativeButton(Tr.t("close", "Close"), null)
                 .setNeutralButton(Tr.t("copy", "Copy"), (d, w) -> Dialogs.copy(c, e.getText().toString()))
-                .show();
+                .show());
     }
 
     private void info(Context c, File f) {
-        new AlertDialog.Builder(c)
+        com.star4droid.star2d.ui.Ui.fitDialog(new AlertDialog.Builder(c)
                 .setTitle(f.getName())
                 .setMessage(relative(f) + "\n" + size(f.length()) + "\n" + new SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.ENGLISH).format(new Date(f.lastModified())))
                 .setPositiveButton(Tr.t("ok", "OK"), null)
-                .show();
+                .show());
     }
 
     private void menu(Context c, View anchor, File f) {

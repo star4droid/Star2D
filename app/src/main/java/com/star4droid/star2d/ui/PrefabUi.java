@@ -304,6 +304,6 @@ public final class PrefabUi {
                 selectWhenReady(root, 40);
             });
         }));
-        d.show();
+        d.show(); com.star4droid.star2d.ui.Ui.fitDialog(d);
     }
 }

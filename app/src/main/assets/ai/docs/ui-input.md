@@ -72,7 +72,7 @@ No block, use a plain Java condition in `ifThen`: `Gdx.input.isKeyPressed(com.ba
 - By default the camera shows the whole logic screen and does not move. The CAMERA element has no effect in this version.
 - Follow an element continuously: once in `OnCreate` the Java lines `cameraFollowX(player); cameraFollowY(player);` (via `codeLine`); `setCameraOffset(x, y)` shifts the view (world units). Or the block `cameraFollow(body)` every frame in `OnStep`.
 - Fixed position: `setCameraXY(x, y)`, `setCameraCenter(x, y)`: WORLD units (px * 0.25). Example: to center on logic point (640, 360) use 160, 90.
-- Zoom: block `setZoom` (4 = whole screen at default, bigger = closer). Reporters `camera x`, `camera y` (px).
+- Zoom: block `setCameraZoom` (1 = the normal view, 2 = twice as close; reporter `camera zoom`), or the older `setZoom` (4 = the normal view, bigger = closer). The CAMERA element's Zoom: 1 = normal view, 2 = twice as much of the scene (farther). Reporters `camera x`, `camera y` (px).
 - A scrolling level: make the world wider than the screen (ground and walls out to x = 3000, say), follow the player, keep HUD elements `type: "UI"`. A parallax or static background should be a `UI` BOX.
 - Shake / screen flash: change `setCameraOffset` for a few frames from `OnStep`, or flash a transparent UI BOX with `setOpacity`.
 

@@ -60,25 +60,25 @@ public final class Dialogs {
             onOk.on(value);
         }));
         if (d.getWindow() != null) d.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE);
-        d.show();
+        d.show(); com.star4droid.star2d.ui.Ui.fitDialog(d);
         e.requestFocus();
     }
 
     public static void confirm(Context c, String title, String message, String okLabel, Confirm onOk) {
-        new AlertDialog.Builder(c)
+        com.star4droid.star2d.ui.Ui.fitDialog(new AlertDialog.Builder(c)
                 .setTitle(title)
                 .setMessage(message)
                 .setPositiveButton(okLabel == null ? Tr.t("ok", "OK") : okLabel, (d, w) -> onOk.on())
                 .setNegativeButton(Tr.t("cancel", "Cancel"), null)
-                .show();
+                .show());
     }
 
     public static void choose(Context c, String title, String[] items, Choice onPick) {
-        new AlertDialog.Builder(c)
+        com.star4droid.star2d.ui.Ui.fitDialog(new AlertDialog.Builder(c)
                 .setTitle(title)
                 .setItems(items, (d, w) -> onPick.on(w))
                 .setNegativeButton(Tr.t("cancel", "Cancel"), null)
-                .show();
+                .show());
     }
 
     /** Scrollable, selectable monospace text with a Copy button. */
@@ -101,7 +101,7 @@ public final class Dialogs {
                 .setPositiveButton(Tr.t("close", "Close"), null)
                 .setNeutralButton(Tr.t("copy", "Copy"), (x, w) -> copy(c, text))
                 .create();
-        d.show();
+        d.show(); com.star4droid.star2d.ui.Ui.fitDialog(d);
         return d;
     }
 
@@ -118,7 +118,7 @@ public final class Dialogs {
         if (ok != null) b.setPositiveButton(ok, (d, w) -> { if (onOk != null) onOk.on(); });
         b.setNegativeButton(Tr.t("close", "Close"), null);
         AlertDialog d = b.create();
-        d.show();
+        d.show(); com.star4droid.star2d.ui.Ui.fitDialog(d);
         // a tall dialog (a form in a ScrollView) must keep its buttons on screen: cap the window to 85% of the screen height
         try {
             android.util.DisplayMetrics dm = c.getResources().getDisplayMetrics();

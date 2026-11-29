@@ -29,7 +29,7 @@ import okhttp3.Call;
 public class MarketDetailActivity extends Activity {
     private JsonObject m;
     private long id;
-    private boolean game, mine;
+    private boolean game, mine, blocks;
     private Call[] call = new Call[1];
     private AlertDialog progress;
     private ProgressBar bar;
@@ -42,6 +42,7 @@ public class MarketDetailActivity extends Activity {
         try { m = JsonParser.parseString(getIntent().getStringExtra("json")).getAsJsonObject(); } catch (Exception e) { finish(); return; }
         id = (long) Suda3D.num(m, "id", 0);
         game = "game".equals(Suda3D.str(m, "kind"));
+        blocks = BlocksPack.KIND.equals(Suda3D.str(m, "kind"));
         mine = m.has("mine") && m.get("mine").getAsBoolean();
         build();
         refreshFromServer();
@@ -65,14 +66,14 @@ public class MarketDetailActivity extends Activity {
         int isz = Ui.dp(this, 92);
         if (m.has("has_icon") && m.get("has_icon").getAsBoolean())
             Glide.with(this).load(MarketApi.iconUrl(this, id, Suda3D.str(m, "updated_at"))).centerCrop().into(icon);
-        else { icon.setImageResource(R.drawable.ic_s2_gamepad); icon.setScaleType(ImageView.ScaleType.CENTER_INSIDE); icon.setPadding(isz / 4, isz / 4, isz / 4, isz / 4); icon.setImageTintList(android.content.res.ColorStateList.valueOf(Ui.TEXT_3)); }
+        else { icon.setImageResource(blocks ? R.drawable.ic_s2_blocks : R.drawable.ic_s2_gamepad); icon.setScaleType(ImageView.ScaleType.CENTER_INSIDE); icon.setPadding(isz / 4, isz / 4, isz / 4, isz / 4); icon.setImageTintList(android.content.res.ColorStateList.valueOf(Ui.TEXT_3)); }
         head.addView(icon, new LinearLayout.LayoutParams(isz, isz));
         LinearLayout hs = Ui.column(this);
         hs.setPadding(Ui.dp(this, 14), 0, 0, 0);
         TextView name = Ui.title(this, Suda3D.str(m, "name"));
         name.setTextSize(20);
         hs.addView(name, Ui.matchWrap());
-        hs.addView(Ui.text(this, (game ? Tr.t("mk_game_only", "Game only (play only)") : Tr.t("mk_full_project", "Full project")), 13, SudaUi.ORANGE), Ui.matchWrap());
+        hs.addView(Ui.text(this, (game ? Tr.t("mk_game_only", "Game only (play only)") : blocks ? Tr.t("bs_pack", "Custom blocks") : Tr.t("mk_full_project", "Full project")), 13, SudaUi.ORANGE), Ui.matchWrap());
         String author = Suda3D.str(m, "author");
         if (!author.isEmpty()) {
             TextView au = Ui.text(this, Tr.t("sc_by", "by") + " " + author, 13.5f, 0xFF64B5F6);
@@ -104,6 +105,10 @@ public class MarketDetailActivity extends Activity {
             dt.setLineSpacing(0, 1.15f);
             col.addView(dt, Ui.matchWrap());
         }
+        if (blocks) {
+            TextView note = Ui.text(this, Tr.t("bs_note", "These blocks are added to your blocks palette, under the ★ category of their section. Blocks you already have are skipped."), 12.5f, Ui.TEXT_3);
+            col.addView(note, Ui.margins(Ui.matchWrap(), this, 0, 14, 0, 0));
+        }
         if (game) {
             TextView note = Ui.text(this, Tr.t("mk_game_note", "This is a game only: it opens and plays directly. Its code and scenes are not included, so it cannot be opened in the editor."), 12.5f, Ui.TEXT_3);
             col.addView(note, Ui.margins(Ui.matchWrap(), this, 0, 14, 0, 0));
@@ -126,7 +131,7 @@ public class MarketDetailActivity extends Activity {
 
         LinearLayout actions = Ui.column(this);
         actions.addView(Ui.button(this, game ? R.drawable.ic_s2_play : R.drawable.ic_s2_download,
-                game ? Tr.t("mk_play", "Play") : Tr.t("mk_download", "Download to my projects"), true, v -> start()), Ui.margins(fullW(), this, 0, 0, 0, 0));
+                game ? Tr.t("mk_play", "Play") : blocks ? Tr.t("bs_add", "Add to my blocks") : Tr.t("mk_download", "Download to my projects"), true, v -> start()), Ui.margins(fullW(), this, 0, 0, 0, 0));
         if (mine) {
             actions.addView(Ui.button(this, R.drawable.ic_s2_edit, Tr.t("mk_edit", "Edit / update"), false, v -> {
                 Intent i = new Intent(this, MarketEditActivity.class);
@@ -175,13 +180,14 @@ public class MarketDetailActivity extends Activity {
 
     private void start() {
         int code = (int) Suda3D.num(m, "engine_version_code", 0);
+        if (blocks) { runBlocks(); return; }
         if (code != 0 && code != BuildConfig.VERSION_CODE) {
             String msg = String.format(Locale.US, Tr.t("mk_version_warn", "This %1$s was made with Star3D %2$s, you have %3$s. It may not work correctly. Continue?"),
                     game ? Tr.t("mk_game", "Game").toLowerCase(Locale.ROOT) : Tr.t("mk_project", "Project").toLowerCase(Locale.ROOT),
                     Suda3D.str(m, "engine_version"), BuildConfig.VERSION_NAME);
-            new AlertDialog.Builder(this).setTitle(Tr.t("mk_other_version", "Different version")).setMessage(msg)
+            com.star4droid.star2d.ui.Ui.fitDialog(new AlertDialog.Builder(this).setTitle(Tr.t("mk_other_version", "Different version")).setMessage(msg)
                     .setPositiveButton(Tr.t("mk_continue", "Continue"), (d, w) -> run())
-                    .setNegativeButton(Tr.t("cancel", "Cancel"), null).show();
+                    .setNegativeButton(Tr.t("cancel", "Cancel"), null).show());
         } else run();
     }
 
@@ -208,11 +214,46 @@ public class MarketDetailActivity extends Activity {
                     zip.delete();
                     runOnUiThread(() -> {
                         hideProgress();
-                        new AlertDialog.Builder(this).setTitle(Tr.t("mk_saved", "Downloaded"))
+                        com.star4droid.star2d.ui.Ui.fitDialog(new AlertDialog.Builder(this).setTitle(Tr.t("mk_saved", "Downloaded"))
                                 .setMessage(String.format(Locale.US, Tr.t("mk_saved_msg", "Saved to your projects as \"%s\"."), target.getName()))
-                                .setPositiveButton(Tr.t("ok", "OK"), (d, w) -> finish()).show();
+                                .setPositiveButton(Tr.t("ok", "OK"), (d, w) -> finish()).show());
                     });
                 }
+            } catch (Exception e) {
+                zip.delete();
+                runOnUiThread(() -> { hideProgress(); if (!"Canceled".equals(e.getMessage()) && !"Socket closed".equals(e.getMessage())) Ui.toast(this, Suda3D.message(e)); });
+            }
+        });
+    }
+
+    /** Blocks Store: download, show what is inside, then add it to the user's block library. */
+    private void runBlocks() {
+        File zip = new File(getCacheDir(), "market_dl/" + id + ".zip");
+        showProgress(Tr.t("mk_downloading", "Downloading…"));
+        Suda3D.IO.execute(() -> {
+            try {
+                MarketApi.download(this, id, zip, (done, total) -> runOnUiThread(() -> progress(done, total)), call);
+                JsonObject pack = BlocksPack.read(zip);
+                zip.delete();
+                runOnUiThread(() -> {
+                    hideProgress();
+                    TextView list = Ui.text(this, BlocksPack.describe(pack), 13.5f, Ui.TEXT_2);
+                    list.setPadding(Ui.dp(this, 22), Ui.dp(this, 8), Ui.dp(this, 22), Ui.dp(this, 8));
+                    list.setTextIsSelectable(true);
+                    ScrollView sv = new ScrollView(this);
+                    sv.addView(list);
+                    com.star4droid.star2d.ui.Ui.fitDialog(new AlertDialog.Builder(this).setTitle(Tr.t("bs_add", "Add to my blocks")).setView(sv)
+                            .setPositiveButton(Tr.t("ui_add", "Add"), (d, w) -> {
+                                try {
+                                    int[] r = BlocksPack.install(this, pack);
+                                    String msg = String.format(Locale.US, Tr.t("bs_added", "%1$d block(s) added to your palette."), r[0])
+                                            + (r[1] > 0 ? "\n" + String.format(Locale.US, Tr.t("bs_skipped", "%d you already had were skipped."), r[1]) : "");
+                                    com.star4droid.star2d.ui.Ui.fitDialog(new AlertDialog.Builder(this).setTitle(Tr.t("mk_done", "Done")).setMessage(msg)
+                                            .setPositiveButton(Tr.t("ok", "OK"), null).show());
+                                } catch (Exception e) { Ui.toast(this, Suda3D.message(e)); }
+                            })
+                            .setNegativeButton(Tr.t("cancel", "Cancel"), null).show());
+                });
             } catch (Exception e) {
                 zip.delete();
                 runOnUiThread(() -> { hideProgress(); if (!"Canceled".equals(e.getMessage()) && !"Socket closed".equals(e.getMessage())) Ui.toast(this, Suda3D.message(e)); });
@@ -243,8 +284,8 @@ public class MarketDetailActivity extends Activity {
         bar = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
         bar.setIndeterminate(true);
         l.addView(bar, Ui.margins(Ui.matchWrap(), this, 0, 10, 0, 0));
-        progress = new AlertDialog.Builder(this).setTitle(title).setView(l).setCancelable(false)
-                .setNegativeButton(Tr.t("cancel", "Cancel"), (d, w) -> { if (call[0] != null) call[0].cancel(); }).show();
+        progress = com.star4droid.star2d.ui.Ui.fitDialog(new AlertDialog.Builder(this).setTitle(title).setView(l).setCancelable(false)
+                .setNegativeButton(Tr.t("cancel", "Cancel"), (d, w) -> { if (call[0] != null) call[0].cancel(); }).show());
     }
 
     private void progress(long done, long total) {

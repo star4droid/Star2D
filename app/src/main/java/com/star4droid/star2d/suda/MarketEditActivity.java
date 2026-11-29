@@ -42,6 +42,9 @@ public class MarketEditActivity extends Activity {
     private File project;           // chosen local project (new upload)
     private File iconFile;          // a newly picked icon
     private boolean game;
+    /** A Blocks Store entry: custom blocks / whole sections instead of a project. */
+    private boolean blocks;
+    private java.util.List<BlocksPack.Item> chosenBlocks;
     private int limit = 2, used = 0, maxMb = 60;
 
     private EditText name, desc;
@@ -58,7 +61,8 @@ public class MarketEditActivity extends Activity {
         super.onCreate(b);
         Tr.init(this);
         try { String j = getIntent().getStringExtra("json"); if (j != null) m = JsonParser.parseString(j).getAsJsonObject(); } catch (Exception ignored) {}
-        if (m != null) { id = (long) Suda3D.num(m, "id", 0); game = "game".equals(Suda3D.str(m, "kind")); }
+        blocks = getIntent().getBooleanExtra("blocks", false);
+        if (m != null) { id = (long) Suda3D.num(m, "id", 0); game = "game".equals(Suda3D.str(m, "kind")); blocks = BlocksPack.KIND.equals(Suda3D.str(m, "kind")); }
         build();
         Suda3D.IO.execute(() -> {
             try {
@@ -75,7 +79,8 @@ public class MarketEditActivity extends Activity {
     private void build() {
         LinearLayout root = Ui.column(this);
         root.setBackgroundColor(Ui.BG);
-        root.addView(SudaUi.topBar(this, m == null ? Tr.t("mk_upload_title", "Upload to Market") : Tr.t("mk_edit_title", "Edit project")), Ui.matchWrap());
+        root.addView(SudaUi.topBar(this, blocks ? (m == null ? Tr.t("bs_share_title", "Share blocks") : Tr.t("bs_edit_title", "Edit blocks"))
+                : m == null ? Tr.t("mk_upload_title", "Upload to Market") : Tr.t("mk_edit_title", "Edit project")), Ui.matchWrap());
         ScrollView sv = new ScrollView(this);
         sv.setFillViewport(false);
         LinearLayout col = Ui.column(this);
@@ -96,7 +101,7 @@ public class MarketEditActivity extends Activity {
         LinearLayout nc = Ui.column(this);
         nc.setPadding(Ui.dp(this, 12), 0, 0, 0);
         nc.addView(Ui.text(this, Tr.t("mk_name", "Name"), 12, Ui.TEXT_3));
-        name = Ui.input(this, m == null ? "" : Suda3D.str(m, "name"), Tr.t("mk_name_hint", "Project name"));
+        name = Ui.input(this, m == null ? "" : Suda3D.str(m, "name"), blocks ? Tr.t("bs_name_hint", "Name of the blocks or section") : Tr.t("mk_name_hint", "Project name"));
         name.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(80)});
         nc.addView(name, Ui.matchWrap());
         TextView tap = Ui.text(this, Tr.t("mk_icon_tap", "Tap the picture to choose an icon"), 11.5f, Ui.TEXT_3);
@@ -106,7 +111,8 @@ public class MarketEditActivity extends Activity {
         showIcon();
 
         col.addView(Ui.sectionLabel(this, Tr.t("mk_description", "Description")));
-        desc = Ui.input(this, m == null ? "" : Suda3D.str(m, "description"), Tr.t("mk_desc_hint", "What is it? How to play / use it?"));
+        desc = Ui.input(this, m == null ? "" : Suda3D.str(m, "description"), blocks ? Tr.t("bs_desc_hint", "What do these blocks do? How to use them (which event, which fields)?")
+                : Tr.t("mk_desc_hint", "What is it? How to play / use it?"));
         desc.setSingleLine(false);
         desc.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
         desc.setMinLines(4);
@@ -115,6 +121,7 @@ public class MarketEditActivity extends Activity {
         desc.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(2000)});
         col.addView(desc, Ui.matchWrap());
 
+        if (blocks) buildBlocksPart(col); else {
         // type
         col.addView(Ui.sectionLabel(this, Tr.t("mk_type", "Type")));
         LinearLayout kinds = Ui.row(this);
@@ -156,10 +163,65 @@ public class MarketEditActivity extends Activity {
             ((TextView) del.getChildAt(1)).setTextColor(Ui.DANGER);
             col.addView(del, Ui.margins(new LinearLayout.LayoutParams(-1, -2), this, 0, 10, 0, 0));
         }
+        }
         sv.addView(col);
         root.addView(sv, new LinearLayout.LayoutParams(-1, 0, 1));
         SudaUi.setup(this, root);
         quotaText();
+    }
+
+    /** The rest of the screen for a Blocks Store entry: what to share, quota, Upload / Save / Delete. */
+    private void buildBlocksPart(LinearLayout col) {
+        col.addView(Ui.sectionLabel(this, m == null ? Tr.t("bs_what", "Blocks to share") : Tr.t("bs_update", "Update the blocks")));
+        col.addView(Ui.text(this, Tr.t("bs_what_hint", "Your custom blocks (Block creator, the ★ categories of the palette). Share single blocks or whole sections; people add them to their palette with one tap."), 12.5f, Ui.TEXT_3),
+                Ui.margins(Ui.matchWrap(), this, 0, 0, 0, 8));
+        projectLabel = Ui.text(this, Tr.t("bs_choose", "Choose blocks"), 14, Ui.TEXT);
+        projectLabel.setPadding(Ui.dp(this, 12), Ui.dp(this, 11), Ui.dp(this, 12), Ui.dp(this, 11));
+        projectLabel.setBackground(Ui.rounded(0xFF121417, Ui.dp(this, 8), Ui.BORDER, 1));
+        projectLabel.setOnClickListener(v -> BlocksPack.choose(this, (items, suggested) -> {
+            chosenBlocks = items;
+            projectLabel.setText(BlocksPack.summary(items));
+            if (name.getText().toString().trim().isEmpty() && !suggested.isEmpty()) name.setText(suggested);
+        }));
+        col.addView(projectLabel, Ui.matchWrap());
+        quota = Ui.text(this, "", 12, Ui.TEXT_3);
+        col.addView(quota, Ui.margins(Ui.matchWrap(), this, 2, 14, 2, 0));
+        col.addView(Ui.button(this, R.drawable.ic_s2_check, m == null ? Tr.t("mk_upload_btn", "Upload") : Tr.t("mk_save", "Save changes"), true, v -> sendBlocks()),
+                Ui.margins(new LinearLayout.LayoutParams(-1, -2), this, 0, 20, 0, 0));
+        if (m != null) {
+            LinearLayout del = Ui.button(this, R.drawable.ic_s2_delete, Tr.t("mk_delete", "Delete from Market"), false, v -> confirmDelete());
+            ((TextView) del.getChildAt(1)).setTextColor(Ui.DANGER);
+            col.addView(del, Ui.margins(new LinearLayout.LayoutParams(-1, -2), this, 0, 10, 0, 0));
+        }
+        quotaText();
+    }
+
+    /** New entry: the chosen blocks are required. Edit: new blocks only when chosen, otherwise only the texts / icon. */
+    private void sendBlocks() {
+        String err = checkFields();
+        if (err != null) { Ui.toast(this, err); return; }
+        if (m == null && (chosenBlocks == null || chosenBlocks.isEmpty())) { Ui.toast(this, Tr.t("bs_choose", "Choose blocks")); return; }
+        if (m == null && used >= limit) { Ui.toast(this, String.format(Locale.US, Tr.t("mk_limit", "You can upload %d project(s) per day. Try again tomorrow."), limit)); return; }
+        String nm = name.getText().toString().trim(), ds = desc.getText().toString().trim();
+        File zip = chosenBlocks == null ? null : new File(getCacheDir(), "market_up/" + System.currentTimeMillis() + ".zip");
+        cancel[0] = false;
+        showDialog(zip == null ? Tr.t("mk_saving", "Saving…") : Tr.t("mk_uploading", "Uploading…"));
+        final java.util.List<BlocksPack.Item> items = chosenBlocks;
+        Suda3D.IO.execute(() -> {
+            try {
+                if (zip != null) BlocksPack.zip(BlocksPack.build(this, items), zip);
+                MarketApi.save(this, id, nm, ds, BlocksPack.KIND, zip, iconFile,
+                        (d, t) -> runOnUiThread(() -> setBar(d, t, Tr.t("mk_uploading", "Uploading…"))), call);
+                MarketActivity.dirty = true;
+                runOnUiThread(() -> { hideDialog(); Ui.toast(this, Tr.t("mk_done", "Done")); finish(); });
+            } catch (Exception e) {
+                String msg = Suda3D.message(e);
+                boolean cancelled = cancel[0] || "Canceled".equals(e.getMessage()) || "Socket closed".equals(e.getMessage());
+                runOnUiThread(() -> { hideDialog(); if (!cancelled) com.star4droid.star2d.ui.Ui.fitDialog(new AlertDialog.Builder(this).setTitle(Tr.t("mk_failed", "Upload failed")).setMessage(msg).setPositiveButton(Tr.t("ok", "OK"), null).show()); });
+            } finally {
+                if (zip != null) zip.delete();
+            }
+        });
     }
 
     private TextView chip(String label, boolean isGame) {
@@ -247,8 +309,8 @@ public class MarketEditActivity extends Activity {
         if (l.isEmpty()) { Ui.toast(this, Tr.t("mk_no_projects", "You have no projects yet.")); return; }
         String[] names = new String[l.size()];
         for (int i = 0; i < names.length; i++) names[i] = l.get(i).getName();
-        new AlertDialog.Builder(this).setTitle(Tr.t("mk_choose_project", "Choose a project")).setItems(names, (d, w) -> onPick.on(l.get(w)))
-                .setNegativeButton(Tr.t("cancel", "Cancel"), null).show();
+        com.star4droid.star2d.ui.Ui.fitDialog(new AlertDialog.Builder(this).setTitle(Tr.t("mk_choose_project", "Choose a project")).setItems(names, (d, w) -> onPick.on(l.get(w)))
+                .setNegativeButton(Tr.t("cancel", "Cancel"), null).show());
     }
 
     private String checkFields() {
@@ -298,7 +360,7 @@ public class MarketEditActivity extends Activity {
             } catch (Exception e) {
                 String msg = Suda3D.message(e);
                 boolean cancelled = cancel[0] || "Canceled".equals(e.getMessage()) || "Socket closed".equals(e.getMessage()) || "cancelled".equals(e.getMessage());
-                runOnUiThread(() -> { hideDialog(); if (!cancelled) new AlertDialog.Builder(this).setTitle(Tr.t("mk_failed", "Upload failed")).setMessage(msg).setPositiveButton(Tr.t("ok", "OK"), null).show(); });
+                runOnUiThread(() -> { hideDialog(); if (!cancelled) com.star4droid.star2d.ui.Ui.fitDialog(new AlertDialog.Builder(this).setTitle(Tr.t("mk_failed", "Upload failed")).setMessage(msg).setPositiveButton(Tr.t("ok", "OK"), null).show()); });
             } finally {
                 if (zip != null) zip.delete(); // the compressed file is removed as soon as the upload is over
             }
@@ -306,7 +368,7 @@ public class MarketEditActivity extends Activity {
     }
 
     private void confirmDelete() {
-        new AlertDialog.Builder(this).setTitle(Tr.t("mk_delete", "Delete from Market"))
+        com.star4droid.star2d.ui.Ui.fitDialog(new AlertDialog.Builder(this).setTitle(Tr.t("mk_delete", "Delete from Market"))
                 .setMessage(Tr.t("mk_delete_q", "Delete this project from the Market for everyone? This cannot be undone."))
                 .setPositiveButton(Tr.t("delete", "Delete"), (d, w) -> {
                     showDialog(Tr.t("mk_saving", "Saving…"));
@@ -317,7 +379,7 @@ public class MarketEditActivity extends Activity {
                             runOnUiThread(() -> { hideDialog(); finish(); });
                         } catch (Exception e) { runOnUiThread(() -> { hideDialog(); Ui.toast(this, Suda3D.message(e)); }); }
                     });
-                }).setNegativeButton(Tr.t("cancel", "Cancel"), null).show();
+                }).setNegativeButton(Tr.t("cancel", "Cancel"), null).show());
     }
 
     // ------------------------------------------------------------ progress
@@ -330,8 +392,8 @@ public class MarketEditActivity extends Activity {
         bar = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
         bar.setIndeterminate(true);
         l.addView(bar, Ui.margins(Ui.matchWrap(), this, 0, 10, 0, 0));
-        dialog = new AlertDialog.Builder(this).setTitle(title).setView(l).setCancelable(false)
-                .setNegativeButton(Tr.t("cancel", "Cancel"), (d, w) -> { cancel[0] = true; if (call[0] != null) call[0].cancel(); }).show();
+        dialog = com.star4droid.star2d.ui.Ui.fitDialog(new AlertDialog.Builder(this).setTitle(title).setView(l).setCancelable(false)
+                .setNegativeButton(Tr.t("cancel", "Cancel"), (d, w) -> { cancel[0] = true; if (call[0] != null) call[0].cancel(); }).show());
     }
 
     private void setTitle2(String t) { if (dialog != null) dialog.setTitle(t); if (bar != null) bar.setIndeterminate(true); }

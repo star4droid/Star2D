@@ -187,8 +187,7 @@ public class ItemScript {
 		if(behaviors!=null)
 			for(int i=0;i<behaviors.size();i++) behaviors.get(i).engineStart();
 	    onBodyCreated();
-		if(playerItem.getElementEvents()!=null)
-		    playerItem.getElementEvents().onBodyCreated(playerItem);
+		// the element's own OnBodyCreated event is fired by the element itself, next to this call (it ran twice)
 	}
 	public final void bodyUpdate(){
 		if(behaviors!=null)

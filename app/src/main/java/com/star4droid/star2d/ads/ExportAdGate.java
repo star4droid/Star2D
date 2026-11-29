@@ -138,7 +138,7 @@ public final class ExportAdGate {
         left = SECONDS;
         started = System.currentTimeMillis();
         paint();
-        if (!dlg.isShowing()) dlg.show();
+        if (!dlg.isShowing()) dlg.show(); com.star4droid.star2d.ui.Ui.fitDialog(dlg);
         AdsManager.requestInterstitial(a);
         h.removeCallbacksAndMessages(null);
         h.postDelayed(this::poll, 200);

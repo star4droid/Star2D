@@ -482,7 +482,7 @@ public class TimelinePanel implements PanelHost.Panel {
 		box.addView(tgt, Ui.margins(Ui.matchWrap(), c, 0, 4, 0, 8));
 		TextView info = Ui.text(c, Tr.t("tl_settings_info", "Blocks: \"Play timeline\" (its own elements) or \"Play timeline on element\" (@self tracks move that element)."), 11.5f, Ui.TEXT_3);
 		box.addView(info);
-		new AlertDialog.Builder(c)
+		com.star4droid.star2d.ui.Ui.fitDialog(new AlertDialog.Builder(c)
 				.setTitle(Tr.t("tl_settings", "Timeline settings"))
 				.setView(box)
 				.setPositiveButton(Tr.t("ok", "OK"), (d, w) -> {
@@ -491,7 +491,7 @@ public class TimelinePanel implements PanelHost.Panel {
 					gl(s -> s.settings(s.tl.duration, s.tl.loop, rl, ps, tg));
 				})
 				.setNegativeButton(Tr.t("cancel", "Cancel"), null)
-				.show();
+				.show());
 	}
 
 	// ------------------------------------------------------------------ keys
@@ -585,7 +585,7 @@ public class TimelinePanel implements PanelHost.Panel {
 		note.setPadding(Ui.dp(c, 16), Ui.dp(c, 6), Ui.dp(c, 16), 0);
 		col.addView(note);
 		col.addView(sv);
-		dlg[0] = new AlertDialog.Builder(c).setTitle(Tr.t("tl_transition", "Transition")).setView(col).setNegativeButton(Tr.t("cancel", "Cancel"), null).show();
+		dlg[0] = com.star4droid.star2d.ui.Ui.fitDialog(new AlertDialog.Builder(c).setTitle(Tr.t("tl_transition", "Transition")).setView(col).setNegativeButton(Tr.t("cancel", "Cancel"), null).show());
 	}
 
 	private void editValue(Context c, int track, int key, String prop, String value) {

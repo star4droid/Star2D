@@ -48,11 +48,11 @@ public final class Help {
         }
         ScrollView s = new ScrollView(c);
         s.addView(box);
-        new AlertDialog.Builder(c)
+        com.star4droid.star2d.ui.Ui.fitDialog(new AlertDialog.Builder(c)
                 .setTitle(Tr.t("help_title", ar ? "دليل سريع" : "Quick guide"))
                 .setIcon(R.drawable.ic_s2_help)
                 .setView(s)
                 .setPositiveButton(Tr.t("ok", "OK"), null)
-                .show();
+                .show());
     }
 }

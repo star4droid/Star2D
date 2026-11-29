@@ -58,7 +58,7 @@ public final class ProjectBehaviorsDialog {
 			}
 		};
 		fill[0].run();
-		d.show();
+		d.show(); com.star4droid.star2d.ui.Ui.fitDialog(d);
 	}
 
 	private static View row(final Context c, final BehaviorMeta m, final OpenCode code, final Runnable refresh, final Runnable changed) {
@@ -129,7 +129,7 @@ public final class ProjectBehaviorsDialog {
 		form.addView(ir, Ui.matchWrap());
 		ScrollView sv = new ScrollView(c);
 		sv.addView(form);
-		new AlertDialog.Builder(c).setTitle(m.name.isEmpty() ? m.id : m.name).setView(sv)
+		com.star4droid.star2d.ui.Ui.fitDialog(new AlertDialog.Builder(c).setTitle(m.name.isEmpty() ? m.id : m.name).setView(sv)
 				.setNegativeButton(Tr.t("cancel", "Cancel"), null)
 				.setPositiveButton(Tr.t("save", "Save"), (dd, w) -> {
 					try {
@@ -152,7 +152,7 @@ public final class ProjectBehaviorsDialog {
 					} catch (Exception e) {
 						Ui.toast(c, "" + e);
 					}
-				}).show();
+				}).show());
 	}
 
 	private static String apply(String src, String key, String value) {
@@ -185,7 +185,7 @@ public final class ProjectBehaviorsDialog {
 		final RecyclerView rv = new RecyclerView(c);
 		rv.setLayoutManager(new GridLayoutManager(c, 5));
 		rv.setItemAnimator(null);
-		col.addView(rv, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, (int) (c.getResources().getDisplayMetrics().heightPixels * 0.5f)));
+		col.addView(rv, com.star4droid.star2d.ui.Ui.shrinkable(ViewGroup.LayoutParams.MATCH_PARENT, (int) (c.getResources().getDisplayMetrics().heightPixels * 0.5f)));
 		final AlertDialog dlg = new AlertDialog.Builder(c).setTitle(Tr.t("pbh_pick_icon", "Choose icon")).setView(col)
 				.setNegativeButton(Tr.t("cancel", "Cancel"), null).create();
 		rv.setAdapter(new RecyclerView.Adapter<RecyclerView.ViewHolder>() {
@@ -224,6 +224,6 @@ public final class ProjectBehaviorsDialog {
 			@Override public void afterTextChanged(android.text.Editable e) { search.run(); }
 		});
 		search.run();
-		dlg.show();
+		dlg.show(); com.star4droid.star2d.ui.Ui.fitDialog(dlg);
 	}
 }

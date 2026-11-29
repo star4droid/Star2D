@@ -64,7 +64,7 @@ public final class BranchesPage {
         LinearLayout col = Ui.column(g.a);
         col.setPadding(Ui.dp(g.a, 20), Ui.dp(g.a, 8), Ui.dp(g.a, 20), 0);
         col.addView(n);
-        new AlertDialog.Builder(g.a).setTitle(T("git_new_branch", "New branch")).setView(col)
+        com.star4droid.star2d.ui.Ui.fitDialog(new AlertDialog.Builder(g.a).setTitle(T("git_new_branch", "New branch")).setView(col)
                 .setPositiveButton(T("git_create_switch", "Create and switch"), (d, w) -> {
                     final String name = n.getText().toString().trim().replace(' ', '-');
                     if (name.isEmpty()) return;
@@ -76,7 +76,7 @@ public final class BranchesPage {
                         g.onRefresh.run();
                         load();
                     });
-                }).setNegativeButton(T("cancel", "Cancel"), null).show();
+                }).setNegativeButton(T("cancel", "Cancel"), null).show());
     }
 
     private void options(final GitRepo.BranchInfo b) {
@@ -97,7 +97,7 @@ public final class BranchesPage {
             }
         }
         if (items.isEmpty()) return;
-        new AlertDialog.Builder(g.a).setTitle(b.name).setItems(items.toArray(new String[0]), (d, which) -> {
+        com.star4droid.star2d.ui.Ui.fitDialog(new AlertDialog.Builder(g.a).setTitle(b.name).setItems(items.toArray(new String[0]), (d, which) -> {
             switch (ids.get(which)) {
                 case 0:
                     g.work(r -> {
@@ -132,7 +132,7 @@ public final class BranchesPage {
                                 return true;
                             }, ok -> load()));
             }
-        }).show();
+        }).show());
     }
 
     private void rename(final GitRepo.BranchInfo b) {
@@ -140,7 +140,7 @@ public final class BranchesPage {
         LinearLayout col = Ui.column(g.a);
         col.setPadding(Ui.dp(g.a, 20), Ui.dp(g.a, 8), Ui.dp(g.a, 20), 0);
         col.addView(n);
-        new AlertDialog.Builder(g.a).setTitle(T("git_rename", "Rename")).setView(col)
+        com.star4droid.star2d.ui.Ui.fitDialog(new AlertDialog.Builder(g.a).setTitle(T("git_rename", "Rename")).setView(col)
                 .setPositiveButton(T("ok", "OK"), (d, w) -> {
                     final String name = n.getText().toString().trim().replace(' ', '-');
                     if (name.isEmpty() || name.equals(b.name)) return;
@@ -151,6 +151,6 @@ public final class BranchesPage {
                         g.onRefresh.run();
                         load();
                     });
-                }).setNegativeButton(T("cancel", "Cancel"), null).show();
+                }).setNegativeButton(T("cancel", "Cancel"), null).show());
     }
 }

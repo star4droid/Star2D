@@ -101,7 +101,7 @@ public final class M2MAssets {
                     if (call != null) call.cancel();
                 })
                 .create();
-        dlg.show();
+        dlg.show(); com.star4droid.star2d.ui.Ui.fitDialog(dlg);
         Suda3D.IO.execute(() -> {
             String error = null;
             try {
@@ -117,7 +117,7 @@ public final class M2MAssets {
             Ui.ui(() -> {
                 try { dlg.dismiss(); } catch (Exception ignored) {}
                 if (err != null && !err.isEmpty() && !a.isFinishing())
-                    new AlertDialog.Builder(a).setTitle(label(type)).setMessage(err).setPositiveButton(Tr.t("ok", "OK"), null).show();
+                    com.star4droid.star2d.ui.Ui.fitDialog(new AlertDialog.Builder(a).setTitle(label(type)).setMessage(err).setPositiveButton(Tr.t("ok", "OK"), null).show());
                 done.on(err == null);
             });
         });

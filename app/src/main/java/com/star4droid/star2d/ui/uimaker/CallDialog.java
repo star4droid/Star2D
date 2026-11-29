@@ -138,7 +138,7 @@ public final class CallDialog {
             }
         };
         render[0].run();
-        dlg.show();
+        dlg.show(); com.star4droid.star2d.ui.Ui.fitDialog(dlg);
         dlg.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
             if (item[0].isEmpty() || method[0].isEmpty()) { Ui.toast(c, Tr.t("call_incomplete", "Choose an element and a method")); return; }
             JsonObject o = new JsonObject();

@@ -244,7 +244,7 @@ public final class ShaderBrowser {
 
             refresh();
             dialog = new AlertDialog.Builder(a).setCustomTitle(bar).setView(root).create();
-            dialog.show();
+            dialog.show(); com.star4droid.star2d.ui.Ui.fitDialog(dialog);
             Window w = dialog.getWindow();
             if (w != null) {
                 int sh = a.getResources().getDisplayMetrics().heightPixels;

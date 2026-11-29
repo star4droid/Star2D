@@ -205,7 +205,7 @@ public final class ProjectDialogs {
                 });
             });
         }));
-        d.show();
+        d.show(); com.star4droid.star2d.ui.Ui.fitDialog(d);
     }
 
     public static void edit(Activity a, File project, Runnable done) {
@@ -250,7 +250,7 @@ public final class ProjectDialogs {
             Snack.show(T("saved", "Saved"));
             done.run();
         }));
-        d.show();
+        d.show(); com.star4droid.star2d.ui.Ui.fitDialog(d);
     }
 
     public static void duplicate(Activity a, File project, Runnable done) {

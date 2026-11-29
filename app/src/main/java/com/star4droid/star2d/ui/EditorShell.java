@@ -441,6 +441,12 @@ public class EditorShell extends FrameLayout implements ControlLayer.NativeUi, T
                 Bridge.query(() -> Bridge.editor().getProject().getPath(), p -> StringsDialog.show(activity, new java.io.File(p))));
         trs.setImageTintList(ColorStateList.valueOf(0xFF4DD0E1));
         into.addView(trs);
+        // No ads: one short video = one hour without ads (only in builds with ads, for users without a paid balance)
+        ImageView noAds = NoAdsDialog.button(activity);
+        if (noAds != null) {
+            Tut.tag(noAds, "tool:no_ads");
+            into.addView(noAds);
+        }
         into.addView(Ui.iconButton(c, R.drawable.ic_s2_help, Tr.t("ui_help", "Help"), v -> Help.show(activity)));
     }
 
@@ -734,7 +740,7 @@ public class EditorShell extends FrameLayout implements ControlLayer.NativeUi, T
         row.addView(b2, Ui.margins(Ui.weight(1), activity, 0, 0, 6, 0));
         row.addView(b3, Ui.margins(Ui.weight(1), activity, 6, 0, 0, 0));
         col.addView(row, Ui.matchWrap());
-        new android.app.AlertDialog.Builder(activity).setTitle(Tr.t("newScene", "New scene")).setView(col)
+        com.star4droid.star2d.ui.Ui.fitDialog(new android.app.AlertDialog.Builder(activity).setTitle(Tr.t("newScene", "New scene")).setView(col)
                 .setPositiveButton(Tr.t("ok", "OK"), (d, w) -> {
                     String n = name.getText().toString().trim();
                     String err = Dialogs.checkName(n);
@@ -751,7 +757,7 @@ public class EditorShell extends FrameLayout implements ControlLayer.NativeUi, T
                     });
                 })
                 .setNegativeButton(Tr.t("cancel", "Cancel"), null)
-                .show();
+                .show());
     }
 
     private void sceneDialog(ControlLayer.SceneAction action, String initial) {
@@ -946,13 +952,13 @@ public class EditorShell extends FrameLayout implements ControlLayer.NativeUi, T
     /** Back key / exit while a prefab is open: save, discard or keep editing. */
     private void leavePrefab() {
         if (!inPrefabMode() || prefabBusy) return;
-        new AlertDialog.Builder(activity)
+        com.star4droid.star2d.ui.Ui.fitDialog(new AlertDialog.Builder(activity)
                 .setTitle(Tr.t("prefab_leave", "Leave prefab"))
                 .setMessage(Tr.t("prefab_leave_msg", "Save the changes to the prefab?"))
                 .setPositiveButton(Tr.t("save", "Save"), (d, w) -> savePrefab())
                 .setNegativeButton(Tr.t("prefab_discard_short", "Discard"), (d, w) -> cancelPrefabNow())
                 .setNeutralButton(Tr.t("prefab_continue", "Keep editing"), null)
-                .show();
+                .show());
     }
 
     private void cancelPrefabNow() { discardPrefab(); }
@@ -1049,7 +1055,7 @@ public class EditorShell extends FrameLayout implements ControlLayer.NativeUi, T
                 .setView(box)
                 .setCancelable(false)
                 .create();
-        playDialog.show();
+        playDialog.show(); com.star4droid.star2d.ui.Ui.fitDialog(playDialog);
         Bridge.gl(() -> Bridge.controls().actionPlay());
     }
 
@@ -1143,7 +1149,7 @@ public class EditorShell extends FrameLayout implements ControlLayer.NativeUi, T
                                     ai.askToFix(err);
                                 })
                                 .create();
-                        d.show();
+                        d.show(); com.star4droid.star2d.ui.Ui.fitDialog(d);
                         playDialog = null;
                     }
                     break;

@@ -93,7 +93,7 @@ public final class FilePickerDialog {
         RecyclerView rv = new RecyclerView(c);
         int span = images ? (Ui.isLandscape(c) ? 6 : 4) : 1;
         rv.setLayoutManager(new GridLayoutManager(c, span));
-        col.addView(rv, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, (int) (c.getResources().getDisplayMetrics().heightPixels * 0.55f)));
+        col.addView(rv, com.star4droid.star2d.ui.Ui.shrinkable(ViewGroup.LayoutParams.MATCH_PARENT, (int) (c.getResources().getDisplayMetrics().heightPixels * 0.55f)));
         TextView empty = Ui.text(c, Tr.t("ui_empty_folder", "Nothing here. Import files from the Files panel."), 13, Ui.TEXT_3);
         empty.setGravity(Gravity.CENTER);
         empty.setVisibility(View.GONE);
@@ -182,6 +182,6 @@ public final class FilePickerDialog {
         PickAdapter adapter = new PickAdapter();
         rv.setAdapter(adapter);
         adapter.reload();
-        d.show();
+        d.show(); com.star4droid.star2d.ui.Ui.fitDialog(d);
     }
 }

@@ -83,7 +83,7 @@ public final class UiFolders {
         ScrollView sv = new ScrollView(c);
         LinearLayout col = Ui.column(c);
         sv.addView(col);
-        box.addView(sv, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(c, 300)));
+        box.addView(sv, com.star4droid.star2d.ui.Ui.shrinkable(ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(c, 300)));
         final AlertDialog[] dlg = new AlertDialog[1];
         for (final String f : list) {
             int depth = f.isEmpty() ? 0 : f.split("/").length;
@@ -121,7 +121,7 @@ public final class UiFolders {
                     dlg[0].dismiss();
                     onPick.on(path);
                 })));
-        dlg[0].show();
+        dlg[0].show(); com.star4droid.star2d.ui.Ui.fitDialog(dlg[0]);
     }
 
     /** Browse UI/ folder by folder and pick a UI file. Result: "folder/name" without .ui. */
@@ -136,7 +136,7 @@ public final class UiFolders {
         final ScrollView sv = new ScrollView(c);
         final LinearLayout col = Ui.column(c);
         sv.addView(col);
-        box.addView(sv, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(c, 320)));
+        box.addView(sv, com.star4droid.star2d.ui.Ui.shrinkable(ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(c, 320)));
         final Runnable[] fill = new Runnable[1];
         fill[0] = () -> {
             col.removeAllViews();
@@ -180,7 +180,7 @@ public final class UiFolders {
         fill[0].run();
         dlg[0] = new AlertDialog.Builder(c).setTitle(Tr.t("ui_choose", "Choose UI")).setView(box)
                 .setNegativeButton(Tr.t("close", "Close"), null).create();
-        dlg[0].show();
+        dlg[0].show(); com.star4droid.star2d.ui.Ui.fitDialog(dlg[0]);
     }
 
     private static View row(Context c, int icon, String text, boolean on, int color, View.OnClickListener l) {
@@ -240,6 +240,6 @@ public final class UiFolders {
             d.dismiss();
             onOk.on(full);
         }));
-        d.show();
+        d.show(); com.star4droid.star2d.ui.Ui.fitDialog(d);
     }
 }

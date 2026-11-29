@@ -193,7 +193,7 @@ public class BuyCreditsActivity extends Activity implements SudaBilling.Listener
             return;
         }
         String msg = String.format(Locale.US, Tr.t("s3d_buy_confirm", "$%1$s credits → you pay %2$s (includes Google Play's %3$d%% fee)"), money(p.creditUsd), play, feePercent);
-        new AlertDialog.Builder(this)
+        com.star4droid.star2d.ui.Ui.fitDialog(new AlertDialog.Builder(this)
                 .setTitle(Tr.t("s3d_buy", "Buy credits"))
                 .setMessage(msg + "\n\n" + Suda3D.fmtCredits(p.credits) + " " + Tr.t("s3d_credits", "credits"))
                 .setPositiveButton(Tr.t("s3d_buy_btn", "Buy"), (d, w) -> {
@@ -206,17 +206,17 @@ public class BuyCreditsActivity extends Activity implements SudaBilling.Listener
                     } else SudaBilling.buy(this, p.id);
                 })
                 .setNegativeButton(Tr.t("cancel", "Cancel"), null)
-                .show();
+                .show());
     }
 
     @Override
     public void onCredited(String productId, double usd, double credits) {
         refreshBalance();
-        new AlertDialog.Builder(this)
+        com.star4droid.star2d.ui.Ui.fitDialog(new AlertDialog.Builder(this)
                 .setTitle(Tr.t("s3d_credited_title", "Credits added"))
                 .setMessage(String.format(Locale.US, Tr.t("s3d_credited_msg", "$%1$s added to your balance (%2$s credits)."), money(usd), Suda3D.fmtCredits(credits)))
                 .setPositiveButton(Tr.t("ok", "OK"), null)
-                .show();
+                .show());
     }
 
     @Override

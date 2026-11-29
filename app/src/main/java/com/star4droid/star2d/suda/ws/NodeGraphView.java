@@ -842,11 +842,11 @@ public class NodeGraphView extends View {
         tv.setTextSize(15);
         int pad = (int) (20 * dp);
         tv.setPadding(pad, pad / 2, pad, 0);
-        new android.app.AlertDialog.Builder(getContext())
+        com.star4droid.star2d.ui.Ui.fitDialog(new android.app.AlertDialog.Builder(getContext())
             .setTitle(Tr.t("s3d_st_failed", "Failed"))
             .setView(tv)
             .setPositiveButton(android.R.string.ok, null)
-            .show();
+            .show());
     }
 
     private void tapEmpty(float px, float py) {

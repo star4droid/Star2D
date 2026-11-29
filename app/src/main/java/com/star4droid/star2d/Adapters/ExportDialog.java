@@ -201,7 +201,7 @@ public class ExportDialog {
 		root.addView(scroll,new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,0,1));
 		root.addView(footer,Ui.matchWrap());
 		dialog.setView(root);
-		dialog.show();
+		dialog.show(); com.star4droid.star2d.ui.Ui.fitDialog(dialog);
 		Window w = dialog.getWindow();
 		if(w!=null){
 			w.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT));

@@ -141,7 +141,7 @@ public final class NumberPad {
             }
         });
         if (c instanceof Activity && ((Activity) c).isFinishing()) return d;
-        d.show();
+        d.show(); com.star4droid.star2d.ui.Ui.fitDialog(d);
         return d;
     }
 }

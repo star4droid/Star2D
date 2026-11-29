@@ -247,7 +247,7 @@ public class VariablesPanel implements PanelHost.Panel {
             save();
         });
         });
-        d.show();
+        d.show(); com.star4droid.star2d.ui.Ui.fitDialog(d);
     }
 
     /** Value of a path variable: points "x1,y1,..." (or a PathHolder.parse(...) text) become PathHolder.parse("..."), empty a new path. */

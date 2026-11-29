@@ -101,7 +101,7 @@ public final class FullPage {
     }
 
     public FullPage show() {
-        dialog.show();
+        dialog.show(); com.star4droid.star2d.ui.Ui.fitDialog(dialog);
         return this;
     }
 

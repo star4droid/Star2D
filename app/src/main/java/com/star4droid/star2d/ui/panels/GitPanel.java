@@ -388,17 +388,17 @@ public class GitPanel implements PanelHost.Panel {
                 Snack.show(T("git_no_remote_branch", "This branch is not on GitHub yet. Push it first."));
                 break;
             case LOCAL_CHANGES:
-                new androidx.appcompat.app.AlertDialog.Builder(shell.activity())
+                com.star4droid.star2d.ui.Ui.fitDialog(new androidx.appcompat.app.AlertDialog.Builder(shell.activity())
                         .setTitle(T("git_err_dirty", "You have unsaved changes"))
                         .setMessage(T("git_dirty_pull", "Your changes would be overwritten by this update. Commit them first, or put them aside with Stash."))
                         .setPositiveButton(T("ok", "OK"), null)
-                        .setNeutralButton(T("git_stash", "Stash"), (d, w) -> GitDialogs.stash(g)).show();
+                        .setNeutralButton(T("git_stash", "Stash"), (d, w) -> GitDialogs.stash(g)).show());
                 break;
             default:
-                new androidx.appcompat.app.AlertDialog.Builder(shell.activity())
+                com.star4droid.star2d.ui.Ui.fitDialog(new androidx.appcompat.app.AlertDialog.Builder(shell.activity())
                         .setTitle(T("git_cannot_merge", "Cannot merge automatically"))
                         .setMessage(o.message == null ? "" : o.message)
-                        .setPositiveButton(T("ok", "OK"), null).show();
+                        .setPositiveButton(T("ok", "OK"), null).show());
         }
     }
 

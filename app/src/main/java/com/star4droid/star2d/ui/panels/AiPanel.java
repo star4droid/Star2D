@@ -524,7 +524,7 @@ public class AiPanel implements PanelHost.Panel {
         String[] items = new String[all.size()];
         SimpleDateFormat f = new SimpleDateFormat("MMM d, HH:mm", Locale.ENGLISH);
         for (int i = 0; i < items.length; i++) items[i] = (all.get(i).title.isEmpty() ? "Chat" : all.get(i).title) + "\n" + f.format(new Date(all.get(i).time));
-        new AlertDialog.Builder(c)
+        com.star4droid.star2d.ui.Ui.fitDialog(new AlertDialog.Builder(c)
                 .setTitle(Tr.t("ui_history", "History"))
                 .setItems(items, (d, w) -> {
                     session = all.get(w);
@@ -536,7 +536,7 @@ public class AiPanel implements PanelHost.Panel {
                     newChat();
                 })
                 .setNegativeButton(Tr.t("close", "Close"), null)
-                .show();
+                .show());
     }
 
     // ================================================================ settings
@@ -551,13 +551,13 @@ public class AiPanel implements PanelHost.Panel {
     private void showWelcomeSetup() {
         Context c = shell.activity();
         boolean ar = Ui.isRtl(c);
-        new AlertDialog.Builder(c)
+        com.star4droid.star2d.ui.Ui.fitDialog(new AlertDialog.Builder(c)
                 .setTitle(ar ? "إعداد المساعد الذكي" : "Set up the AI assistant")
                 .setMessage(ar ? "للبدء تحتاج مفتاح API مجاني.\n\nالأسهل: OpenRouter — مفتاح واحد لمئات الموديلات، وكثير منها مجاني (مكتوب بجانبه FREE).\n\n1) افتح openrouter.ai/keys وأنشئ مفتاحاً\n2) الصقه هنا\n3) اختر موديلاً مجانياً"
                         : "You need a free API key to start.\n\nEasiest: OpenRouter — one key for hundreds of models, many FREE.\n\n1) Open openrouter.ai/keys and create a key\n2) Paste it here\n3) Pick a FREE model")
                 .setPositiveButton(ar ? "إعداد الآن" : "Set up now", (d, w) -> showSettings())
                 .setNegativeButton(Tr.t("cancel", "Later"), null)
-                .show();
+                .show());
     }
 
     public void showSettings() {
@@ -648,7 +648,7 @@ public class AiPanel implements PanelHost.Panel {
 
         ScrollView sv = new ScrollView(c);
         sv.addView(col);
-        new AlertDialog.Builder(c)
+        com.star4droid.star2d.ui.Ui.fitDialog(new AlertDialog.Builder(c)
                 .setTitle(ar ? "إعدادات المساعد الذكي" : "AI assistant settings")
                 .setView(sv)
                 .setPositiveButton(ar ? "حفظ واختيار موديل" : "Save & pick model", (d, w) -> {
@@ -662,14 +662,14 @@ public class AiPanel implements PanelHost.Panel {
                     pickModel(c, null);
                 })
                 .setNegativeButton(Tr.t("cancel", "Cancel"), null)
-                .show();
+                .show());
     }
 
     /** Fetch and choose a model (searchable), with manual entry. */
     private void pickModel(Context c, Runnable after) {
         boolean ar = Ui.isRtl(c);
         AiClient.Provider p = client().provider();
-        AlertDialog loading = new AlertDialog.Builder(c).setMessage(ar ? "جاري جلب الموديلات…" : "Loading models…").show();
+        AlertDialog loading = com.star4droid.star2d.ui.Ui.fitDialog(new AlertDialog.Builder(c).setMessage(ar ? "جاري جلب الموديلات…" : "Loading models…").show());
         net.execute(() -> {
             List<AiClient.Model> models;
             String err = null;
@@ -689,7 +689,7 @@ public class AiPanel implements PanelHost.Panel {
                 LinearLayout list = Ui.column(c);
                 ScrollView sv = new ScrollView(c);
                 sv.addView(list);
-                col.addView(sv, new LinearLayout.LayoutParams(-1, (int) (c.getResources().getDisplayMetrics().heightPixels * 0.5f)));
+                col.addView(sv, com.star4droid.star2d.ui.Ui.shrinkable(-1, (int) (c.getResources().getDisplayMetrics().heightPixels * 0.5f)));
                 AlertDialog[] dlg = new AlertDialog[1];
                 Runnable fill = () -> {
                     list.removeAllViews();
@@ -716,7 +716,7 @@ public class AiPanel implements PanelHost.Panel {
                     @Override public void afterTextChanged(android.text.Editable s) { fill.run(); }
                 });
                 fill.run();
-                dlg[0] = new AlertDialog.Builder(c)
+                dlg[0] = com.star4droid.star2d.ui.Ui.fitDialog(new AlertDialog.Builder(c)
                         .setTitle((ar ? "اختر موديل · " : "Choose model · ") + p.name)
                         .setView(col)
                         .setPositiveButton(ar ? "استخدم المكتوب" : "Use typed id", (d, w) -> {
@@ -727,7 +727,7 @@ public class AiPanel implements PanelHost.Panel {
                             if (after != null) after.run();
                         })
                         .setNegativeButton(Tr.t("cancel", "Cancel"), null)
-                        .show();
+                        .show());
             });
         });
     }

@@ -277,8 +277,19 @@ public class StageImp extends ApplicationAdapter {
 	    setCameraXY(camera);
 		cameraFollowX(camera);
 		cameraFollowY(camera);
-		setZoom(1f/(camera.getCameraDef().Zoom*WORLD_SCALE));
+		applyCameraZoom(camera);
     }
+
+	/**
+	 * The camera element's Zoom: 1 = the scene's normal view (what the editor shows), 2 = twice as much of the scene
+	 * (farther), 0.5 = twice as close. Kept in these units; the drawing camera gets Zoom x WORLD_SCALE.
+	 */
+	private void applyCameraZoom(CameraItem camera){
+		if(camera==null || camera.getCameraDef()==null) return;
+		float z = camera.getCameraDef().Zoom;
+		if(!(z>0.0001f)) z = 1f;
+		((OrthographicCamera)getCamera()).zoom = z*WORLD_SCALE;
+	}
 	
 	com.badlogic.gdx.utils.Array<Actor> orderedActors = new com.badlogic.gdx.utils.Array<>();
     
@@ -586,6 +597,8 @@ public class StageImp extends ApplicationAdapter {
 			if(sceneScript!=null)
 				sceneScript.onCreate();
 			onCreateCalled = true;
+			// elements built inside onCreate wait for this (they skip OnBodyCreated while onCreateCalled is false)
+			notifyBodies();
 		}
 		
 		if(!loadComplete){
@@ -990,6 +1003,8 @@ public class StageImp extends ApplicationAdapter {
 	private static Class<?> loadSceneClass(java.io.File dex, String scene) throws Exception {
 		ClassLoader parent = StageImp.class.getClassLoader();
 		String name = "com.star4droid.Game." + scene.toLowerCase();
+		// no dex file (desktop runner: the scenes are in a jar that its DexClassLoader finds by itself)
+		if(!dex.isFile()) return new dalvik.system.DexClassLoader(dex.getAbsolutePath(), null, null, parent).loadClass(name);
 		if(android.os.Build.VERSION.SDK_INT >= 26){
 			byte[] bytes = java.nio.file.Files.readAllBytes(dex.toPath());
 			return new dalvik.system.InMemoryDexClassLoader(java.nio.ByteBuffer.wrap(bytes), parent).loadClass(name);
@@ -1127,10 +1142,12 @@ public class StageImp extends ApplicationAdapter {
 		if(currentStage!=null) Gdx.input.setInputProcessor(currentStage.multiplexer);
 	}
 	
+	/** Magnification of the drawing camera (bigger = closer). The active camera element's Zoom follows (in its own units). */
 	public void setZoom(float zoom){
+		if(!(Math.abs(zoom)>0.000001f)) return;
 		((OrthographicCamera)getCamera()).zoom = 1/zoom;
 		if(cameraItem !=null)
-		    cameraItem.getCameraDef().Zoom = 1f/zoom;
+		    cameraItem.getCameraDef().Zoom = (1f/zoom)/WORLD_SCALE;
 		/*
 		for(Actor actor:GameStage.getActors()){
 				if(actor==null) continue;
@@ -1168,6 +1185,17 @@ public class StageImp extends ApplicationAdapter {
 	
 	public float getZooming(){
 		return 1/((OrthographicCamera)getCamera()).zoom;
+	}
+
+	/** Camera zoom where 1 = the scene's normal view, 2 = twice as close, 0.5 = twice as far. */
+	public void setCameraZoom(float zoom){
+		if(!(zoom>0.0001f)) return;
+		setZoom(zoom/WORLD_SCALE);
+	}
+
+	/** Camera zoom where 1 = the scene's normal view (see {@link #setCameraZoom}). */
+	public float getCameraZoom(){
+		return WORLD_SCALE/((OrthographicCamera)getCamera()).zoom;
 	}
 	
 	public static String read(String file){
@@ -1249,7 +1277,7 @@ public class StageImp extends ApplicationAdapter {
 		    ((OrthographicCamera)getCamera()).rotate(followRotation.getActor().getRotation());
 		}
 		if(cameraItem!=null)
-		    setZoom(cameraItem.getCameraDef().Zoom);
+		    applyCameraZoom(cameraItem);
 		//GameStage.draw();
 		//UiStage.draw();
 		// TODO : This can cause bad performance, need to fix..

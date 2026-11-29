@@ -139,7 +139,7 @@ public class ProjectsListAdapter extends BaseAdapter {
 				});
 				AlertDialog dl=builder.create();
 				Utils.hideSystemUi(dl.getWindow());
-				dl.show();
+				dl.show(); com.star4droid.star2d.ui.Ui.fitDialog(dl);
 			}
 		});
 		
@@ -165,7 +165,7 @@ public class ProjectsListAdapter extends BaseAdapter {
 				});
 				AlertDialog alertDialog =builder.create();
 				Utils.hideSystemUi(alertDialog.getWindow());
-				alertDialog.show();
+				alertDialog.show(); com.star4droid.star2d.ui.Ui.fitDialog(alertDialog);
 				
 			}
 		});
@@ -197,7 +197,7 @@ public class ProjectsListAdapter extends BaseAdapter {
 		final AlertDialog dialog = new AlertDialog.Builder(view.getContext()).create();
 		dialog.setView(new ProgressBar(view.getContext()));
 		dialog.setCancelable(false);
-		dialog.show();
+		dialog.show(); com.star4droid.star2d.ui.Ui.fitDialog(dialog);
 		new Thread(){
 			@Override
 			public void run(){
@@ -228,7 +228,7 @@ public class ProjectsListAdapter extends BaseAdapter {
 						source = Uri.fromFile(new File(exportPath));
 						if(Build.VERSION.SDK_INT>=30)
 						Utils.saveFile(source.getLastPathSegment(),saveFile);
-						else dialog.show();
+						else dialog.show(); com.star4droid.star2d.ui.Ui.fitDialog(dialog);
 					}
 				});
 				

@@ -420,11 +420,11 @@ public final class Tutorial {
         H.removeCallbacks(TICK);
         detach();
         if (act == null) return;
-        new AlertDialog.Builder(act)
+        com.star4droid.star2d.ui.Ui.fitDialog(new AlertDialog.Builder(act)
                 .setTitle("🎉 " + t("done_title", "Lesson complete!"))
                 .setMessage(t("done_msg", "Great job! This project is yours now: change it, add more blocks and make it your own game."))
                 .setPositiveButton(Tr.t("ok", "OK"), null)
-                .show();
+                .show());
     }
 
     // ---------------------------------------------------------------- buttons
@@ -465,12 +465,12 @@ public final class Tutorial {
 
     static void askEnd() {
         if (act == null) return;
-        new AlertDialog.Builder(act)
+        com.star4droid.star2d.ui.Ui.fitDialog(new AlertDialog.Builder(act)
                 .setTitle(t("end_title", "End the lesson?"))
                 .setMessage(t("end_msg", "You can keep the project and continue on your own."))
                 .setPositiveButton(t("end", "End lesson"), (d, w) -> stop(true))
                 .setNegativeButton(Tr.t("cancel", "Cancel"), null)
-                .show();
+                .show());
     }
 
     static void pause() {
@@ -498,13 +498,13 @@ public final class Tutorial {
         Step s = step();
         if (s != null && s.allowBack) return false;
         if (!ready) return false;
-        new AlertDialog.Builder(a)
+        com.star4droid.star2d.ui.Ui.fitDialog(new AlertDialog.Builder(a)
                 .setTitle(t("pause_title", "Pause the lesson?"))
                 .setMessage(t("pause_msg", "While paused you can use the editor freely. Tap \"Continue lesson\" at the top to come back."))
                 .setPositiveButton(t("pause", "Pause"), (d, w) -> pause())
                 .setNegativeButton(t("continue", "Continue"), null)
                 .setNeutralButton(t("end", "End lesson"), (d, w) -> stop(true))
-                .show();
+                .show());
         return true;
     }
 

@@ -100,7 +100,7 @@ public final class QuickGen {
                     .create();
             dialog.setOnShowListener(x -> dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> generate()));
             build();
-            dialog.show();
+            dialog.show(); com.star4droid.star2d.ui.Ui.fitDialog(dialog);
         }
 
         void build() {
@@ -331,7 +331,7 @@ public final class QuickGen {
         Jobs.listen(l);
         d.setOnDismissListener(x -> Jobs.unlisten(l));
         l.onJob(j0);
-        d.show();
+        d.show(); com.star4droid.star2d.ui.Ui.fitDialog(d);
     }
 
     static String safe(String id) { return id == null ? "x" : id.replaceAll("[^A-Za-z0-9_-]", ""); }
@@ -385,7 +385,7 @@ public final class QuickGen {
         Jobs.listen(l);
         d.setOnDismissListener(x -> Jobs.unlisten(l));
         fill.run();
-        d.show();
+        d.show(); com.star4droid.star2d.ui.Ui.fitDialog(d);
     }
 
     static String lower(String s) { return s.toLowerCase(Locale.ROOT); }

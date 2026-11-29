@@ -40,7 +40,7 @@ public class ValuesEditor {
 		cdCV.findViewById(R.id.edittext);
 		final ImageView edit = (ImageView)
 		cdCV.findViewById(R.id.edit);
-		cd.show();
+		cd.show(); com.star4droid.star2d.ui.Ui.fitDialog(cd);
 		text.setText(propertySet.containsKey(key)? propertySet.getString(key):"");
 		edittext.setText(text.getText().toString());
 		edittext.addTextChangedListener(new TextWatcher() {

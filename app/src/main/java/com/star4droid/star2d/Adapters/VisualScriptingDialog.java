@@ -245,7 +245,7 @@ public class VisualScriptingDialog {
 				dialog.setView(view);
 				Utils.hideSystemUi(dialog.getWindow());
 				linear.addView(vs);
-				dialog.show();
+				dialog.show(); com.star4droid.star2d.ui.Ui.fitDialog(dialog);
 				save.setOnClickListener(new View.OnClickListener(){
 					@Override
 					public void onClick(View arg0) {

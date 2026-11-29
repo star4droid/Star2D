@@ -438,7 +438,7 @@ public final class BehaviorSection implements VarEditors.Host {
 		ScrollView sv = new ScrollView(ctx);
 		sv.addView(col);
 		final String title = Tr.t("bhv_wj_title", "Wheel joints") + " · " + (front ? Tr.t("bhv_wj_front", "Front wheel") : Tr.t("bhv_wj_rear", "Rear wheel"));
-		new AlertDialog.Builder(ctx).setTitle(title).setView(sv)
+		com.star4droid.star2d.ui.Ui.fitDialog(new AlertDialog.Builder(ctx).setTitle(title).setView(sv)
 				.setPositiveButton(Tr.t("save", "Save"), (d, w) -> {
 					float[] out = new float[n];
 					for (int i = 0; i < n; i++) {
@@ -460,7 +460,7 @@ public final class BehaviorSection implements VarEditors.Host {
 					saveBehaviorValues(entries, true);
 				})
 				.setNegativeButton(Tr.t("cancel", "Cancel"), null)
-				.show();
+				.show());
 	}
 
 	private static String fmt(float v) {
@@ -527,7 +527,7 @@ public final class BehaviorSection implements VarEditors.Host {
 				})
 				.setNegativeButton(Tr.t("cancel", "Cancel"), null)
 				.create();
-		d.show();
+		d.show(); com.star4droid.star2d.ui.Ui.fitDialog(d);
 	}
 
 	/** Bakes the physics settings of a behavior (@Sets) into the saved element properties. */
@@ -584,8 +584,8 @@ public final class BehaviorSection implements VarEditors.Host {
 				});
 				col.addView(line, Ui.matchWrap());
 			}
-			dlg[0] = new AlertDialog.Builder(ctx).setTitle(BehaviorText.name(m) + " · " + Tr.t("bhv_events", "Events")).setView(col)
-					.setNegativeButton(Tr.t("close", "Close"), null).show();
+			dlg[0] = com.star4droid.star2d.ui.Ui.fitDialog(new AlertDialog.Builder(ctx).setTitle(BehaviorText.name(m) + " · " + Tr.t("bhv_events", "Events")).setView(col)
+					.setNegativeButton(Tr.t("close", "Close"), null).show());
 		});
 	}
 }

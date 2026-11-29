@@ -249,13 +249,13 @@ public class BlockEditorActivity extends AppCompatActivity implements BlockCanva
     /** "There are errors in the blocks": Show me / Ignore / Cancel. */
     private void askAboutErrors() {
         int n = lastCheck == null ? 0 : lastCheck.byBlock.size();
-        new AlertDialog.Builder(this)
+        com.star4droid.star2d.ui.Ui.fitDialog(new AlertDialog.Builder(this)
                 .setTitle(Tr.t("blk_errors_title", "There are errors in the blocks"))
                 .setMessage(Tr.t("blk_errors_msg", "Some blocks have errors and the game may not compile.") + "  (" + n + ")")
                 .setPositiveButton(Tr.t("blk_show_me", "Show me"), (d, w) -> showFirstError())
                 .setNegativeButton(Tr.t("blk_ignore", "Ignore"), (d, w) -> finish())
                 .setNeutralButton(Tr.t("cancel", "Cancel"), null)
-                .show();
+                .show());
     }
 
     private void showFirstError() {
@@ -1252,8 +1252,8 @@ public class BlockEditorActivity extends AppCompatActivity implements BlockCanva
                 + "\n\n" + Tr.t("ui_generated_code", "Generated code") + ":\n" + r.template, 13.5f, Ui.TEXT);
         t.setPadding(Ui.dp(this, 20), Ui.dp(this, 8), Ui.dp(this, 20), 0);
         t.setTextIsSelectable(true);
-        new AlertDialog.Builder(this).setTitle("ƒ " + reporterText(r)).setView(t)
-                .setPositiveButton(Tr.t("ok", "OK"), null).show();
+        com.star4droid.star2d.ui.Ui.fitDialog(new AlertDialog.Builder(this).setTitle("ƒ " + reporterText(r)).setView(t)
+                .setPositiveButton(Tr.t("ok", "OK"), null).show());
     }
 
     // =============================================================== canvas callbacks
@@ -1266,12 +1266,12 @@ public class BlockEditorActivity extends AppCompatActivity implements BlockCanva
         }
         String err = canvas.errorOf(node);
         if (err != null) {
-            new AlertDialog.Builder(this)
+            com.star4droid.star2d.ui.Ui.fitDialog(new AlertDialog.Builder(this)
                     .setTitle(Tr.t("blk_error", "Error in this block"))
                     .setMessage(err)
                     .setPositiveButton(Tr.t("ok", "OK"), null)
                     .setNeutralButton("ⓘ", (d, w) -> showInfo(node.title, BlockCatalog.find(node.title)))
-                    .show();
+                    .show());
             return;
         }
         showInfo(node.title, BlockCatalog.find(node.title));
@@ -1301,7 +1301,7 @@ public class BlockEditorActivity extends AppCompatActivity implements BlockCanva
                     canvas.changed();
                     onInfo(node);
                 }));
-        b.show();
+        com.star4droid.star2d.ui.Ui.fitDialog(b.show());
     }
 
     private void showInfo(String title, BlockCatalog.Def def) {
@@ -1338,7 +1338,7 @@ public class BlockEditorActivity extends AppCompatActivity implements BlockCanva
         AlertDialog.Builder b = new AlertDialog.Builder(this).setTitle("ⓘ  " + BlockInfo.label(title, rtl)).setView(sv)
                 .setPositiveButton(Tr.t("ok", "OK"), null);
         if (def != null) b.setNeutralButton(Tr.t("ui_add", "Add"), (d, w) -> addBlock(def));
-        b.show();
+        com.star4droid.star2d.ui.Ui.fitDialog(b.show());
     }
 
     @Override
@@ -1816,12 +1816,12 @@ public class BlockEditorActivity extends AppCompatActivity implements BlockCanva
             super.onBackPressed();
             return;
         }
-        new AlertDialog.Builder(this)
+        com.star4droid.star2d.ui.Ui.fitDialog(new AlertDialog.Builder(this)
                 .setTitle(Tr.t("ui_unsaved", "Unsaved changes"))
                 .setMessage(Tr.t("ui_save_before_exit", "Save your blocks before closing?"))
                 .setPositiveButton(Tr.t("save", "Save"), (d, w) -> save(true))
                 .setNegativeButton(Tr.t("ui_discard", "Discard"), (d, w) -> finish())
                 .setNeutralButton(Tr.t("cancel", "Cancel"), null)
-                .show();
+                .show());
     }
 }

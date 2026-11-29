@@ -121,14 +121,14 @@ public final class ConflictPage {
         LinearLayout col = Ui.column(g.a);
         col.setPadding(Ui.dp(g.a, 20), Ui.dp(g.a, 8), Ui.dp(g.a, 20), 0);
         col.addView(msg);
-        new AlertDialog.Builder(g.a).setTitle(T("git_finish_merge", "Finish merge")).setView(col)
+        com.star4droid.star2d.ui.Ui.fitDialog(new AlertDialog.Builder(g.a).setTitle(T("git_finish_merge", "Finish merge")).setView(col)
                 .setPositiveButton(T("ok", "OK"), (d, w) -> g.work(r -> r.commit(msg.getText().toString().trim().isEmpty() ? "Merge" : msg.getText().toString().trim(), null), id -> {
                     Snack.show(T("git_merged", "Merged"));
                     page.close();
                     g.onFilesChanged.run();
                     g.onRefresh.run();
                 }))
-                .setNegativeButton(T("cancel", "Cancel"), null).show();
+                .setNegativeButton(T("cancel", "Cancel"), null).show());
     }
 
     // ---------------------------------------------------------------- one file, part by part
@@ -257,14 +257,14 @@ public final class ConflictPage {
             col.addView(e);
             ScrollView sv = new ScrollView(g.a);
             sv.addView(col);
-            new AlertDialog.Builder(g.a).setTitle(T("git_edit", "Edit")).setView(sv)
+            com.star4droid.star2d.ui.Ui.fitDialog(new AlertDialog.Builder(g.a).setTitle(T("git_edit", "Edit")).setView(sv)
                     .setPositiveButton(T("ok", "OK"), (d, w) -> {
                         String s = e.getText().toString();
                         h.custom = s.isEmpty() || s.endsWith("\n") ? s : s + "\n";
                         h.choice = 4;
                         draw();
                     })
-                    .setNegativeButton(T("cancel", "Cancel"), null).show();
+                    .setNegativeButton(T("cancel", "Cancel"), null).show());
         }
 
         void save() {

@@ -262,7 +262,7 @@ public final class IconBrowser {
                 db.setTitle(dlgTitle).setPositiveButton(Tr.t("close", "Close"), null);
             }
             dialog = db.create();
-            dialog.show();
+            dialog.show(); com.star4droid.star2d.ui.Ui.fitDialog(dialog);
             Window w = dialog.getWindow();
             if (w != null) {
                 boolean ls = Ui.isLandscape(a);

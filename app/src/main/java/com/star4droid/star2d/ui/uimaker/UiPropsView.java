@@ -256,10 +256,10 @@ final class UiPropsView {
             col.addView(r, Ui.matchWrap());
         }
         LinearLayout box = Ui.column(c);
-        box.addView(sv, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(c, 320)));
+        box.addView(sv, com.star4droid.star2d.ui.Ui.shrinkable(ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(c, 320)));
         dlg[0] = new AlertDialog.Builder(c).setTitle(Tr.t("uim_parent_pick", "Move to"))
                 .setView(box).setNegativeButton(Tr.t("close", "Close"), null).create();
-        dlg[0].show();
+        dlg[0].show(); com.star4droid.star2d.ui.Ui.fitDialog(dlg[0]);
     }
 
     private void moveTo(UINode n, UINode target) {

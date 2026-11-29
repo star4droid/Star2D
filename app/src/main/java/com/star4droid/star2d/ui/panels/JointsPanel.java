@@ -204,12 +204,12 @@ public class JointsPanel implements PanelHost.Panel {
             }
             ScrollView sv = new ScrollView(c);
             sv.addView(g);
-            dlg[0] = new AlertDialog.Builder(c)
+            dlg[0] = com.star4droid.star2d.ui.Ui.fitDialog(new AlertDialog.Builder(c)
                     .setTitle(Tr.t("addJoint", "Add joint"))
                     .setIcon(R.drawable.ic_s2_joint)
                     .setView(sv)
                     .setNegativeButton(Tr.t("cancel", "Cancel"), null)
-                    .show();
+                    .show());
         });
     }
 
@@ -483,7 +483,7 @@ public class JointsPanel implements PanelHost.Panel {
             });
         }));
         if (d.getWindow() != null) d.getWindow().setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE | android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_HIDDEN);
-        d.show();
+        d.show(); com.star4droid.star2d.ui.Ui.fitDialog(d);
     }
 
     /** Hide the form, let the user tap the canvas, then fill x/y and show the form again. */
@@ -494,7 +494,7 @@ public class JointsPanel implements PanelHost.Panel {
         Bridge.gl(() -> Bridge.editor().setOnPick((x, y) -> Ui.ui(() -> {
             fr.a.setText(String.valueOf(x));
             fr.b.setText(String.valueOf(y));
-            if (form != null) form.show();
+            if (form != null) form.show(); com.star4droid.star2d.ui.Ui.fitDialog(form);
             shell.panels.show(this);
         })));
     }

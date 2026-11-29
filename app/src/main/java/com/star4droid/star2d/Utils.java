@@ -443,7 +443,7 @@ public class Utils {
 			dialog.setView(scroll);
 			dialog.getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_DIM_BEHIND);
 			hideSystemUi(dialog.getWindow());
-			if(show) dialog.show();
+			if(show) dialog.show(); com.star4droid.star2d.ui.Ui.fitDialog(dialog);
 			return dialog;
 		}
 		
@@ -454,7 +454,7 @@ public class Utils {
 			}
 			dialog = showMessage(dialog.getContext(),message,false);
 			dialog.setCancelable(cancel);
-			dialog.show();
+			dialog.show(); com.star4droid.star2d.ui.Ui.fitDialog(dialog);
 			return dialog;
 		}
 		

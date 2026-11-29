@@ -3,57 +3,62 @@
 ### What's new
 
 **Blocks Store**
-- New tab in the Market, at the top above the search field: Projects | Blocks Store. Share your custom blocks (single blocks or whole sections) with a name, a description and an icon; others add them to their palette with one tap (blocks they already have are skipped). Stars, comments, Popular and Mine work as in the project store. The Block creator has a Blocks Store button too.
+- New tab in the Market, above the search field: Projects | Blocks Store.
+- Share your custom blocks, single blocks or whole sections, with a name, a description and an icon.
+- Others add them to their blocks palette with one tap (blocks they already have are skipped). Stars, comments, Popular and Mine work as in the project store, and the Block creator has a Blocks Store button.
 
 **World Builder**
-- World Builder is part of the engine: open it from the build icon in the editor's top bar. Build a world with land, trees, houses, water and effects, and give its elements colliders (box, sphere, capsule or mesh).
-- New 3D element "World": choose a world and it is shown in your scene as it is, with its ground and colliders for physics. Edit, Choose and New sit at the top of its properties; Edit opens World Builder and the scene shows the changes when you come back. Worlds are saved in the project's worlds folder and go into exported games.
+- World Builder is now part of the engine: open it from the build icon in the editor's top bar. Build worlds with land, trees, houses, water and effects, and give their elements colliders (box, sphere, capsule or mesh).
+- New 3D element "World": shows a world in your scene with its ground and colliders. Edit, Choose and New are at the top of its properties, and the scene shows your changes when you come back from World Builder. Worlds go into exported games.
 
-**Shaders**
-- Shader library: a button beside the Shader property of 3D elements opens 57 ready shaders from World Builder (Shatter, Evaporate, Glass and hologram, Fantasy), each with a picture and a description, with search. Choosing one copies it into the project's shaders folder, so it works in exported games and you can edit it. Tune it with Shader Params: amount, speed, tint.
+**3D**
+- Shader library: a button beside the Shader property opens 57 ready shaders (Shatter, Evaporate, Glass and hologram, Fantasy) with pictures, descriptions and search. The chosen shader is copied into the project, so you can edit it and it works in exported games.
+- Anchor (pivot): new Anchor X / Y / Z properties, the point an element turns and scales around (a door turns on its edge), with a visual anchor editor (arrows, sides and center, bounds, one undo step). In 2D it opens from the pencil beside Pivot.
+- 3D animations: Play / Stop above the Animation property previews the clip in the editor. Play a clip from another .glb / .gltf / .animf with the same skeleton (for example Mixamo) through the new Animation Model property.
+- Animation files (.animf): long press a .glb / .gltf in the Files panel, "Extract animations", and save one, several or all of its clips next to the model.
+- Skybox image: Sky Image opens the image picker (enter folders, go back, thumbnails); choosing an image switches the sky to Image.
 
 **Editor**
-- The block list draws each block with its real shape, and dragging a block shows it under your finger.
-- UI holder: Edit, New and the chosen UI are at the top of its properties.
-- 3D animations: a Play / Stop button above the Animation property previews the clip in the editor (it stops and returns to the rest pose when you select another element). The button beside Animation opens a folder browser that shows only .glb, .gltf and .animf files; pick one, then one of its clips, to play it on this element (same skeleton, for example Mixamo). It is saved in the new Animation Model property and works in games too.
-- Anchor (pivot) for 3D elements: new Anchor X / Y / Z properties, the point the element turns and scales around (a door turns on its edge), in the editor, in games and in physics. The pencil above them opens the anchor editor: the camera glides to the element, three arrows move the anchor along the element's own axes, "Sides and center" sets left / center / right on each axis, "Bounds" keeps it inside the element (off by itself when the anchor was already outside), Done applies with one undo step and the element stays where it is. In 2D the same editor opens from the pencil beside Pivot (drag with one finger). The other bars are hidden while editing; it works in portrait and landscape.
-- Create from prefab: new blocks (2D in Physics, 3D in 3D Objects) make a copy of a prefab of the project while the game runs, at x, y (2D) or x, y, z (3D), with its children, events and behaviors. The prefab is picked from a list of the project's prefabs; the root gets the name you give, the others NAME_child. The body script of a prefab element is not attached to these copies, and lights inside a prefab are skipped.
-- Animation files (.animf): long press a .glb / .gltf in the Files panel, "Extract animations", tick one, several or all of its clips and save them next to the model (one file per clip, or all in one file). An .animf keeps working after the model it came from is deleted.
-- 3D animations: a Play / Stop button above the Animation property previews the clip in the editor (it stops and returns to the rest pose when you select another element). The button beside Animation lists every .glb / .gltf model of the project; pick one, then one of its clips, to play it on this element (same skeleton, for example Mixamo). It is saved in the new Animation Model property and works in games too.
-- Skybox image: the Sky Image setting of 3D scenes opens the image picker (enter folders, go back, thumbnails); choosing an image switches the sky to Image.
-- No ads button in the editor's top bar (an "AD" icon, crossed out): watch one short video for one hour without ads, or see the other ways to support.
-- Camera zoom: the Zoom property of the camera is "how much of the scene it shows": 1 = the normal view (the frame you see in the editor), 2 = twice as much (farther), 0.5 = twice as close. Changing it in the properties now changes the game view. New block "Set camera zoom" (1 = normal) and value "camera zoom"; the old "Set zoom" block keeps working and its description is corrected.
-- Dialogs: every dialog fits the screen and scrolls when it is taller than the screen (UI selector, Game translations and others), and the bottom buttons are always visible (they were hidden behind the navigation bar in some dialogs, such as the light settings, until the keyboard opened).
-
-**Home screen**
-- The World Builder tile is replaced by "Support": community links (now including Telegram) and ways to support the engine.
-- Community links use the icons of each platform.
+- Camera zoom: the camera's Zoom property is how much of the scene it shows: 1 = the normal view (the frame you see in the editor), 2 = twice as much (farther), 0.5 = twice as close. Changing it now really changes the game view. New block "Set camera zoom" (1 = normal) and value "camera zoom"; the old "Set zoom" block keeps working, with a corrected description.
+- Create from prefab: new blocks make a copy of a prefab while the game runs, with its children, events and behaviors.
+- Dialogs fit the screen and scroll when they are taller (UI selector, Game translations and others), and their buttons are always visible (they were hidden behind the navigation bar in some dialogs, such as the light settings).
+- No ads button in the editor's top bar: one short video = one hour without ads, or see the other ways to support.
+- The block list draws each block with its real shape. UI holder: Edit, New and the chosen UI are at the top of its properties.
+- Home screen: "Support" with community links (now including Telegram) and platform icons.
 
 **Fixes**
-- Custom body: OnBodyCreated (and the body script's start) runs again. A custom body with the default points stopped the game while it was created; the points are now read safely, and a shape with fewer than 3 points uses the picture's rectangle.
-- OnBodyCreated runs for the elements of the first scene of the game, too.
-- OnBodyCreated ran twice for an element that has a body script; it runs once now.
+- Custom body: OnBodyCreated and its body script work again (the default points stopped the game when the body was created).
+- OnBodyCreated runs for the elements of the first scene of the game too, and runs once (not twice) for an element with a body script.
 
 ### العربية
-- **World Builder داخل المحرر:** أيقونة البناء في الشريط العلوي تفتحه. ابنِ عالماً بأرض وأشجار وبيوت وماء ومؤثرات، وأضف للعناصر كولايدر (صندوق، كرة، كبسولة، شبكة).
-- **عنصر 3D جديد "عالم":** اختر عالماً فيظهر في المشهد كما هو، مع أرضه وكولايدراته للفيزياء. أزرار تعديل واختيار وجديد أعلى الخصائص، وتظهر التعديلات عند رجوعك من World Builder. العوالم تُحفظ في مجلد worlds بالمشروع وتدخل في الألعاب المصدّرة.
-- **مكتبة شيدرات:** زر بجانب خاصية Shader يفتح 57 شيدر جاهز من World Builder (تحطّم، تبخّر، زجاج وهولوغرام، خيال وسحر) بصورة ووصف لكل واحد وبحث. الاختيار ينسخ الشيدر إلى مجلد shaders بالمشروع فيعمل في الألعاب المصدّرة ويمكن تعديله.
-- قائمة البلوكات تعرض كل بلوك بشكله الحقيقي، والسحب يُظهره تحت إصبعك.
-- UI Holder: أزرار تعديل وجديد والواجهة المختارة أعلى الخصائص.
-- حركات 3D: زر تشغيل/إيقاف فوق خاصية Animation يعرض الحركة في المحرر (يتوقف ويرجع للوضع الأصلي عند اختيار عنصر آخر). الزر الجانبي يفتح متصفح مجلدات يعرض ملفات glb وgltf وanimf فقط، تختار ملفاً ثم حركة منه فتعمل على العنصر (بنفس الهيكل العظمي، مثل Mixamo)، وتعمل في الألعاب أيضاً.
-- **نقطة الارتكاز (Anchor) لعناصر 3D:** خصائص Anchor X / Y / Z تحدد النقطة التي يدور ويتكبّر حولها العنصر (الباب يدور من جانبه)، في المحرر والألعاب والفيزياء. أيقونة القلم تفتح محرر الارتكاز: الكاميرا تنتقل بسلاسة للعنصر، وثلاثة أسهم تحرّك النقطة على محاور العنصر، و"الجوانب والمنتصف" لاختيار يسار/وسط/يمين لكل محور، و"داخل حدود العنصر" (يُطفأ وحده إذا كانت النقطة خارجها من قبل)، و"تم" يطبّق بخطوة تراجع واحدة والعنصر يبقى في مكانه. وفي 2D نفس المحرر من القلم بجانب Pivot. بقية الأشرطة تختفي أثناء التعديل، ويعمل بالوضعين الأفقي والعمودي.
-- **إنشاء من prefab:** بلوكات جديدة (2D في Physics و3D في 3D Objects) تنشئ نسخة من prefab في المشروع أثناء اللعب عند x و y (أو x و y و z)، مع عناصره الفرعية وأحداثه وسلوكياته. تختار الـ prefab من قائمة، والعنصر الرئيسي يأخذ الاسم الذي تكتبه والبقية الاسم_الفرعي. سكربت الجسم لا يُرفق بهذه النسخ، والأضواء داخل الـ prefab لا تُنشأ.
-- ملفات الحركة (‎.animf): ضغطة مطولة على ملف glb أو gltf في لوحة الملفات ثم "استخراج الحركات"، تختار حركة أو عدة حركات أو الكل وتُحفظ بجانب النموذج (ملف لكل حركة أو كلها في ملف واحد). ملف الحركة يبقى يعمل حتى لو حُذف النموذج.
-- حركات 3D: زر تشغيل/إيقاف فوق خاصية Animation يعرض الحركة في المحرر (يتوقف ويرجع للوضع الأصلي عند اختيار عنصر آخر). الزر الجانبي يعرض كل نماذج glb وgltf في المشروع، تختار واحداً ثم حركة منه فتعمل على العنصر (بنفس الهيكل العظمي، مثل Mixamo)، وتعمل في الألعاب أيضاً.
-- في الرئيسية صار "الدعم" بدل World Builder: روابط المجتمع (ومعها تلجرام) وطرق دعم المحرك، بأيقونات المنصات.
-- **متجر البلوكات:** تبويب جديد في المتجر أعلى خانة البحث: المشاريع | متجر البلوكات. شارك بلوكاتك المخصصة (بلوكات منفردة أو أقساماً كاملة) مع اسم ووصف وأيقونة، ويضيفها الآخرون إلى لوحة البلوكات بضغطة (ويتم تخطي ما لديهم مسبقاً). النجوم والتعليقات و"الأشهر" و"مشاريعي" تعمل كما في متجر المشاريع، وفي صانع البلوكات زر لمتجر البلوكات أيضاً.
-- صورة السماء (Skybox): إعداد Sky Image في مشاهد 3D يفتح منتقي الصور (الدخول للمجلدات والرجوع وصور مصغرة)، واختيار صورة يحوّل السماء إلى صورة.
-- زر "بدون إعلانات" في الشريط العلوي للمحرر (أيقونة AD مشطوبة): شاهد فيديو قصيراً لساعة بدون إعلانات، أو اطّلع على طرق الدعم الأخرى.
-- تقريب الكاميرا: خاصية Zoom للكاميرا تعني "كم تُظهر من المشهد": 1 = العرض الطبيعي (الإطار الذي تراه في المحرر)، 2 = ضعف المساحة (أبعد)، 0.5 = أقرب بمرتين. تغييرها من الخصائص صار يغيّر عرض اللعبة. بلوك جديد "اضبط تقريب الكاميرا" (1 = طبيعي) وقيمة "تقريب الكاميرا"، وبلوك "Set zoom" القديم يبقى يعمل مع تصحيح وصفه.
-- النوافذ: كل نافذة تتسع للشاشة وتُمرَّر إذا كانت أطول منها (محدد الواجهات، ترجمات اللعبة وغيرها)، وأزرار الحفظ والإلغاء تظهر دائماً (كانت تختفي خلف شريط التنقل في بعض النوافذ مثل إعدادات الإضاءة حتى يظهر الكيبورد).
-- إصلاح: حدث OnBodyCreated للعنصر المخصص (Custom) يعمل من جديد؛ العنصر بالنقاط الافتراضية كان يوقف اللعبة عند إنشائه، والآن تُقرأ النقاط بأمان، والشكل بأقل من 3 نقاط يأخذ مستطيل الصورة.
-- إصلاح: OnBodyCreated يعمل لعناصر أول مشهد في اللعبة أيضاً.
-- إصلاح: OnBodyCreated كان يُنفَّذ مرتين للعنصر الذي له سكربت جسم، والآن مرة واحدة.
+
+**متجر البلوكات**
+- تبويب جديد في المتجر أعلى خانة البحث: المشاريع | متجر البلوكات.
+- شارك بلوكاتك المخصصة، بلوكات منفردة أو أقساماً كاملة، مع اسم ووصف وأيقونة.
+- يضيفها الآخرون إلى لوحة البلوكات بضغطة واحدة (ويُتخطّى ما لديهم مسبقاً). النجوم والتعليقات و"الأشهر" و"مشاريعي" تعمل كما في متجر المشاريع، وفي صانع البلوكات زر لمتجر البلوكات.
+
+**World Builder**
+- World Builder صار جزءاً من المحرك: افتحه من أيقونة البناء في الشريط العلوي. ابنِ عوالم بأرض وأشجار وبيوت وماء ومؤثرات، وأضف للعناصر كولايدر (صندوق، كرة، كبسولة، شبكة).
+- عنصر 3D جديد "عالم": يعرض العالم في المشهد مع أرضه وكولايدراته. أزرار تعديل واختيار وجديد أعلى الخصائص، وتظهر تعديلاتك عند الرجوع من World Builder. العوالم تدخل في الألعاب المصدّرة.
+
+**3D**
+- مكتبة شيدرات: زر بجانب خاصية Shader يفتح 57 شيدر جاهز (تحطّم، تبخّر، زجاج وهولوغرام، خيال) بصور ووصف وبحث. الشيدر المختار يُنسخ إلى المشروع فيمكن تعديله ويعمل في الألعاب المصدّرة.
+- نقطة الارتكاز (Anchor): خصائص Anchor X / Y / Z تحدد النقطة التي يدور ويتكبّر حولها العنصر (الباب يدور من جانبه)، مع محرر مرئي (أسهم، الجوانب والمنتصف، داخل الحدود، خطوة تراجع واحدة). وفي 2D يفتح من القلم بجانب Pivot.
+- حركات 3D: زر تشغيل/إيقاف فوق خاصية Animation يعرض الحركة في المحرر، ويمكن تشغيل حركة من ملف glb أو gltf أو animf آخر بنفس الهيكل العظمي (مثل Mixamo) عبر خاصية Animation Model الجديدة.
+- ملفات الحركة (‎.animf): ضغطة مطولة على glb أو gltf في لوحة الملفات ثم "استخراج الحركات"، واحفظ حركة أو عدة حركات أو الكل بجانب النموذج.
+- صورة السماء: إعداد Sky Image يفتح منتقي الصور (الدخول للمجلدات والرجوع وصور مصغرة)، واختيار صورة يحوّل السماء إلى صورة.
+
+**المحرر**
+- تقريب الكاميرا: خاصية Zoom تعني كم تُظهر الكاميرا من المشهد: 1 = العرض الطبيعي (الإطار الذي تراه في المحرر)، 2 = ضعف المساحة (أبعد)، 0.5 = أقرب بمرتين. تغييرها صار يغيّر عرض اللعبة فعلاً. بلوك جديد "اضبط تقريب الكاميرا" (1 = طبيعي) وقيمة "تقريب الكاميرا"، وبلوك "Set zoom" القديم يبقى يعمل مع تصحيح وصفه.
+- إنشاء من prefab: بلوكات جديدة تنشئ نسخة من prefab أثناء اللعب مع عناصره الفرعية وأحداثه وسلوكياته.
+- النوافذ تتسع للشاشة وتُمرَّر إذا كانت أطول (محدد الواجهات وترجمات اللعبة وغيرها)، وأزرارها ظاهرة دائماً (كانت تختفي خلف شريط التنقل في بعض النوافذ مثل إعدادات الإضاءة).
+- زر "بدون إعلانات" في الشريط العلوي: فيديو قصير = ساعة بدون إعلانات، أو طرق الدعم الأخرى.
+- قائمة البلوكات تعرض كل بلوك بشكله الحقيقي. UI Holder: تعديل وجديد والواجهة المختارة أعلى الخصائص.
+- الرئيسية: "الدعم" بروابط المجتمع (ومعها تلجرام) وأيقونات المنصات.
+
+**إصلاحات**
+- العنصر المخصص (Custom): OnBodyCreated وسكربت الجسم يعملان من جديد (النقاط الافتراضية كانت توقف اللعبة عند إنشاء العنصر).
+- OnBodyCreated يعمل لعناصر أول مشهد في اللعبة أيضاً، ويُنفَّذ مرة واحدة (لا مرتين) للعنصر الذي له سكربت جسم.
 
 ## Star3D 0.5.9 Beta
 

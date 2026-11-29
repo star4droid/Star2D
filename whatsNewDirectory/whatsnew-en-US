@@ -1,7 +1,8 @@
-New: Blocks Store tab in the Market: share and get custom blocks and whole sections.
-New: World Builder in the editor, and the 3D "World" element.
-Shader library: 57 ready shaders. Skybox image picker.
+New: Blocks Store in the Market: share custom blocks and whole sections.
+New: World Builder in the editor and the 3D "World" element.
+Shader library (57 shaders), Anchor (pivot) editor, 3D animation preview and .animf files.
+Skybox image picker. Create from prefab blocks.
 Camera Zoom: 1 = normal view, bigger = farther.
-No ads button in the editor.
 Dialogs scroll and always show their buttons.
-Fix: OnBodyCreated of custom bodies.
+No ads button in the editor.
+Fix: OnBodyCreated of custom bodies and first scene.

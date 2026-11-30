@@ -29,6 +29,7 @@
 **Fixes**
 - Custom body: OnBodyCreated and its body script work again (the default points stopped the game when the body was created).
 - OnBodyCreated runs for the elements of the first scene of the game too, and runs once (not twice) for an element with a body script.
+- Support page (and the Donate page): no longer closes the app when it opens (the WhatsApp and Discord icons could not be read by Android).
 - 3D models: .glb / .gltf files with an emissive color (for example from obj2gltf) load again; they showed a cube instead of the model.
 - 3D editor camera preview: the picture shows inside its window again (it was drawn in the bottom left corner of the screen and the window stayed black).
 
@@ -61,6 +62,7 @@
 **إصلاحات**
 - العنصر المخصص (Custom): OnBodyCreated وسكربت الجسم يعملان من جديد (النقاط الافتراضية كانت توقف اللعبة عند إنشاء العنصر).
 - OnBodyCreated يعمل لعناصر أول مشهد في اللعبة أيضاً، ويُنفَّذ مرة واحدة (لا مرتين) للعنصر الذي له سكربت جسم.
+- صفحة الدعم (وصفحة التبرع): لم تعد تُغلق التطبيق عند فتحها (أيقونتا واتساب وديسكورد لم يكن أندرويد يستطيع قراءتهما).
 - نماذج 3D: ملفات glb وgltf التي فيها لون توهج (Emissive، مثل ملفات obj2gltf) تُحمَّل من جديد؛ كانت تظهر مكعباً بدل النموذج.
 - معاينة الكاميرا في محرر 3D: الصورة تظهر داخل نافذتها من جديد (كانت تُرسم في الزاوية السفلية اليسرى من الشاشة والنافذة سوداء).
 

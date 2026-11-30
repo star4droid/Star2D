@@ -29,6 +29,7 @@
 **Fixes**
 - Custom body: OnBodyCreated and its body script work again (the default points stopped the game when the body was created).
 - OnBodyCreated runs for the elements of the first scene of the game too, and runs once (not twice) for an element with a body script.
+- 3D editor camera preview: the picture shows inside its window again (it was drawn in the bottom left corner of the screen and the window stayed black).
 
 ### العربية
 
@@ -59,6 +60,7 @@
 **إصلاحات**
 - العنصر المخصص (Custom): OnBodyCreated وسكربت الجسم يعملان من جديد (النقاط الافتراضية كانت توقف اللعبة عند إنشاء العنصر).
 - OnBodyCreated يعمل لعناصر أول مشهد في اللعبة أيضاً، ويُنفَّذ مرة واحدة (لا مرتين) للعنصر الذي له سكربت جسم.
+- معاينة الكاميرا في محرر 3D: الصورة تظهر داخل نافذتها من جديد (كانت تُرسم في الزاوية السفلية اليسرى من الشاشة والنافذة سوداء).
 
 ## Star3D 0.5.9 Beta
 

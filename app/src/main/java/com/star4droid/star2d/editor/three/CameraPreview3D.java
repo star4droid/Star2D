@@ -32,10 +32,18 @@ public final class CameraPreview3D {
 
 	private static FrameBuffer fbo;
 	private static boolean failed;
+	private static int badFrames;
 	private static SpriteBatch batch;
 	private static ShapeRenderer shapes;
 	private static final Matrix4 proj = new Matrix4();
 	private static final Quaternion q = new Quaternion();
+	/**
+	 * The GL context the objects above belong to. They are static, so they outlive an editor whose activity is closed
+	 * without dispose(): a new editor (new context) must not use their handles. A stale frame buffer handle does not
+	 * bind on the new context, so the camera was drawn straight on the screen (bottom left) and the window stayed black.
+	 */
+	private static Object owner;
+	private static final java.nio.IntBuffer ints = com.badlogic.gdx.utils.BufferUtils.newIntBuffer(16);
 
 	private CameraPreview3D() {}
 
@@ -73,6 +81,13 @@ public final class CameraPreview3D {
 	/** GL thread, after the editor picture: draws the window (or nothing when it is closed). */
 	public static void render(Editor3D e) {
 		if (!visible() || e == null) return;
+		if (owner != Gdx.graphics) { // another context: forget (do not free) what belonged to the old one
+			owner = Gdx.graphics;
+			fbo = null;
+			batch = null;
+			shapes = null;
+			failed = false;
+		}
 		int rx = x, ry = y, rw = w, rh = h, sw = Gdx.graphics.getWidth(), sh = Gdx.graphics.getHeight();
 		if (rw <= 8 || rh <= 8) return;
 		boolean drawn = false;
@@ -119,7 +134,7 @@ public final class CameraPreview3D {
 			if (fbo != null) fbo.dispose();
 			fbo = null;
 			try {
-				fbo = new FrameBuffer(Pixmap.Format.RGB888, fw, fh, true);
+				fbo = new FrameBuffer(Pixmap.Format.RGBA8888, fw, fh, true); // RGB888 targets are incomplete on some GPUs
 				fbo.getColorBufferTexture().setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear);
 			} catch (Throwable t) {
 				Gdx.app.error("Star2D-3D", "camera preview frame buffer: " + t);
@@ -143,6 +158,19 @@ public final class CameraPreview3D {
 			if (o.selected) { sel = o; o.selected = false; }
 		}
 		fbo.begin();
+		// never draw the camera on the screen: the frame buffer must really be bound and complete
+		ints.clear();
+		Gdx.gl.glGetIntegerv(GL20.GL_FRAMEBUFFER_BINDING, ints);
+		if (ints.get(0) != fbo.getFramebufferHandle() || Gdx.gl.glCheckFramebufferStatus(GL20.GL_FRAMEBUFFER) != GL20.GL_FRAMEBUFFER_COMPLETE) {
+			fbo.end();
+			if (sel != null) sel.selected = true;
+			Gdx.app.error("Star2D-3D", "camera preview: frame buffer not usable, made again");
+			try { fbo.dispose(); } catch (Throwable ignored) {}
+			fbo = null;
+			if (++badFrames > 3) failed = true; // made again a few times without luck: black window, no more tries
+			return false;
+		}
+		badFrames = 0;
 		try {
 			e.world.render(c.cam, fw, fh, false);
 		} finally {
@@ -156,12 +184,18 @@ public final class CameraPreview3D {
 	public static void dispose() {
 		w = 0;
 		h = 0;
-		if (fbo != null) fbo.dispose();
+		if (owner == Gdx.graphics) { // free only on the context they were made on
+			try {
+				if (fbo != null) fbo.dispose();
+				if (batch != null) batch.dispose();
+				if (shapes != null) shapes.dispose();
+			} catch (Throwable ignored) {}
+		}
 		fbo = null;
-		failed = false;
-		if (batch != null) batch.dispose();
 		batch = null;
-		if (shapes != null) shapes.dispose();
 		shapes = null;
+		owner = null;
+		failed = false;
+		badFrames = 0;
 	}
 }

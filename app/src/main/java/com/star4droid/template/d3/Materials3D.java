@@ -33,10 +33,11 @@ public final class Materials3D {
 	/** glTF materials carry their color as PBR base color: copy it to the default shader's diffuse too. */
 	public static void fixImported(Model m) {
 		for (Material mat : m.materials) {
-			PBRColorAttribute base = (PBRColorAttribute) mat.get(PBRColorAttribute.BaseColorFactor);
-			if (base != null && !mat.has(ColorAttribute.Diffuse)) mat.set(ColorAttribute.createDiffuse(base.color));
-			PBRColorAttribute em = (PBRColorAttribute) mat.get(PBRColorAttribute.Emissive);
-			if (em != null && !mat.has(ColorAttribute.Emissive)) mat.set(ColorAttribute.createEmissive(em.color));
+			// glTF emissive is libGDX's own ColorAttribute.Emissive (PBRColorAttribute.Emissive is that same key): read
+			// both as ColorAttribute. The old cast to PBRColorAttribute threw on every file with an emissive factor
+			// (obj2gltf writes one), so those models never loaded and showed the placeholder cube.
+			com.badlogic.gdx.graphics.g3d.Attribute base = mat.get(PBRColorAttribute.BaseColorFactor);
+			if (base instanceof ColorAttribute && !mat.has(ColorAttribute.Diffuse)) mat.set(ColorAttribute.createDiffuse(((ColorAttribute) base).color));
 			if (!mat.has(ColorAttribute.Specular)) mat.set(ColorAttribute.createSpecular(0.08f, 0.08f, 0.08f, 1f));
 		}
 	}

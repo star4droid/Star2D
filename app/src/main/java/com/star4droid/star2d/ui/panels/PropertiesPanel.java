@@ -619,6 +619,8 @@ public class PropertiesPanel implements PanelHost.Panel {
                 case "Light Kind": return false;
                 case "World File": return world;
                 case "Particle File": case "Particle Scale": case "Particle Speed": case "Emitting": return particles;
+                case "Model Parts": return false; // edited from the elements list (the model's parts), not typed
+                case "Parent Node": return model0(v);
                 case "Model": case "Model Node": case "Keep Model Material":
                 case "Animation": case "Animation Loop": case "Animation Speed": return model;
                 case "Animation Model": return false; // chosen from inside the Animation editor, not shown as its own row
@@ -681,6 +683,12 @@ public class PropertiesPanel implements PanelHost.Panel {
             return true;
         }
         return true;
+    }
+
+    /** "Parent Node" shows only on an element that has a parent (it names a part of the parent's model). */
+    private static boolean model0(java.util.Map<String, String> v) {
+        Object p = v.get("parent");
+        return p != null && !String.valueOf(p).isEmpty();
     }
 
     /** Element types of a 3D scene (their own property sections, map3d.json). */

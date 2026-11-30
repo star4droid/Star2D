@@ -29,7 +29,7 @@ public class Editor3DItem extends Actor implements EditorItem {
 	public Object3D obj;
 	public Light3D light;
 	public Camera3D camera;
-	private String meshSig = "";
+	private String meshSig = "", partsSig = "";
 
 	/** Used by duplicate / copy (the kind comes from the properties' TYPE). */
 	public Editor3DItem(LibgdxEditor editor) {
@@ -132,13 +132,21 @@ public class Editor3DItem extends Actor implements EditorItem {
 				d.name = getName();
 				String sig = d.Mesh + "|" + d.Model + "|" + d.Model_Node + "|" + d.Detail + "|" + d.Steps + "|" + d.Heightmap + "|" + d.Terrain_Height + "|" + d.Terrain_Resolution
 						+ "|" + d.Terrain_Noise + "|" + d.Terrain_Seed + "|" + d.Terrain_Data + "|" + d.Grass_Density + "|" + d.Grass_Height + "|" + d.Grass_Layer + "|" + d.Grass_Color + "|" + d.Grass_Distance + "|" + d.Foliage_Distance + "|" + d.Water_Resolution + "|" + d.Water_Quality + "|" + d.LOD_Distance + "|" + d.Animation + "|" + d.Animation_Model + "|" + com.star4droid.template.d3.Assets3D.version(d.Model);
+				String parts = d.Model_Parts == null ? "" : d.Model_Parts;
 				if (obj == null) {
 					obj = Object3D.forWorld(w, d);
 					meshSig = sig;
+					partsSig = parts;
 				} else if (!sig.equals(meshSig)) {
 					meshSig = sig;
+					partsSig = parts;
 					obj.buildModel();
 				} else {
+					if (!parts.equals(partsSig)) {
+						// the model's parts were edited (or an undo): the nodes are put back and the edits applied again
+						partsSig = parts;
+						obj.applyParts();
+					}
 					obj.applyLook();
 					if (obj.isWater()) obj.buildModel();
 				}
@@ -188,6 +196,7 @@ public class Editor3DItem extends Actor implements EditorItem {
 		light = null;
 		camera = null;
 		meshSig = "";
+		partsSig = "";
 	}
 
 	@Override

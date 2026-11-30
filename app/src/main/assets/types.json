@@ -3,7 +3,7 @@
 "image":",image,Pad Image,Button Image,Button Background,Pressed Image,Touch Start Image,Touch End Image,Texture,Normal Map,Heightmap,Layer 1 Texture,Layer 2 Texture,Layer 3 Texture,Layer 4 Texture,",
 "boolean":",Emitting,Y Sort,Loop,lock,Active,Soft,X Ray,Static Light,Visible,Auto Size,Stretch X,Stretch Y,Bullet,Fixed Rotation,isSensor,Keep Model Material,Unlit,Double Sided,Cast Shadows,Receive Shadows,Outline,Static Object,Billboard,Lock Move X,Lock Move Y,Lock Move Z,Lock Rotation X,Lock Rotation Y,Lock Rotation Z,Continuous Collision,Sleep,Animation Loop,Orthographic,Touch Look,Touch,Diagonal,Cut Corners,Use Static Bodies,Show In Game,Lobby,",
 "spinner":"type,Pivot,Text Align,Shape,Light Type,fit,layout,anchor,Mesh,Body,Collider,Water Quality,Light Kind,Follow Mode,Cell Shape",
-"string":",name,Terrain Data,Text,Model Node,Shader Params,Layer,Ignore Layers,Animation,Animation Model,Room Name,Game Version,",
+"string":",name,Terrain Data,Text,Model Node,Model Parts,Parent Node,Shader Params,Layer,Ignore Layers,Animation,Animation Model,Room Name,Game Version,",
 "File":"file,font,animation",
 "static":"TYPE",
 "color":",Layer 1 Color,Layer 2 Color,Layer 3 Color,Layer 4 Color,Grass Color,Text Color,Tint,Progress Color,color,Background Color,Color,Emissive,Outline Color,Water Color,Water Deep Color,Foam Color,Border Color,",

@@ -7,7 +7,9 @@ import com.badlogic.gdx.graphics.PerspectiveCamera;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 import com.badlogic.gdx.math.Intersector;
 import com.badlogic.gdx.math.MathUtils;
+import com.badlogic.gdx.math.Matrix4;
 import com.badlogic.gdx.math.Plane;
+import com.badlogic.gdx.math.Quaternion;
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.math.Vector3;
 import com.badlogic.gdx.math.collision.Ray;
@@ -204,6 +206,44 @@ public class Editor3D {
 	public Editor3DItem selected3D() {
 		Actor a = editor.getSelectedActor();
 		return a instanceof Editor3DItem ? (Editor3DItem) a : null;
+	}
+
+	// ------------------------------------------------------------------ a part (node) of the selected model
+
+	private String partId;
+	private Editor3DItem partOwner;
+	private final Matrix4 partWorld = new Matrix4(), partParentInv = new Matrix4();
+	private final Vector3 partStartT = new Vector3(), partStartS = new Vector3();
+	private final Quaternion partStartQ = new Quaternion(), partQ = new Quaternion();
+	private final Vector3[] partAxes = {new Vector3(), new Vector3(), new Vector3()};
+	private String partStartText;
+
+	/** The gizmo edits this part of the model instead of the whole element (until another element is selected). */
+	public void selectPart(Editor3DItem owner, String id) {
+		partOwner = owner;
+		partId = id;
+	}
+
+	public void clearPart() {
+		partOwner = null;
+		partId = null;
+	}
+
+	/** Id of the selected part of this element, or null. */
+	public String partOf(Editor3DItem it) {
+		return it != null && it == partOwner && it == selected3D() ? partId : null;
+	}
+
+	private com.badlogic.gdx.graphics.g3d.model.Node partNode() {
+		if (partId == null) return null;
+		Editor3DItem it = selected3D();
+		if (it == null || it != partOwner || it.obj == null || it.obj.instance == null) {
+			clearPart();
+			return null;
+		}
+		com.badlogic.gdx.graphics.g3d.model.Node n = it.obj.instance.getNode(partId, true);
+		if (n == null) clearPart();
+		return n;
 	}
 
 	// ------------------------------------------------------------------ draw
@@ -633,6 +673,21 @@ public class Editor3D {
 	private boolean gizmoFrame(boolean marker) {
 		Editor3DItem it = selected3D();
 		if (it == null || (!marker && "GRID".equals(mode()))) return false;
+		com.badlogic.gdx.graphics.g3d.model.Node part = partNode();
+		if (part != null) {
+			// a part of the model: the gizmo sits on the node and, when turning or scaling, follows the node's own axes
+			partWorld.set(it.obj.instance.transform).mul(part.globalTransform);
+			partWorld.getTranslation(origin);
+			gizmoLen = cam.position.dst(origin) * 0.18f;
+			axes[0].set(1, 0, 0);
+			axes[1].set(0, 1, 0);
+			axes[2].set(0, 0, 1);
+			if (localAxes || !"MOVE".equals(mode())) {
+				partWorld.getRotation(partQ, true);
+				for (Vector3 a : axes) a.mul(partQ).nor();
+			}
+			return true;
+		}
 		origin.set(it.px(), it.py(), it.pz());
 		// the gizmo sits on the anchor when the element has one (it turns around it), else on the model's center
 		if (it.obj != null && it.obj.instance != null && !it.obj.hasAnchor()) it.obj.center(origin);
@@ -1025,8 +1080,10 @@ public class Editor3D {
 			if (now - lastTap < 320 && hit != null && hit == editor.getSelectedActor()) {
 				focusSelected();
 			} else if (hit != null) {
+				if (hit != editor.getSelectedActor()) clearPart(); // another element: no part of the old one stays selected
 				editor.selectActor(hit);
 			} else {
+				clearPart();
 				editor.deselect3D();
 			}
 			lastTap = now;
@@ -1069,6 +1126,29 @@ public class Editor3D {
 			return;
 		}
 		PropertySet<String, Object> ps = it.getPropertySet();
+		com.badlogic.gdx.graphics.g3d.model.Node part = partNode();
+		if (part != null) {
+			partStartText = ps.getString(PartActions.KEY);
+			partStartT.set(part.translation);
+			partStartQ.set(part.rotation);
+			partStartS.set(part.scale);
+			for (int i = 0; i < 3; i++) partAxes[i].set(axes[i]);
+			partParentInv.set(it.obj.instance.transform);
+			if (part.getParent() != null) partParentInv.mul(part.getParent().globalTransform);
+			try {
+				partParentInv.inv();
+			} catch (Throwable t) { // a size of 0 above this part: it can't be dragged
+				dragAxis = -1;
+				partStartText = null;
+				return;
+			}
+			startTransform = null;
+			startPos.set(origin);
+			accum = 0;
+			groundPoint(x, y, startPos.y, dragStartWorld);
+			return;
+		}
+		partStartText = null;
 		startTransform = transform(ps);
 		startPos.set(ps.getFloat("x"), ps.getFloat("y"), ps.getFloat("z"));
 		startRot.set(ps.getFloat("Rotation X"), ps.getFloat("Rotation Y"), ps.getFloat("Rotation Z"));
@@ -1088,6 +1168,10 @@ public class Editor3D {
 		if (it == null) return;
 		PropertySet<String, Object> ps = it.getPropertySet();
 		String m = mode();
+		if (partStartText != null) {
+			dragPart(it, x, y, dx, dy, m);
+			return;
+		}
 		if (dragAxis == 3) {
 			if ("SCALE".equals(m)) {
 				accum += (dx - dy) * 0.01f;
@@ -1131,6 +1215,49 @@ public class Editor3D {
 		it.update();
 	}
 
+	/** Gizmo drag of the selected part: the node's own position / rotation / scale inside its parent node. */
+	private void dragPart(Editor3DItem it, float x, float y, float dx, float dy, String m) {
+		Vector3 t = new Vector3(partStartT), sc = new Vector3(partStartS);
+		Quaternion q = new Quaternion(partStartQ);
+		if (dragAxis == 3) {
+			if ("SCALE".equals(m)) {
+				accum += (dx - dy) * 0.01f;
+				sc.scl(Math.max(0.01f, 1f + accum));
+			} else {
+				Vector3 now = new Vector3();
+				if (groundPoint(x, y, startPos.y, now)) t.add(now.sub(dragStartWorld).rot(partParentInv));
+			}
+		} else {
+			Vector3 axis = partAxes[dragAxis];
+			Vector2 o = toScreen(startPos, new Vector2()), e = toScreen(new Vector3(axis).scl(gizmoLen).add(startPos), new Vector2());
+			Vector2 sdir = new Vector2(e).sub(o);
+			float slen = Math.max(1f, sdir.len());
+			sdir.scl(1f / slen);
+			float along = dx * sdir.x + dy * sdir.y;
+			if ("ROTATE".equals(m)) {
+				accum += (dx - dy) * 0.5f;
+				Vector3 local = new Vector3(axis).rot(partParentInv).nor();
+				q.set(new Quaternion(local, snapR(accum))).mul(partStartQ).nor();
+			} else if ("SCALE".equals(m)) {
+				accum += along / slen;
+				float k = Math.max(0.01f, 1f + accum);
+				if (dragAxis == 0) sc.x *= k;
+				else if (dragAxis == 1) sc.y *= k;
+				else sc.z *= k;
+			} else {
+				accum += along / slen * gizmoLen;
+				t.add(new Vector3(axis).scl(accum).rot(partParentInv));
+			}
+		}
+		com.star4droid.template.d3.ModelParts mp = com.star4droid.template.d3.ModelParts.parse(partStartText);
+		com.star4droid.template.d3.ModelParts.Part p = mp.edit(partId);
+		if ("ROTATE".equals(m)) p.r = new float[]{q.x, q.y, q.z, q.w};
+		else if ("SCALE".equals(m)) p.s = new float[]{snapS(sc.x), snapS(sc.y), snapS(sc.z)};
+		else p.p = new float[]{t.x, t.y, t.z};
+		it.getPropertySet().put(PartActions.KEY, mp.toString());
+		it.update();
+	}
+
 	private float snapM(float v) {
 		return snap ? MathUtils.round(v * 4f) / 4f : MathUtils.round(v * 1000f) / 1000f;
 	}
@@ -1154,6 +1281,12 @@ public class Editor3D {
 
 	private void endDrag() {
 		Editor3DItem it = selected3D();
+		if (it != null && partStartText != null) {
+			String now = it.getPropertySet().getString(PartActions.KEY), old = partStartText;
+			partStartText = null;
+			if (!now.equals(old)) PartActions.pushed(editor, it.getName(), "part " + mode().toLowerCase(), now, old);
+			return;
+		}
 		if (it == null || startTransform == null) return;
 		String[] end = transform(it.getPropertySet());
 		String m = mode();
@@ -1171,6 +1304,11 @@ public class Editor3D {
 	private void cancelDrag() {
 		if (dragAxis < 0) return;
 		Editor3DItem it = selected3D();
+		if (it != null && partStartText != null) {
+			it.getPropertySet().put(PartActions.KEY, partStartText);
+			it.update();
+			partStartText = null;
+		}
 		if (it != null && startTransform != null) {
 			PropertySet<String, Object> ps = it.getPropertySet();
 			for (int i = 0; i < startTransform.length; i += 2) ps.put(startTransform[i], startTransform[i + 1]);

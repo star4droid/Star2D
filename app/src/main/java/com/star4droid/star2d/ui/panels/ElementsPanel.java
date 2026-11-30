@@ -60,6 +60,10 @@ public class ElementsPanel implements PanelHost.Panel {
 
     public ElementsPanel(EditorShell shell) {
         this.shell = shell;
+        // the parts of a model are listed only while its row is open (asked on the GL thread; the set only grows / shrinks by taps)
+        Bridge.openRows = (scene, row) -> {
+            try { return expandedOf(scene).contains(row); } catch (Throwable t) { return false; }
+        };
     }
 
     @Override public String title() { return Tr.t("bodiesList", "Elements"); }
@@ -153,7 +157,7 @@ public class ElementsPanel implements PanelHost.Panel {
             }
         } else {
             for (Bridge.ItemInfo i : all)
-                if (i.name.toLowerCase(Locale.ROOT).contains(q)) shown.add(i);
+                if ((i.part != null ? i.label + " " + i.part : i.name).toLowerCase(Locale.ROOT).contains(q)) shown.add(i);
         }
         computeTree(q.isEmpty());
     }
@@ -166,6 +170,13 @@ public class ElementsPanel implements PanelHost.Panel {
         java.util.HashSet<String> set = expandedOf(info.scene);
         boolean open = set.contains(info.name);
         if (open) set.remove(info.name); else set.add(info.name);
+        if (info.parts > 0 || info.part != null) {
+            // rows of a model's parts are made when their parent row opens: ask the editor for the list again
+            h.chevron.animate().cancel();
+            h.chevron.animate().rotation(chevronRotation(!open)).setDuration(ANIM_MS).start();
+            refresh();
+            return;
+        }
         int before = shown.size();
         buildShown();
         int diff = shown.size() - before;
@@ -354,7 +365,100 @@ public class ElementsPanel implements PanelHost.Panel {
     private void select(String name) {
         Bridge.gl(() -> {
             Actor a = Bridge.actor(name);
+            com.star4droid.star2d.editor.three.PartActions.clear();
             if (a != null) Bridge.editor().selectActor(a);
+        });
+    }
+
+    // ------------------------------------------------------------------ parts of a model (its nodes)
+
+    private void selectPart(Bridge.ItemInfo i) {
+        Bridge.gl(() -> com.star4droid.star2d.editor.three.PartActions.select(i.owner, i.part));
+        refreshLater();
+    }
+
+    private void partMenu(View anchor, Bridge.ItemInfo i) {
+        Context c = anchor.getContext();
+        com.star4droid.star2d.ui.IconMenu m = new com.star4droid.star2d.ui.IconMenu(c);
+        final String owner = i.owner, part = i.part;
+        m.add(R.drawable.ic_s2_edit, 0xFFFFB74D, Tr.t("rename", "Rename"), () ->
+                Dialogs.input(c, Tr.t("rename", "Rename"), Tr.t("name", "Name"), i.label, null, v ->
+                        Bridge.query(() -> com.star4droid.star2d.editor.three.PartActions.rename(owner, part, v), err -> {
+                            if (err != null) Ui.toast(c, err);
+                            refresh();
+                        })));
+        m.add(R.drawable.ic_s2_link, Tr.t("part_move_under", "Move under another part..."), () ->
+                Bridge.query(() -> com.star4droid.star2d.editor.three.PartActions.parentChoices(owner, part), rows -> {
+                    String[] items = new String[rows.size() + 1];
+                    items[0] = Tr.t("part_top", "Top of the model");
+                    for (int k = 0; k < rows.size(); k++) items[k + 1] = rows.get(k)[1];
+                    Dialogs.choose(c, Tr.t("part_move_under", "Move under another part...") + " - " + i.label, items, which -> {
+                        String to = which == 0 ? "" : rows.get(which - 1)[0];
+                        Bridge.query(() -> com.star4droid.star2d.editor.three.PartActions.setParent(owner, part, to), err -> {
+                            if (err != null) Ui.toast(c, err);
+                            refresh();
+                        });
+                    });
+                }));
+        m.add(R.drawable.ic_s2_cube, 0xFF42A5F5, Tr.t("part_detach", "Make it its own element"), () ->
+                Bridge.query(() -> com.star4droid.star2d.editor.three.PartActions.extract(owner, part), made -> {
+                    if (made != null && made.startsWith("!")) Ui.toast(c, made.substring(1));
+                    refresh();
+                }));
+        m.add(R.drawable.ic_s2_container, Tr.t("part_attach", "Attach an element here..."), () ->
+                Bridge.query(() -> com.star4droid.star2d.editor.three.PartActions.attachChoices(owner), names -> {
+                    if (names.isEmpty()) { Ui.toast(c, Tr.t("part_attach_none", "No other 3D element to attach")); return; }
+                    Dialogs.choose(c, Tr.t("part_attach", "Attach an element here...") + " - " + i.label, names.toArray(new String[0]), which ->
+                            Bridge.query(() -> com.star4droid.star2d.editor.three.PartActions.attach(owner, part, names.get(which)), err -> {
+                                if (err != null) Ui.toast(c, err);
+                                refresh();
+                            }));
+                }));
+        if (i.partsEdited) m.add(R.drawable.ic_s2_merge, Tr.t("part_reset", "Back to the file's state"), () -> {
+            Bridge.gl(() -> com.star4droid.star2d.editor.three.PartActions.reset(owner, part));
+            refreshLater();
+        });
+        m.divider();
+        m.add(R.drawable.ic_s2_delete, 0xFFFF8A80, Tr.t("delete", "Delete"), () -> {
+            Bridge.gl(() -> com.star4droid.star2d.editor.three.PartActions.delete(owner, part));
+            refreshLater();
+        });
+        m.show(anchor);
+    }
+
+    private void bindPart(Holder h, Bridge.ItemInfo i, Context c) {
+        h.icon.setTag(null);
+        h.icon.setImageResource(R.drawable.ic_s2_view3d);
+        h.icon.setImageTintList(android.content.res.ColorStateList.valueOf(i.partsEdited ? 0xFFFF8A65 : Ui.TEXT_3));
+        h.name.setText(i.label);
+        h.name.setTextColor(Ui.TEXT);
+        boolean hiddenNow = !i.visible || i.ancHidden;
+        h.name.setAlpha(hiddenNow ? 0.5f : 1f);
+        String label = Tr.t("part", "Part");
+        if (!i.label.equals(i.part)) label += " · " + i.part;
+        if (i.children > 0) label += " · " + String.format(Locale.US, Tr.t("ui_n_children", "%d inside"), i.children);
+        h.type.setText(label);
+        h.chevron.animate().cancel();
+        if (i.children > 0 && !searching()) {
+            h.chevron.setVisibility(View.VISIBLE);
+            h.chevron.setImageResource(R.drawable.ic_s2_expand_more);
+            h.chevron.setRotation(chevronRotation(!isCollapsed(i)));
+            h.chevron.setOnClickListener(v -> toggle(i, h));
+        } else {
+            h.chevron.setVisibility(View.INVISIBLE);
+            h.chevron.setOnClickListener(null);
+        }
+        h.row.setBackground(i.selected ? Ui.rounded(Ui.ACCENT_SOFT, Ui.dp(c, 8), Ui.ACCENT, Ui.dp(c, 1)) : Ui.ripple(0, Ui.dp(c, 8)));
+        h.eye.setImageResource(hiddenNow ? R.drawable.ic_s2_visible_off : R.drawable.ic_s2_visible);
+        h.eye.setAlpha(i.visible && i.ancHidden ? 0.45f : 1f);
+        h.lock.setVisibility(View.INVISIBLE);
+        h.lock.setOnClickListener(null);
+        h.row.setOnClickListener(v -> selectPart(i));
+        h.row.setOnLongClickListener(v -> { partMenu(h.more, i); return true; });
+        h.more.setOnClickListener(v -> partMenu(h.more, i));
+        h.eye.setOnClickListener(v -> {
+            Bridge.gl(() -> com.star4droid.star2d.editor.three.PartActions.toggleHide(i.owner, i.part));
+            refreshLater();
         });
     }
 
@@ -385,6 +489,10 @@ public class ElementsPanel implements PanelHost.Panel {
             }
         }
         m.add(R.drawable.ic_s2_link, Tr.t("ui_move_into", "Move into..."), () -> moveInto(c, info));
+        if (info.partsEdited) m.add(R.drawable.ic_s2_merge, Tr.t("part_reset_all", "Model parts: back to the file's state"), () -> {
+            Bridge.gl(() -> com.star4droid.star2d.editor.three.PartActions.resetAll(info.name));
+            refreshLater();
+        });
         if ("Group".equals(info.type)) {
             m.add(R.drawable.ic_s2_merge, Tr.t("ui_ungroup", "Ungroup"), () -> {
                 Bridge.gl(() -> {
@@ -511,6 +619,8 @@ public class ElementsPanel implements PanelHost.Panel {
             Bridge.ItemInfo i = shown.get(position);
             Context c = h.row.getContext();
             h.indent.set(i.depth, position < guides.length ? guides[position] : 0);
+            if (i.part != null) { bindPart(h, i, c); return; }
+            h.lock.setVisibility(View.VISIBLE);
             h.icon.setTag(null);
             h.icon.setImageResource(typeIcon(i.type));
             h.icon.setImageTintList(android.content.res.ColorStateList.valueOf(typeColor(i.type)));

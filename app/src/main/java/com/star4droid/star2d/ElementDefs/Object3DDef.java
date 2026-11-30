@@ -20,6 +20,10 @@ public class Object3DDef extends ItemDef {
 	public String Model = "";
 	/** MODEL: only this node of the model ("" = all). */
 	public String Model_Node = "";
+	/** MODEL: edits of the model's nodes made in the editor (moved, turned, hidden, re-parented, renamed): see ModelParts. "" = as in the file. */
+	public String Model_Parts = "";
+	/** A child element hangs on this part (node) of its parent's model, e.g. a sword in a hand ("" = on the parent itself). */
+	public String Parent_Node = "";
 	/** PARTICLES: the .p3d effect in the project files ("/fx3d/fire/campfire.p3d"; "" = built in fire). */
 	public String Particle_File = "";
 	/** PARTICLES: size of the whole effect and its time speed (1 = as made). */

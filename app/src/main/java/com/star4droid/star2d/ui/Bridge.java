@@ -98,7 +98,22 @@ public final class Bridge {
         public int children;
         public boolean ancHidden, ancLocked;
         public String scene = "";
+        /**
+         * Rows of a model's parts (its nodes): {@code part} is the node id (null on a normal element), {@code owner} the
+         * model element and {@code label} the name shown. {@code name} is then owner + PART + id (unique in the list).
+         */
+        public String part, owner, label;
+        /** A model element: how many parts it has at its top, and whether any part was edited. */
+        public int parts;
+        public boolean partsEdited;
     }
+
+    /** Separates the model element's name from the part id in {@link ItemInfo#name} of a part row. */
+    public static final String PART = "\u0001";
+
+    /** Asked by {@link #items}: is this row open in the elements list? (parts of a closed model are not listed) */
+    public interface OpenRows { boolean isOpen(String scene, String rowName); }
+    public static OpenRows openRows;
 
     /** Elements in display order (roots then their children), on the GL thread. */
     public static ArrayList<ItemInfo> items() {
@@ -149,10 +164,79 @@ public final class Bridge {
         i.ancLocked = ancLocked;
         i.scene = scene == null ? "" : scene;
         out.add(i);
+        try { addParts(i, ps, out); } catch (Throwable ignored) {}
         for (PropertySet<String, Object> c : all)
             if (name.equals(c.getString("parent")) && !name.equals(c.getString("name"))) i.children++;
         for (PropertySet<String, Object> c : all)
             if (name.equals(c.getString("parent"))) addTree(c, depth + 1, all, types, sel, out, seen, ancHidden || !i.visible, ancLocked || i.locked, scene);
+    }
+
+    /** A model element: counts its parts and, while its row is open, lists them below it (deleted parts are left out). */
+    private static void addParts(ItemInfo owner, PropertySet<String, Object> ps, ArrayList<ItemInfo> out) {
+        if (!"OBJ3D".equals(ps.getString("TYPE")) || !"MODEL".equalsIgnoreCase(ps.getString("Mesh"))) return;
+        Actor a = actor(owner.name);
+        if (!(a instanceof com.star4droid.star2d.editor.items.Editor3DItem)) return;
+        com.star4droid.star2d.editor.items.Editor3DItem it = (com.star4droid.star2d.editor.items.Editor3DItem) a;
+        if (it.obj == null || it.obj.instance == null) return;
+        com.star4droid.template.d3.ModelParts mp = com.star4droid.template.d3.ModelParts.parse(ps.getString(com.star4droid.star2d.editor.three.PartActions.KEY));
+        owner.partsEdited = !mp.isEmpty();
+        int top = 0;
+        for (com.badlogic.gdx.graphics.g3d.model.Node n : it.obj.instance.nodes) top += countParts(n, mp);
+        // a model that is a single node shows no parts (there is nothing to pick apart)
+        if (top == 1 && it.obj.instance.nodes.size == 1 && it.obj.instance.nodes.get(0).getChildCount() == 0) top = 0;
+        owner.parts = top;
+        owner.children += top;
+        if (top == 0 || openRows == null || !openRows.isOpen(owner.scene, owner.name)) return;
+        String sel = com.star4droid.star2d.editor.three.PartActions.selectedPart(it);
+        if (sel != null) owner.selected = false;
+        for (com.badlogic.gdx.graphics.g3d.model.Node n : it.obj.instance.nodes) partRows(owner, owner.name, n, owner.depth + 1, mp, sel, out, !owner.visible || owner.ancHidden);
+    }
+
+    private static boolean deleted(com.badlogic.gdx.graphics.g3d.model.Node n, com.star4droid.template.d3.ModelParts mp) {
+        com.star4droid.template.d3.ModelParts.Part p = n.id == null ? null : mp.get(n.id);
+        return p != null && p.del;
+    }
+
+    private static boolean named(com.badlogic.gdx.graphics.g3d.model.Node n) {
+        return n.id != null && !n.id.isEmpty();
+    }
+
+    /** Rows this node adds at the level it is listed on: itself, or (a node without a name) its children. */
+    private static int countParts(com.badlogic.gdx.graphics.g3d.model.Node n, com.star4droid.template.d3.ModelParts mp) {
+        if (deleted(n, mp)) return 0;
+        if (named(n)) return 1;
+        int c = 0;
+        for (int k = 0; k < n.getChildCount(); k++) c += countParts(n.getChild(k), mp);
+        return c;
+    }
+
+    private static void partRows(ItemInfo owner, String parentRow, com.badlogic.gdx.graphics.g3d.model.Node n, int depth,
+                                 com.star4droid.template.d3.ModelParts mp, String sel, ArrayList<ItemInfo> out, boolean ancHidden) {
+        if (deleted(n, mp)) return;
+        if (!named(n)) {
+            for (int k = 0; k < n.getChildCount(); k++) partRows(owner, parentRow, n.getChild(k), depth, mp, sel, out, ancHidden);
+            return;
+        }
+        com.star4droid.template.d3.ModelParts.Part e = mp.get(n.id);
+        ItemInfo i = new ItemInfo();
+        i.part = n.id;
+        i.owner = owner.name;
+        i.label = mp.label(n.id);
+        i.name = owner.name + PART + n.id;
+        i.type = "Part";
+        i.parent = parentRow;
+        i.image = "";
+        i.visible = e == null || !e.hide;
+        i.ancHidden = ancHidden;
+        i.selected = n.id.equals(sel);
+        i.depth = depth;
+        i.scene = owner.scene;
+        i.partsEdited = e != null;
+        for (int k = 0; k < n.getChildCount(); k++) i.children += countParts(n.getChild(k), mp);
+        out.add(i);
+        // children are listed only below an open row (a rig has hundreds of bones)
+        if (i.children == 0 || openRows == null || !openRows.isOpen(i.scene, i.name)) return;
+        for (int k = 0; k < n.getChildCount(); k++) partRows(owner, i.name, n.getChild(k), depth + 1, mp, sel, out, ancHidden || !i.visible);
     }
 
     public static float num(String s) {

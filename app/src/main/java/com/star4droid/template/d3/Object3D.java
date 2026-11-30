@@ -184,6 +184,8 @@ public class Object3D extends Actor implements PlayerItem {
 		water = null;
 		terrain = null;
 		boundsDone = false;
+		partSnap = null;
+		partEdits = null;
 		String shape = def.Mesh == null ? Shapes3D.CUBE : def.Mesh.toUpperCase();
 		if (!"PARTICLES".equals(shape)) particles = null;
 		if (!"WORLD".equals(shape)) WorldLayer.dispose(this);
@@ -200,6 +202,7 @@ public class Object3D extends Actor implements PlayerItem {
 				if (def.Model_Node != null && def.Model_Node.length() > 0 && m.getNode(def.Model_Node, true) != null)
 					instance = new ModelInstance(m, def.Model_Node, true, true, true);
 				else instance = new ModelInstance(m);
+				applyParts(); // Model Parts: the user's edits of the model's nodes (moved, hidden, re-parented)
 				mergeExternalAnimations(); // Animation_Model: borrow the clips of another model (same skeleton, e.g. Mixamo)
 				if (instance.animations.size > 0) {
 					anim = new AnimationController(instance);
@@ -396,8 +399,8 @@ public class Object3D extends Actor implements PlayerItem {
 		// Static Object: scenery that never moves keeps its matrices (no work per frame) until something moves it
 		if (started && !transformDirty && def.Static_Object && (rigid == null || isStaticBody())) {
 			if (parent3d == null) return;
-			// static scenery in a static group: only when the group itself moved
-			if (!parent3d.destroyed && parent3d.def.Static_Object) {
+			// static scenery in a static group: only when the group itself moved (a part of the parent may be animated: never skipped)
+			if (!parent3d.destroyed && parent3d.def.Static_Object && !followsPart()) {
 				parent3d.sync();
 				if (parent3d.syncVersion == seenParentVersion) return;
 			}
@@ -410,7 +413,7 @@ public class Object3D extends Actor implements PlayerItem {
 		if (parent3d != null && !parent3d.destroyed) {
 			parent3d.sync();
 			seenParentVersion = parent3d.syncVersion;
-			transform.set(parent3d.transform).mul(offsetFromParent);
+			transform.set(parentMatrix(tmpPM)).mul(offsetFromParent);
 			transform.getTranslation(position);
 			transform.getRotation(rotation, true);
 			transform.getScale(scale);
@@ -456,12 +459,68 @@ public class Object3D extends Actor implements PlayerItem {
 		}
 		parent.sync();
 		transform.set(position, rotation, safeScale(scale, tmpScale));
-		offsetFromParent.set(parent.transform).inv().mul(transform);
 		parent3d = parent;
+		offsetFromParent.set(parentMatrix(tmpPM)).inv().mul(transform);
 	}
 
 	public void detach3D() {
 		parent3d = null;
+	}
+
+	private final Matrix4 tmpPM = new Matrix4();
+
+	private boolean followsPart() {
+		return def.Parent_Node != null && def.Parent_Node.length() > 0;
+	}
+
+	/** The matrix this element hangs on: its parent, or one part (node) of the parent's model when "Parent Node" names one. */
+	private Matrix4 parentMatrix(Matrix4 out) {
+		out.set(parent3d.transform);
+		if (followsPart()) {
+			Node n = parent3d.nodeOf(def.Parent_Node);
+			if (n != null) out.mul(n.globalTransform);
+		}
+		return out;
+	}
+
+	// ------------------------------------------------------------------ parts of the model (its nodes)
+
+	private ModelParts.Snapshot partSnap;
+	private ModelParts partEdits;
+
+	/** The edits of the model's nodes kept in "Model Parts" (never null). */
+	public ModelParts parts() {
+		if (partEdits == null) partEdits = ModelParts.parse(def.Model_Parts);
+		return partEdits;
+	}
+
+	/**
+	 * (Re)applies "Model Parts" to the model's nodes. Called when the model is built and, in the editor, whenever the
+	 * property changes; a model without edits does nothing here.
+	 */
+	public void applyParts() {
+		if (instance == null || !"MODEL".equalsIgnoreCase(def.Mesh)) return;
+		boolean has = def.Model_Parts != null && def.Model_Parts.length() > 2;
+		if (!has && partSnap == null) return;
+		try {
+			if (partSnap == null) partSnap = ModelParts.snapshot(instance);
+			else ModelParts.restore(instance, partSnap);
+			partEdits = ModelParts.parse(def.Model_Parts);
+			partEdits.apply(instance);
+		} catch (Throwable t) {
+			com.badlogic.gdx.Gdx.app.error("Star2D-3D", "model parts of " + def.name + ": " + t);
+		}
+		boundsDone = false;
+		transformDirty = true;
+	}
+
+	/** A node of the model by its name in the file, or by the name it was given in the editor. null when there is none. */
+	public Node nodeOf(String name) {
+		if (instance == null || name == null || name.length() == 0) return null;
+		Node n = instance.getNode(name, true);
+		if (n != null) return n;
+		String id = parts().idOf(name);
+		return id == null ? null : instance.getNode(id, true);
 	}
 
 	/**
@@ -1028,32 +1087,57 @@ public class Object3D extends Actor implements PlayerItem {
 
 	/** Turns a node of the model (e.g. a wheel) around its own axis, degrees. */
 	public void rotateNode(String node, float x, float y, float z) {
-		if (instance == null) return;
-		Node n = instance.getNode(node, true);
+		Node n = nodeOf(node);
 		if (n == null) return;
 		n.rotation.mul(new Quaternion().setEulerAngles(y, x, z));
-		n.isAnimated = true;
-		instance.calculateTransforms();
+		nodeChanged(n);
 	}
 
 	public void setNodeRotation(String node, float x, float y, float z) {
-		if (instance == null) return;
-		Node n = instance.getNode(node, true);
+		Node n = nodeOf(node);
 		if (n == null) return;
 		n.rotation.setEulerAngles(y, x, z);
+		nodeChanged(n);
+	}
+
+	/** Places a node of the model inside its parent node (the model's own units). */
+	public void setNodePosition(String node, float x, float y, float z) {
+		Node n = nodeOf(node);
+		if (n == null) return;
+		n.translation.set(x, y, z);
+		nodeChanged(n);
+	}
+
+	public void moveNode(String node, float dx, float dy, float dz) {
+		Node n = nodeOf(node);
+		if (n == null) return;
+		n.translation.add(dx, dy, dz);
+		nodeChanged(n);
+	}
+
+	public void setNodeScale(String node, float x, float y, float z) {
+		Node n = nodeOf(node);
+		if (n == null) return;
+		n.scale.set(safe(x), safe(y), safe(z));
+		nodeChanged(n);
+	}
+
+	/** A node was moved by code: its matrix is rebuilt now (it keeps the pose until a clip that drives this node plays). */
+	private void nodeChanged(Node n) {
 		n.isAnimated = true;
+		n.localTransform.set(n.translation, n.rotation, n.scale);
 		instance.calculateTransforms();
 	}
 
+	/** Shows / hides a node and the nodes below it. */
 	public void setNodeVisible(String node, boolean visible) {
-		if (instance == null) return;
-		Node n = instance.getNode(node, true);
+		Node n = nodeOf(node);
 		if (n == null) return;
-		for (int i = 0; i < n.parts.size; i++) n.parts.get(i).enabled = visible;
+		ModelParts.show(n, visible);
 	}
 
 	public boolean hasNode(String node) {
-		return instance != null && instance.getNode(node, true) != null;
+		return nodeOf(node) != null;
 	}
 
 	// ------------------------------------------------------------------ API: physics
@@ -1207,7 +1291,7 @@ public class Object3D extends Actor implements PlayerItem {
 		if (parent3d != null) {
 			position.set(w);
 			transform.set(position, rotation, safeScale(scale, tmpScale));
-			offsetFromParent.set(parent3d.transform).inv().mul(transform);
+			offsetFromParent.set(parentMatrix(tmpPM)).inv().mul(transform);
 		} else position.set(w);
 		pushTransform();
 		if (rigid != null) createBody();             // the collider sits around the new anchor

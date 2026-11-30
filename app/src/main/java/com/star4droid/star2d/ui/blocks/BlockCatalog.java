@@ -781,6 +781,7 @@ public final class BlockCatalog {
         Blocks3D.Sink sink = builtinSink();
         Blocks3D.register(sink);
         BlocksSystems.register(sink);
+        BlocksKit.register(sink);
     }
 
     private static Blocks3D.Sink builtinSink() {

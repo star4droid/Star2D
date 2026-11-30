@@ -9,7 +9,7 @@ public final class SceneEventsExt {
 	private SceneEventsExt() {
 	}
 
-	public static final String NAV = "nav", ANIM = "anim", NET = "net";
+	public static final String NAV = "nav", ANIM = "anim", NET = "net", KIT = "kit";
 
 	public static final class Ev {
 		public final String name, group, signature, en, ar;
@@ -56,6 +56,28 @@ public final class SceneEventsExt {
 					"The host started the game for everybody.", "بدأ المضيف اللعبة للجميع."),
 			new Ev("onJoinFailed", NET, "public void onJoinFailed(String reason)", "reason",
 					"Joining failed (full room, other version, no answer...).", "فشل الانضمام (غرفة ممتلئة، إصدار مختلف، لا رد...)."),
+			new Ev("onSignal", KIT, "public void onSignal(String name, String data, PlayerItem from, PlayerItem to)", "name,data,from,to",
+					"A signal was sent (Send signal). name, data, to = the element it is for (none: for everyone).", "أُرسلت إشارة (أرسل إشارة). name، data، to = العنصر المقصود (لا شيء: للجميع)."),
+			new Ev("onTap", KIT, "public void onTap(float x, float y, int count)", "x,y,count",
+					"A finger tapped outside the UI. x, y = the point (world in 2D, screen in 3D), count = 2 for a double tap.", "نقر إصبع خارج الواجهة. x و y = النقطة (العالم في 2D، الشاشة في 3D)، count = 2 للنقر المزدوج."),
+			new Ev("onLongPress", KIT, "public void onLongPress(float x, float y)", "x,y",
+					"A finger stayed down without moving.", "بقي إصبع مضغوطاً دون حركة."),
+			new Ev("onDragStart", KIT, "public void onDragStart(float x, float y)", "x,y",
+					"A finger started to drag (outside the UI).", "بدأ إصبع بالسحب (خارج الواجهة)."),
+			new Ev("onDrag", KIT, "public void onDrag(float x, float y, float dx, float dy)", "x,y,dx,dy",
+					"A finger drags: x, y = where it is, dx, dy = how far it moved since the last time.", "إصبع يسحب: x و y = مكانه، dx و dy = كم تحرك منذ آخر مرة."),
+			new Ev("onDragEnd", KIT, "public void onDragEnd(float x, float y)", "x,y",
+					"The dragging finger was lifted.", "رُفع الإصبع الساحب."),
+			new Ev("onPinch", KIT, "public void onPinch(float scale, float x, float y)", "scale,x,y",
+					"Two fingers pinch: scale above 1 = spreading, below 1 = closing; x, y = between the fingers.", "قرص بإصبعين: scale أكبر من 1 = تباعد، أصغر من 1 = تقارب؛ x و y = بين الإصبعين."),
+			new Ev("onFixedStep", KIT, "public void onFixedStep(int step)", "step",
+					"The fixed step (Set step rate): the same times per second on every phone. step = its number.", "الخطوة الثابتة (اضبط معدل الخطوات): نفس العدد في الثانية على كل هاتف. step = رقمها."),
+			new Ev("onStateChanged", KIT, "public void onStateChanged(PlayerItem current, String state, String previous)", "current,state,previous",
+					"The named state of an element changed (Set state).", "تغيّرت الحالة المسماة لعنصر (اضبط الحالة)."),
+			new Ev("onCommand", KIT, "public void onCommand(String name, String data, int player, int step)", "name,data,player,step",
+					"A command runs (Send command): on every phone in the same step and order. player = who sent it.", "أمر يُنفَّذ (أرسل أمراً): على كل الهواتف في نفس الخطوة والترتيب. player = من أرسله."),
+			new Ev("onOutOfStep", KIT, "public void onOutOfStep(int player, int step)", "player,step",
+					"A phone's check number differs from the host's (Check same on every phone).", "رقم التحقق لهاتف يختلف عن المضيف (تحقق من التطابق على كل الهواتف)."),
 	};
 
 	public static Ev find(String name) {

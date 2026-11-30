@@ -1,5 +1,5 @@
 {
-"Editor": ",name,lock,Script,parent,Parent Node,",
+"Editor": ",name,Tags,lock,Script,parent,Parent Node,",
 "Shape 3D": ",Mesh,Model,Model Node,Model Parts,Particle File,World File,Particle Scale,Particle Speed,Emitting,Detail,Steps,Light Kind,",
 "Transform 3D": ",x,y,z,Rotation X,Rotation Y,Rotation Z,Scale X,Scale Y,Scale Z,Anchor X,Anchor Y,Anchor Z,",
 "Material": ",Color,Texture,Texture Repeat X,Texture Repeat Y,Normal Map,Opacity,Metallic,Roughness,Shininess,Emissive,Emissive Intensity,Keep Model Material,Unlit,Double Sided,",

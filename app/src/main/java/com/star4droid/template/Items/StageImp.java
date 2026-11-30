@@ -175,6 +175,7 @@ public class StageImp extends ApplicationAdapter {
 		multiplexer = new InputMultiplexer();
 		multiplexer.addProcessor(getInputProcessor());
 		if(is3D()) multiplexer.addProcessor(world3d().input());
+		try { com.star4droid.template.kit.Kit.attach(this); } catch(Throwable t){ Gdx.app.error("Star2D","kit: "+t); }
 		// multiplexer.addProcessor(UiStage);
 		// multiplexer.addProcessor(GameStage);
 		Gdx.input.setInputProcessor(multiplexer);
@@ -1342,7 +1343,32 @@ public class StageImp extends ApplicationAdapter {
 		try { com.star4droid.template.net.Net.update(this, dt); } catch(Throwable t){ Gdx.app.error("Star2D","network: "+t); }
 		try { com.star4droid.template.anim.Anim.update(this, dt, playing); } catch(Throwable t){ Gdx.app.error("Star2D","animation: "+t); }
 		try { com.star4droid.template.nav.Nav.update(this, dt, playing); } catch(Throwable t){ Gdx.app.error("Star2D","navigation: "+t); }
+		try { com.star4droid.template.kit.Kit.update(this, dt, playing); } catch(Throwable t){ Gdx.app.error("Star2D","kit: "+t); }
 	}
+
+	// ---- scene events of the general kit (com.star4droid.template.kit.Kit): signals, touch gestures, fixed step, states, commands
+	/** A signal was sent (Kit.send). from / to may be null (to = null: for everyone). */
+	public void onSignal(String name,String data,PlayerItem from,PlayerItem to){}
+	/** A finger tapped (count = 2 for a double tap). 2D: world point (px, y up); 3D: screen point (px, y up). */
+	public void onTap(float x,float y,int count){}
+	/** A finger stayed down without moving. */
+	public void onLongPress(float x,float y){}
+	/** A finger started to drag. */
+	public void onDragStart(float x,float y){}
+	/** A finger dragged: where it is now and how far it moved since the last time. */
+	public void onDrag(float x,float y,float dx,float dy){}
+	/** The dragging finger was lifted. */
+	public void onDragEnd(float x,float y){}
+	/** Two fingers pinch: scale = distance now / distance at the start (above 1 = spreading), x / y = between the fingers. */
+	public void onPinch(float scale,float x,float y){}
+	/** The fixed step (Kit.setStepRate): the same number of times per second on every phone. step = its number. */
+	public void onFixedStep(int step){}
+	/** The named state of an element changed (Kit.setState). */
+	public void onStateChanged(PlayerItem current,String state,String previous){}
+	/** A command runs (Kit.command): on every phone in the same fixed step, in the same order. */
+	public void onCommand(String name,String data,int player,int step){}
+	/** A phone's check number (Kit.checkSame) differs from the host's at a step. On the host and on that phone. */
+	public void onOutOfStep(int player,int step){}
 
 	// ---- scene events of the navigation / animation / network systems (the generated scene code overrides the ones with blocks)
 	/** An element walking a path reached its end. */
@@ -1496,6 +1522,7 @@ public class StageImp extends ApplicationAdapter {
 	    if(depth == 0) try { com.star4droid.template.net.Net.shutdown(); } catch(Throwable ignored){}
 	    try { com.star4droid.template.anim.Anim.dispose(this); } catch(Throwable ignored){}
 	    try { com.star4droid.template.nav.Nav.dispose(this); } catch(Throwable ignored){}
+	    try { com.star4droid.template.kit.Kit.dispose(this); } catch(Throwable ignored){}
 	    try {
 	        if(assetLoader!=null){
 	            Array<Music> musics = new Array<>();

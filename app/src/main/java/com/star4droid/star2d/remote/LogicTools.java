@@ -30,7 +30,8 @@ final class LogicTools {
 
     static final String[] SCENE_EVENTS = {"OnCreate", "OnStep", "OnPause", "OnResume", "onCollisionStart", "onCollisionEnd",
             "onPathEnd", "onNoPath", "onPathBlocked", "onTimelineEnd", "onTimelineMarker", "onTweenEnd", "onPlayerJoined", "onPlayerLeft",
-            "onGameFound", "onConnected", "onDisconnected", "onHostLeft", "onNetMessage", "onGameStarted", "onJoinFailed"};
+            "onGameFound", "onConnected", "onDisconnected", "onHostLeft", "onNetMessage", "onGameStarted", "onJoinFailed",
+            "onSignal", "onTap", "onLongPress", "onDragStart", "onDrag", "onDragEnd", "onPinch", "onFixedStep", "onStateChanged", "onCommand", "onOutOfStep"};
     static final String[] ELEMENT_EVENTS = {"onClick", "OnBodyCreated", "OnBodyUpdate", "onTouchStart", "onTouchEnd", "onBodyCollided", "onBodyCollideEnd"};
 
     private static Context ctx() {

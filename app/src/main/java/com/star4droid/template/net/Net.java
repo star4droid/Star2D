@@ -554,6 +554,8 @@ public final class Net {
 	static void fireMessage(String name, String data, int from) {
 		StageImp st = target();
 		try {
+			// messages of the general kit (commands in step) are not the game's
+			if (st != null && com.star4droid.template.kit.Kit.netMessage(st, name, data, from)) return;
 			if (st != null) st.onNetMessage(name, data, from);
 		} catch (RuntimeException e) {
 			Gdx.app.error("Net", "onNetMessage: " + e);

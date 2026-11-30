@@ -36,7 +36,7 @@ public class VariablesPanel implements PanelHost.Panel {
     private ArrayList<VarModel> vars = new ArrayList<>();
     private String path;
 
-    private static final String[] TYPES = {"int", "float", "double", "boolean", "String", "long", "PathHolder"};
+    private static final String[] TYPES = {"int", "float", "double", "boolean", "String", "long", "PathHolder", "KList", "KMap"};
     private static final String[] ACCESS = {"", "public", "private", "protected"};
 
     public VariablesPanel(EditorShell shell) {
@@ -241,6 +241,9 @@ public class VariablesPanel implements PanelHost.Panel {
             String val = value.getText().toString().trim();
             if (t.equals("String") && !val.isEmpty() && !val.startsWith("\"")) val = "\"" + val + "\"";
             if (t.equals("PathHolder")) val = pathValue(val);
+            // list / map variables (Kit): stored with their full class name (scene code has no import for them) and never null
+            if (t.equals("KList") || t.equals("KMap")) t = "com.star4droid.template.kit." + t;
+            if (t.endsWith(".kit.KList") || t.endsWith(".kit.KMap")) { if (!val.startsWith("new ")) val = "new " + t + "()"; }
             m.setType(t).setName(n).setValue(val).setAccessModifer(access[0]);
             if (pos < 0) vars.add(m);
             d.dismiss();

@@ -521,7 +521,8 @@ public class LibgdxEditor extends Stage {
 		} catch(Throwable ignored){}
 	}
 	
-	private EditorItem createItem(PropertySet<String, Object> propertySet){
+	/** A new editor item of the element's TYPE (2D or 3D), or null for an unknown type. Also used by undo / redo. */
+	public EditorItem createItem(PropertySet<String, Object> propertySet){
 		switch(propertySet.getString("TYPE")){
 			case "BOX": return new BoxItem(this);
 			case "CUSTOM": return new CustomItem(this);
@@ -1251,6 +1252,7 @@ public class LibgdxEditor extends Stage {
 	
 	@Override
 	public void addActor(Actor actor) {
+		if(actor == null) return;
 		super.addActor(actor);
 		if(actor instanceof EditorItem && selectedActor == null){
 			selectedActor = actor;

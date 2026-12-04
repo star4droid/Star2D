@@ -90,8 +90,9 @@ public class EditorAction {
 				break;
 				case ITEM_DELETED:
 					Actor actor1 = getActor();
-						if(actor1 == null) actor1 = (Actor)createBody(PropertySet.getFrom(get("item")));
-					editor.addActor(actor1);
+					if(actor1 == null && editor.findActor(get("name")) == null) actor1 = (Actor)createBody(itemProps());
+					if(actor1 == null){ editor.toast("Item could not be restored, step skipped : "+get("name")); break; }
+					if(actor1.getStage() == null) editor.addActor(actor1);
 					com.star4droid.star2d.editor.Hierarchy.relink(editor);
 					editor.toast("Item Added : "+actor1.getName());
 				break;
@@ -182,8 +183,9 @@ public class EditorAction {
 				break;
 				case ITEM_ADD:
 					Actor actor = getActor();
-						if(actor==null) actor = (Actor)(createBody(PropertySet.getFrom(get("item"))));
-					editor.addActor(actor);
+					if(actor == null && editor.findActor(get("name")) == null) actor = (Actor)(createBody(itemProps()));
+					if(actor == null){ editor.toast("Item could not be restored, step skipped : "+get("name")); break; }
+					if(actor.getStage() == null) editor.addActor(actor);
 					com.star4droid.star2d.editor.Hierarchy.relink(editor);
 					editor.toast("Item Added : "+actor.getName());
 				break;
@@ -249,58 +251,29 @@ public class EditorAction {
 		return null;
 	}
 	
+	/** The saved properties of the element ("item"). After the undo lists are saved and loaded again,
+	 * the value can be a json object (a Map) instead of a String, so it is turned back into json first. */
+	private PropertySet<String,Object> itemProps(){
+		Object v = values.get("item");
+		if(v == null) return null;
+		String json = (v instanceof String) ? (String) v : new com.google.gson.Gson().toJson(v);
+		if(json.isEmpty()) return null;
+		return PropertySet.getFrom(json);
+	}
+	
 	private EditorItem createBody(PropertySet<String,Object> propertySet){
-		EditorItem item = null;
-		switch(propertySet.getString("TYPE")){
-			case "BOX":
-			item = new BoxItem(editor);
-			break;
-			case "CUSTOM":
-			item = new CustomItem(editor);
-			break;
-			case "CIRCLE":
-			item = new CircleItem(editor);
-			break;
-			case "TEXT":
-			item = new EditorTextItem(editor);
-			break;
-			case "PROGRESS":
-			item = new EditorProgressItem(editor);
-			break;
-			case "JOYSTICK":
-			item = new JoyStickItem(editor);
-			break;
-			case "LIGHT":
-			item = new LightItem(editor);
-			break;
-			case "PARTICLE":
-			item = new ParticleItem(editor);
-			break;
-			case "CAMERA":
-			item = new EditorCameraItem(editor);
-			break;
-			case "MAP":
-			item = new EditorMapItem(editor);
-			break;
-			case "GROUP":
-			item = new EditorGroupItem(editor);
-			break;
-			case "UIHOLDER":
-			item = new EditorUIHolderItem(editor);
-			break;
-		}
-		
-		if (item == null){
-			editor.toast("null item in editor action...");
+		if(propertySet == null){
+			com.star4droid.star2d.logs.Logs.editor("undo", "\nnull props at editor action");
 			return null;
 		}
-		if(propertySet==null){
-			com.star4droid.star2d.logs.Logs.editor("undo", "\nnull props at editor action");
+		// the editor's own factory knows every type, 3D elements included
+		EditorItem item = editor.createItem(propertySet);
+		if (item == null){
+			editor.toast("Unknown element type, step skipped : "+propertySet.getString("TYPE"));
+			return null;
 		}
-		
 		((Actor)item).setName(propertySet.getString("name"));
 		item.setProperties(propertySet);
-		//Gdx.files.external("logs/bodies.txt").writeString("add : "+propertySet.getString("name")+",json : \n"+propertySet.toString()+"\n\n",true);
 		if (editor.getSelectedActor() == null)
 			editor.selectActor((Actor) item);
 		return item;
@@ -319,7 +292,7 @@ public class EditorAction {
 		EditorAction action = new EditorAction(editor,ACTION.ITEM_ADD);
 		action.put("name",actor.getName());
 		action.put("actor",actor);
-		action.put("item",PropertySet.getPropertySet(actor));
+		action.put("item",PropertySet.getPropertySet(actor).toString());
 		editor.pushUndoEvent(action);
 		return action;
 	}
@@ -409,7 +382,7 @@ public class EditorAction {
 		EditorAction action = new EditorAction(editor,ACTION.ITEM_ADD);
 		action.put("name",actor.getName());
 		action.put("actor",actor);
-		action.put("item",PropertySet.getPropertySet(actor));
+		action.put("item",PropertySet.getPropertySet(actor).toString());
 		return action;
 	}
 	

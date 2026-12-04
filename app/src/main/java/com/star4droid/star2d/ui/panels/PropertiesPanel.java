@@ -1155,6 +1155,34 @@ public class PropertiesPanel implements PanelHost.Panel {
                 box.addView(label(c, f));
                 boolean multi = f.equals("Collision") || f.equals("Obstacles");
                 TextView t = chooser(c, val.isEmpty() ? "—" : val);
+                if (f.equals("parent")) {
+                    // a tree of the elements and of the parts of imported 3D models (not itself, nor anything inside it)
+                    t.setOnClickListener(v -> {
+                        final String me = selectedName;
+                        Bridge.query(() -> ParentPicker.build(me), roots -> ParentPicker.show(c, Tr.t(f), roots, values.get("parent"), values.get("Parent Node"),
+                                (np, nn) -> Bridge.query(() -> {
+                                    if (!nn.isEmpty()) return com.star4droid.star2d.editor.three.PartActions.attach(np, nn, me);
+                                    String e = PropertyEditing.applyBody(Bridge.app(), "parent", np);
+                                    if (e == null) {
+                                        // hanging on a part is over: the element follows its new parent itself
+                                        PropertySet<String, Object> ps = PropertySet.getPropertySet(Bridge.editor().getSelectedActor());
+                                        if (ps != null && !ps.getString("Parent Node").isEmpty()) e = PropertyEditing.applyString(Bridge.app(), "Parent Node", "");
+                                    }
+                                    return e;
+                                }, err -> {
+                                    if (err != null) { Ui.toast(c, err); return; }
+                                    values.put("parent", np);
+                                    values.put("Parent Node", nn);
+                                    t.setText(np.isEmpty() ? "—" : nn.isEmpty() ? np : np + "  /  " + nn);
+                                    shell.elements.refresh();
+                                    onSelectionChanged(); // "Parent Node" shows / hides with the parent
+                                })));
+                    });
+                    if (!val.isEmpty() && values.get("Parent Node") != null && !values.get("Parent Node").isEmpty()) t.setText(val + "  /  " + values.get("Parent Node"));
+                    box.addView(t, Ui.matchWrap());
+                    editors.put(f, t);
+                    return box;
+                }
                 t.setOnClickListener(v -> Bridge.query(() -> Bridge.editor().getBodiesList(), bodies -> {
                     bodies.remove(selectedName);
                     if (multi) pickMany(c, f, bodies, t);

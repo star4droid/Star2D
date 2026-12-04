@@ -15,6 +15,7 @@ public final class CommunityLinks {
     /** {id, English title, English description, url}. */
     public static String[][] all() {
         return new String[][]{
+                {"facebook_page", "Facebook Page", "Follow Star3D news and updates on Facebook", "https://www.facebook.com/profile.php?id=61596394807803"},
                 {"facebook", "Facebook Group", "Join the Star3D developers community on Facebook", "https://facebook.com/groups/995354408402399/"},
                 {"whatsapp", "WhatsApp Group", "Live chat with developers and get quick assistance", "https://chat.whatsapp.com/Bxu3kM0b1oE9UL0iZhti4E?mode=ems_copy_c"},
                 {"telegram", "Telegram Channel", "News, releases, asset packs, and updates", "https://t.me/+Qpd4IZQR-WM3YzM8"},
@@ -27,7 +28,8 @@ public final class CommunityLinks {
     /** {brand icon drawable, brand color} of a link id. */
     public static int[] icon(String id) {
         switch (id) {
-            case "facebook": return new int[]{com.star4droid.star2d.evo.R.drawable.ic_brand_facebook, 0xFF0866FF};
+            case "facebook":
+            case "facebook_page": return new int[]{com.star4droid.star2d.evo.R.drawable.ic_brand_facebook, 0xFF0866FF};
             case "whatsapp": return new int[]{com.star4droid.star2d.evo.R.drawable.ic_brand_whatsapp, 0xFF25D366};
             case "telegram": return new int[]{com.star4droid.star2d.evo.R.drawable.ic_brand_telegram, 0xFF26A5E4};
             case "discord": return new int[]{com.star4droid.star2d.evo.R.drawable.ic_brand_discord, 0xFF5865F2};

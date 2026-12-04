@@ -47,6 +47,28 @@ public class SupportActivity extends Activity {
         don.addView(btn);
         col.addView(don, Ui.margins(Ui.matchWrap(), this, 0, 0, 0, 12));
 
+        // first row of the list: support by watching one short video (builds with ads only)
+        if (com.star4droid.star2d.evo.BuildConfig.ADS_ENABLED) {
+            LinearLayout row = Ui.row(this);
+            row.setBackground(Ui.rounded(Ui.SURFACE, Ui.dp(this, 14), Ui.BORDER, Ui.dp(this, 1)));
+            row.setPadding(Ui.dp(this, 12), Ui.dp(this, 12), Ui.dp(this, 12), Ui.dp(this, 12));
+            android.widget.FrameLayout disc = new android.widget.FrameLayout(this);
+            disc.setBackground(Ui.rounded(0x2E81C784, Ui.dp(this, 22)));
+            android.widget.ImageView iv = new android.widget.ImageView(this);
+            iv.setImageResource(com.star4droid.star2d.evo.R.drawable.ic_s2_play);
+            iv.setImageTintList(android.content.res.ColorStateList.valueOf(0xFF81C784));
+            disc.addView(iv, new android.widget.FrameLayout.LayoutParams(Ui.dp(this, 24), Ui.dp(this, 24), Gravity.CENTER));
+            row.addView(disc, new LinearLayout.LayoutParams(Ui.dp(this, 44), Ui.dp(this, 44)));
+            LinearLayout tx = Ui.column(this);
+            tx.setPadding(Ui.dp(this, 10), 0, Ui.dp(this, 8), 0);
+            TextView t = Ui.text(this, Tr.t("support_video", "Watch a video"), 14.5f, Ui.TEXT);
+            t.setTypeface(Typeface.DEFAULT_BOLD);
+            tx.addView(t);
+            tx.addView(Ui.text(this, Tr.t("support_video_desc", "One short video supports the engine, and the editor has no ads for one hour"), 12, Ui.TEXT_3));
+            row.addView(tx, Ui.weight(1));
+            row.addView(Ui.button(this, 0, Tr.t("support_video_btn", "Watch"), true, v -> com.star4droid.star2d.ui.NoAdsDialog.show(this, null)));
+            col.addView(row, Ui.margins(Ui.matchWrap(), this, 0, 0, 0, 10));
+        }
         for (String[] link : CommunityLinks.all()) {
             LinearLayout row = Ui.row(this);
             row.setBackground(Ui.rounded(Ui.SURFACE, Ui.dp(this, 14), Ui.BORDER, Ui.dp(this, 1)));

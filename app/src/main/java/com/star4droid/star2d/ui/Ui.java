@@ -381,7 +381,15 @@ public final class Ui {
         ViewGroup holder = (ViewGroup) custom;
         View content = holder.getChildAt(0);
         if (content.getTag(FIT_TAG) != null || scrolls(content)) return;
-        if (d.getWindow().getDecorView().getHeight() <= maxH) return;
+        // the window may already be cut to the screen by the system (so never "taller than the room"): what matters is
+        // whether the content wants more height than its holder got, or than the room
+        int w = holder.getWidth() - holder.getPaddingLeft() - holder.getPaddingRight();
+        boolean clipped = false;
+        if (w > 0 && holder.getHeight() > 0) {
+            content.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+            clipped = content.getMeasuredHeight() > holder.getHeight() + 2;
+        }
+        if (!clipped && d.getWindow().getDecorView().getHeight() <= maxH) return;
         content.setTag(FIT_TAG, Boolean.TRUE);
         ViewGroup.LayoutParams lp = content.getLayoutParams();
         holder.removeView(content);

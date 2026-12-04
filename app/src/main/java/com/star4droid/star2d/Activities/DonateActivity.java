@@ -267,6 +267,18 @@ public class DonateActivity extends AppCompatActivity implements PurchasesUpdate
         // community
         LinearLayout comm = card();
         comm.addView(sectionTitle(T("home_tab_community", "Community")));
+        if (com.star4droid.star2d.evo.BuildConfig.ADS_ENABLED) { // first row: support by watching one short video
+            TextView vrow = text(T("support_video", "Watch a video"), 15, Color.WHITE, true);
+            vrow.setGravity(Gravity.CENTER_VERTICAL);
+            brandIcon(vrow, com.star4droid.star2d.evo.R.drawable.ic_s2_play, 0xFF81C784);
+            vrow.setBackground(ripple(0x22FFFFFF, 12));
+            vrow.setPadding(dp(12), 0, dp(12), 0);
+            vrow.setOnClickListener(v -> com.star4droid.star2d.ui.NoAdsDialog.show(this, null));
+            attachPress(vrow);
+            LinearLayout.LayoutParams vlp = new LinearLayout.LayoutParams(-1, dp(48));
+            vlp.topMargin = dp(8);
+            comm.addView(vrow, vlp);
+        }
         for (String[] link : CommunityLinks.all()) {
             TextView row = text(T("home_c_" + link[0], link[1]), 15, Color.WHITE, true);
             row.setGravity(Gravity.CENTER_VERTICAL);

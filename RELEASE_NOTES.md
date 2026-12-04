@@ -21,12 +21,15 @@
 **Editor**
 - Camera zoom: the camera's Zoom property is how much of the scene it shows: 1 = the normal view (the frame you see in the editor), 2 = twice as much (farther), 0.5 = twice as close. Changing it now really changes the game view. New block "Set camera zoom" (1 = normal) and value "camera zoom"; the old "Set zoom" block keeps working, with a corrected description.
 - Create from prefab: new blocks make a copy of a prefab while the game runs, with its children, events and behaviors.
-- Dialogs fit the screen and scroll when they are taller (UI selector, Game translations and others), and their buttons are always visible (they were hidden behind the navigation bar in some dialogs, such as the light settings).
+- Parent: the chooser shows the elements as a tree (scrolls both ways, with search), without the element itself or anything inside it, and lists the parts of imported 3D models under their element, so an element can hang on one part of a model.
+- Color picker: in landscape the picker and the ready colors sit side by side, and the dialog scrolls when the screen is short.
+- Dialogs fit the screen and scroll when they are taller (UI selector, Game translations and others; also dialogs that the system had already cut to the screen), and their buttons are always visible (they were hidden behind the navigation bar in some dialogs, such as the light settings).
 - No ads button in the editor's top bar: one short video = one hour without ads, or see the other ways to support.
 - The block list draws each block with its real shape. UI holder: Edit, New and the chosen UI are at the top of its properties.
-- Home screen: "Support" with community links (now including Telegram) and platform icons.
+- Home screen: "Support" with community links (now including Telegram and the Star3D Facebook page) and platform icons. "Watch a video" is the first row of the community list (Support and Donate pages).
 
 **Fixes**
+- Undo and redo of deleting or adding 3D elements (cube, plane, model, light, camera) work again, also after the scene was closed and opened; before, they showed "Undo Error" and did nothing.
 - Custom body: OnBodyCreated and its body script work again (the default points stopped the game when the body was created).
 - OnBodyCreated runs for the elements of the first scene of the game too, and runs once (not twice) for an element with a body script.
 - Support page (and the Donate page): no longer closes the app when it opens (the WhatsApp and Discord icons could not be read by Android).
@@ -54,12 +57,15 @@
 **المحرر**
 - تقريب الكاميرا: خاصية Zoom تعني كم تُظهر الكاميرا من المشهد: 1 = العرض الطبيعي (الإطار الذي تراه في المحرر)، 2 = ضعف المساحة (أبعد)، 0.5 = أقرب بمرتين. تغييرها صار يغيّر عرض اللعبة فعلاً. بلوك جديد "اضبط تقريب الكاميرا" (1 = طبيعي) وقيمة "تقريب الكاميرا"، وبلوك "Set zoom" القديم يبقى يعمل مع تصحيح وصفه.
 - إنشاء من prefab: بلوكات جديدة تنشئ نسخة من prefab أثناء اللعب مع عناصره الفرعية وأحداثه وسلوكياته.
+- اختيار الأب (Parent): العناصر تظهر كشجرة (تُسحب أفقياً وعمودياً، مع بحث)، بدون العنصر نفسه أو ما بداخله، وأجزاء نماذج 3D المستوردة تظهر تحت عنصرها، فيمكن تعليق عنصر على جزء من النموذج.
+- منتقي الألوان: في الوضع الأفقي المنتقي والألوان الجاهزة جنباً إلى جنب، والنافذة تُسحب عندما تكون الشاشة قصيرة.
 - النوافذ تتسع للشاشة وتُمرَّر إذا كانت أطول (محدد الواجهات وترجمات اللعبة وغيرها)، وأزرارها ظاهرة دائماً (كانت تختفي خلف شريط التنقل في بعض النوافذ مثل إعدادات الإضاءة).
 - زر "بدون إعلانات" في الشريط العلوي: فيديو قصير = ساعة بدون إعلانات، أو طرق الدعم الأخرى.
 - قائمة البلوكات تعرض كل بلوك بشكله الحقيقي. UI Holder: تعديل وجديد والواجهة المختارة أعلى الخصائص.
-- الرئيسية: "الدعم" بروابط المجتمع (ومعها تلجرام) وأيقونات المنصات.
+- الرئيسية: "الدعم" بروابط المجتمع (ومعها تلجرام وصفحة Star3D على فيسبوك) وأيقونات المنصات، و"شاهد فيديو" أول صف في قائمة المجتمع (صفحتا الدعم والتبرع).
 
 **إصلاحات**
+- التراجع والإعادة عند حذف أو إضافة عناصر 3D (مكعب، أرضية، نموذج، إضاءة، كاميرا) يعملان من جديد، حتى بعد إغلاق المشهد وفتحه؛ كانا يظهران "Undo Error" ولا يفعلان شيئاً.
 - العنصر المخصص (Custom): OnBodyCreated وسكربت الجسم يعملان من جديد (النقاط الافتراضية كانت توقف اللعبة عند إنشاء العنصر).
 - OnBodyCreated يعمل لعناصر أول مشهد في اللعبة أيضاً، ويُنفَّذ مرة واحدة (لا مرتين) للعنصر الذي له سكربت جسم.
 - صفحة الدعم (وصفحة التبرع): لم تعد تُغلق التطبيق عند فتحها (أيقونتا واتساب وديسكورد لم يكن أندرويد يستطيع قراءتهما).

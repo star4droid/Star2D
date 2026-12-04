@@ -12,6 +12,7 @@ import android.text.Editable;
 import android.text.TextWatcher;
 import android.view.MotionEvent;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.EditText;
 import android.widget.GridLayout;
 import android.widget.LinearLayout;
@@ -87,10 +88,26 @@ public final class ColorPickerDialog {
         LinearLayout.LayoutParams hl = Ui.weight(1);
         hl.setMarginStart(Ui.dp(c, 10));
         top.addView(hex, hl);
-        root.addView(top, Ui.matchWrap());
-        root.addView(sv, Ui.margins(new LinearLayout.LayoutParams(-1, Ui.dp(c, 170)), c, 0, 10, 0, 0));
-        root.addView(hue, Ui.margins(new LinearLayout.LayoutParams(-1, Ui.dp(c, 26)), c, 0, 10, 0, 0));
-        root.addView(av, Ui.margins(new LinearLayout.LayoutParams(-1, Ui.dp(c, 26)), c, 0, 8, 0, 0));
+        // landscape: the picker on the left, the code and the ready colors on the right (all of it fits the short screen)
+        boolean wide = c.getResources().getConfiguration().orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE;
+        LinearLayout pickCol = root, sideCol = root;
+        if (wide) {
+            LinearLayout row = Ui.row(c);
+            row.setGravity(android.view.Gravity.TOP);
+            pickCol = Ui.column(c);
+            sideCol = Ui.column(c);
+            row.addView(pickCol, Ui.weight(1));
+            LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            sl.setMarginStart(Ui.dp(c, 14));
+            row.addView(sideCol, sl);
+            root.addView(row, Ui.matchWrap());
+            sideCol.addView(top, new LinearLayout.LayoutParams(Ui.dp(c, 272), ViewGroup.LayoutParams.WRAP_CONTENT));
+        } else {
+            root.addView(top, Ui.matchWrap());
+        }
+        pickCol.addView(sv, Ui.margins(new LinearLayout.LayoutParams(-1, Ui.dp(c, wide ? 130 : 170)), c, 0, wide ? 2 : 10, 0, 0));
+        pickCol.addView(hue, Ui.margins(new LinearLayout.LayoutParams(-1, Ui.dp(c, 26)), c, 0, 10, 0, 0));
+        pickCol.addView(av, Ui.margins(new LinearLayout.LayoutParams(-1, Ui.dp(c, 26)), c, 0, 8, 0, 0));
 
         GridLayout grid = new GridLayout(c);
         grid.setColumnCount(8);
@@ -109,7 +126,8 @@ public final class ColorPickerDialog {
             });
             grid.addView(s, gl);
         }
-        root.addView(grid, Ui.margins(Ui.matchWrap(), c, 0, 10, 0, 0));
+        sideCol.addView(grid, Ui.margins(Ui.matchWrap(), c, 0, 10, 0, 0));
+        root.setPadding(p, Ui.dp(c, 8), p, Ui.dp(c, 8));
 
         hex.addTextChangedListener(new TextWatcher() {
             @Override public void beforeTextChanged(CharSequence s, int a, int b, int d) {}

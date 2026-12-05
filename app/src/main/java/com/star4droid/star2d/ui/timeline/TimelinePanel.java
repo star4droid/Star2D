@@ -51,6 +51,41 @@ public class TimelinePanel implements PanelHost.Panel {
 	private LinearLayout root, emptyBox, editBox;
 	private TimelineView view;
 	private TextView nameChip, durChip, loopChip, timeText, hint;
+	private LinearLayout timeBar, timeRow;
+	private int timeSlot;
+	private View timeSpacer;
+	private int timeLevel = 0;
+	private ImageView settingsBtn;
+
+	/** Keeps the bar readable in narrow sheets (portrait bottom sheet, landscape side sheet):
+	 * 0 = all in one row; 1 = the time in a second row; 2 = the time, undo, redo and settings in the second row. */
+	private void placeTime(Context c, int width) {
+		if (timeText == null || timeBar == null || width <= 0) return;
+		int btn = Ui.dp(c, Ui.buttonDp(c));
+		int inner = width - timeBar.getPaddingLeft() - timeBar.getPaddingRight();
+		float textW = timeText.getPaint().measureText("00.00 / 00.00 s") + Ui.dp(c, 12);
+		int all = 7 * btn;
+		int level = inner >= all + textW ? 0 : (inner >= all ? 1 : 2);
+		if (level == timeLevel) return;
+		timeLevel = level;
+		View[] moving = {undoBtn, redoBtn, settingsBtn};
+		for (View v : moving) if (v.getParent() != null) ((ViewGroup) v.getParent()).removeView(v);
+		if (timeText.getParent() != null) ((ViewGroup) timeText.getParent()).removeView(timeText);
+		if (timeSpacer == null) timeSpacer = new View(c);
+		if (timeSpacer.getParent() != null) ((ViewGroup) timeSpacer.getParent()).removeView(timeSpacer);
+		if (level == 0) {
+			timeText.setPadding(Ui.dp(c, 8), 0, Ui.dp(c, 4), 0);
+			timeBar.addView(timeText, timeSlot, Ui.weight(1));
+			for (View v : moving) timeBar.addView(v);
+			timeRow.setVisibility(View.GONE);
+		} else {
+			timeBar.addView(timeSpacer, timeSlot, Ui.weight(1));
+			timeText.setPadding(Ui.dp(c, 4), 0, Ui.dp(c, 4), 0);
+			timeRow.addView(timeText, Ui.weight(1));
+			for (View v : moving) (level == 1 ? timeBar : timeRow).addView(v);
+			timeRow.setVisibility(View.VISIBLE);
+		}
+	}
 	private ImageView playBtn, recBtn, undoBtn, redoBtn;
 	private String selfName = "";
 
@@ -99,11 +134,11 @@ public class TimelinePanel implements PanelHost.Panel {
 		top.setGravity(Gravity.CENTER_VERTICAL);
 		nameChip = chip(c, "", v -> timelineMenu(c, v));
 		nameChip.setTypeface(Typeface.DEFAULT_BOLD);
-		top.addView(nameChip, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.4f));
+		top.addView(nameChip, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 		durChip = chip(c, "", v -> editDuration(c));
-		top.addView(durChip, Ui.margins(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 0.8f), c, 6, 0, 0, 0));
+		top.addView(durChip, Ui.margins(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT), c, 6, 0, 0, 0));
 		loopChip = chip(c, "", v -> pickLoop(c));
-		top.addView(loopChip, Ui.margins(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f), c, 6, 0, 0, 0));
+		top.addView(loopChip, Ui.margins(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT), c, 6, 0, 0, 0));
 		top.addView(Ui.iconButton(c, R.drawable.ic_s2_close, Tr.t("tl_close", "Close the timeline"), v -> closeTimeline()));
 		editBox.addView(top, Ui.matchWrap());
 		LinearLayout bar = Ui.row(c);
@@ -121,14 +156,28 @@ public class TimelinePanel implements PanelHost.Panel {
 		timeText.setTypeface(Typeface.MONOSPACE);
 		timeText.setPadding(Ui.dp(c, 8), 0, Ui.dp(c, 4), 0);
 		timeText.setOnClickListener(v -> editTime(c));
+		timeText.setSingleLine(true);
+		timeText.setMaxLines(1);
+		timeBar = bar;
+		timeSlot = bar.getChildCount();
 		bar.addView(timeText, Ui.weight(1));
 		bar.addView(Ui.iconButton(c, R.drawable.ic_s2_keyframe, Tr.t("tl_add_key", "Add a key for the selected element"), v -> addKeyMenu(c)));
 		undoBtn = Ui.iconButton(c, R.drawable.ic_s2_undo, Tr.t("undo", "Undo"), v -> gl(TimelineSession::undo));
 		redoBtn = Ui.iconButton(c, R.drawable.ic_s2_redo, Tr.t("redo", "Redo"), v -> gl(TimelineSession::redo));
 		bar.addView(undoBtn);
 		bar.addView(redoBtn);
-		bar.addView(Ui.iconButton(c, R.drawable.ic_s2_settings, Tr.t("tl_settings", "Timeline settings"), v -> settings(c)));
+		settingsBtn = Ui.iconButton(c, R.drawable.ic_s2_settings, Tr.t("tl_settings", "Timeline settings"), v -> settings(c));
+		bar.addView(settingsBtn);
 		editBox.addView(bar, Ui.matchWrap());
+		// narrow panel (portrait phone): the buttons fill the row, so the time gets its own row under them
+		timeRow = Ui.row(c);
+		timeRow.setGravity(Gravity.CENTER_VERTICAL);
+		timeRow.setPadding(0, 0, 0, Ui.dp(c, 4));
+		timeRow.setVisibility(View.GONE);
+		editBox.addView(timeRow, Ui.matchWrap());
+		editBox.addOnLayoutChangeListener((v, l, tp, r, b, ol, ot, or, ob) -> {
+			if (r - l != or - ol) v.post(() -> placeTime(c, r - l));
+		});
 		view = new TimelineView(c, Ui.isRtl(c));
 		view.listener = new TimelineView.Listener() {
 			public void seek(float t) {

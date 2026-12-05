@@ -379,7 +379,10 @@ public final class TimelineSession implements LibgdxEditor.SaveFilter {
 				dir = 1;
 			}
 			apply();
-			fireThrottled();
+			// the last frame of a play (Once reached the end) is always sent: the throttle could drop it, and the panel
+			// then kept an old time and the pause button
+			if (playing) fireThrottled();
+			else fire(false);
 		}
 		capture();
 	}

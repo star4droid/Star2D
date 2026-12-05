@@ -79,7 +79,8 @@ public class TimelinePanel implements PanelHost.Panel {
 			for (View v : moving) timeBar.addView(v);
 			timeRow.setVisibility(View.GONE);
 		} else {
-			timeBar.addView(timeSpacer, timeSlot, Ui.weight(1));
+			// height 0: a plain View with wrap_content takes ALL the height it is offered, which pushed the strip off the sheet
+			timeBar.addView(timeSpacer, timeSlot, new LinearLayout.LayoutParams(0, 0, 1f));
 			timeText.setPadding(Ui.dp(c, 4), 0, Ui.dp(c, 4), 0);
 			timeRow.addView(timeText, Ui.weight(1));
 			for (View v : moving) (level == 1 ? timeBar : timeRow).addView(v);

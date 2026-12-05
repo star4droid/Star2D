@@ -29,7 +29,7 @@
 - Home screen: "Support" with community links (now including Telegram and the Star3D Facebook page) and platform icons. "Watch a video" is the first row of the community list (Support and Donate pages).
 
 **Fixes**
-- Timeline panel on phones: the time no longer breaks into one letter per line. In a narrow panel (portrait, or the side panel in landscape) the time, and if needed undo, redo and settings, move to a second row, so no button is cut off. The duration and loop chips show their full text.
+- Timeline panel on phones: the time no longer breaks into one letter per line. In a narrow panel (portrait, or the side panel in landscape) the time, and if needed undo, redo and settings, move to a second row, so no button is cut off. The duration and loop chips show their full text. The time shows the end of a play (it could stay on an earlier time with the pause button still on).
 - Undo and redo of deleting or adding 3D elements (cube, plane, model, light, camera) work again, also after the scene was closed and opened; before, they showed "Undo Error" and did nothing.
 - Custom body: OnBodyCreated and its body script work again (the default points stopped the game when the body was created).
 - OnBodyCreated runs for the elements of the first scene of the game too, and runs once (not twice) for an element with a body script.
@@ -66,7 +66,7 @@
 - الرئيسية: "الدعم" بروابط المجتمع (ومعها تلجرام وصفحة Star3D على فيسبوك) وأيقونات المنصات، و"شاهد فيديو" أول صف في قائمة المجتمع (صفحتا الدعم والتبرع).
 
 **إصلاحات**
-- لوحة Timeline على الهاتف: الوقت لم يعد ينكسر حرفاً في كل سطر. في اللوحة الضيقة (عمودياً، أو اللوحة الجانبية أفقياً) ينتقل الوقت، وعند الحاجة التراجع والإعادة والإعدادات، إلى صف ثانٍ فلا يُقطع أي زر، وخانتا المدة والتكرار تظهران كاملتين.
+- لوحة Timeline على الهاتف: الوقت لم يعد ينكسر حرفاً في كل سطر. في اللوحة الضيقة (عمودياً، أو اللوحة الجانبية أفقياً) ينتقل الوقت، وعند الحاجة التراجع والإعادة والإعدادات، إلى صف ثانٍ فلا يُقطع أي زر، وخانتا المدة والتكرار تظهران كاملتين. والوقت يُظهر نهاية التشغيل (كان قد يبقى على وقت سابق وزر الإيقاف ظاهر).
 - التراجع والإعادة عند حذف أو إضافة عناصر 3D (مكعب، أرضية، نموذج، إضاءة، كاميرا) يعملان من جديد، حتى بعد إغلاق المشهد وفتحه؛ كانا يظهران "Undo Error" ولا يفعلان شيئاً.
 - العنصر المخصص (Custom): OnBodyCreated وسكربت الجسم يعملان من جديد (النقاط الافتراضية كانت توقف اللعبة عند إنشاء العنصر).
 - OnBodyCreated يعمل لعناصر أول مشهد في اللعبة أيضاً، ويُنفَّذ مرة واحدة (لا مرتين) للعنصر الذي له سكربت جسم.

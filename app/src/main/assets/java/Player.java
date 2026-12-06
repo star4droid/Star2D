@@ -37,11 +37,11 @@ public class %1$s extends StageImp {
 %6$s
     }
     @Override
-    public void onCollisionBegin(PlayerItem body1,PlayerItem body2){
+    public void onCollisionBegin(final PlayerItem body1, final PlayerItem body2){
 %7$s
 	}
 	@Override
-	public void onCollisionEnd(PlayerItem body1,PlayerItem body2){
+	public void onCollisionEnd(final PlayerItem body1, final PlayerItem body2){
 %8$s
 	}
 	//scripts goes here ...

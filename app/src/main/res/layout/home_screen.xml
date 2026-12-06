@@ -70,10 +70,11 @@
 
     </LinearLayout>
 
-    <!-- Tabs (scrollable so they never get squeezed) -->
+    <!-- Tabs: hidden (the home grid opens every page, Back and the logo return home); kept for the code that paints them -->
     <HorizontalScrollView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:visibility="gone"
         android:background="@drawable/home_header_bg"
         android:fillViewport="true"
         android:scrollbars="none">

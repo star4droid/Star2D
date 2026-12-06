@@ -62,15 +62,28 @@ public class CodeGenerator {
     
     /** Signature of each event method, in the order of the event files (onClick, onTouchStart, onTouchEnd, OnBodyCreated, OnBodyUpdate, onBodyCollided, onBodyCollideEnd). */
     static final String[] EVENT_SIGNATURES = {
-        "onClick(PlayerItem current)",
-        "onTouchStart(PlayerItem current, InputEvent event)",
-        "onTouchEnd(PlayerItem current, InputEvent event)",
-        "onBodyCreated(PlayerItem current)",
-        "onBodyUpdate(PlayerItem current)",
-        "onCollisionBegin(PlayerItem current, PlayerItem body2)",
-        "onCollisionEnd(PlayerItem current, PlayerItem body2)"
+        "onClick(final PlayerItem current)",
+        "onTouchStart(final PlayerItem current, final InputEvent event)",
+        "onTouchEnd(final PlayerItem current, final InputEvent event)",
+        "onBodyCreated(final PlayerItem current)",
+        "onBodyUpdate(final PlayerItem current)",
+        "onCollisionBegin(final PlayerItem current, final PlayerItem body2)",
+        "onCollisionEnd(final PlayerItem current, final PlayerItem body2)"
     };
     
+    /**
+     * Full class name of a body script, from the package the file really declares. The scene folder keeps the scene's
+     * own spelling (a new script of scene "Gameplay" says package ...Scripts.Gameplay), so the name in lower case
+     * pointed at a package that did not exist ("package com.star4droid.Game.Scripts.gameplay does not exist").
+     */
+    static String bodyScriptClass(String source, String scene, String body) {
+        String pkg = null;
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("(?m)^\\s*package\\s+([A-Za-z_][\\w.]*)\\s*;").matcher(source == null ? "" : source);
+        if (m.find()) pkg = m.group(1);
+        if (pkg == null) pkg = "com.star4droid.Game.Scripts." + scene;
+        return pkg + "." + body + "Script";
+    }
+
     private static final String defaultLightCode = 
         "\n\t\t%1$s %2$s_def = new %1$s();\n" + //%1 => item def from ElementsDef class. 2 => name
         "%3$s \n\t\t\n" + // => properites init...
@@ -471,12 +484,12 @@ public class CodeGenerator {
                         }
                         
                         // Add script attachment if needed
-                        if (!FileUtil.readFile(project.getBodyScriptPath(script, scriptScene)).equals("")) {
+                        String bodyScriptText = FileUtil.readFile(project.getBodyScriptPath(script, scriptScene));
+                        if (!bodyScriptText.equals("")) {
                             itemsCode += String.format(
-                                "\n%2$s.setScript(new com.star4droid.Game.Scripts.%3$s.%1$sScript().setItem(%2$s).setStage(this));\n",
-                                script,
-                                name,
-								scriptScene.toLowerCase()
+                                "\n%2$s.setScript(new %1$s().setItem(%2$s).setStage(this));\n",
+                                bodyScriptClass(bodyScriptText, scriptScene, script),
+                                name
                             );
                             thereIsScript = true;
                         }

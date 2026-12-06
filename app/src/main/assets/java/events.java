@@ -1,35 +1,35 @@
             @Override
-			public void onClick(PlayerItem current) {
+			public void onClick(final PlayerItem current) {
 			%1$s
 			}
 
 			@Override
-			public void onTouchStart(PlayerItem current,InputEvent event) {
+			public void onTouchStart(final PlayerItem current, final InputEvent event) {
 %2$s
 			}
 
 			@Override
-			public void onTouchEnd(PlayerItem current, InputEvent event) {
+			public void onTouchEnd(final PlayerItem current, final InputEvent event) {
 %3$s
 			}
 
 			@Override
-			public void onBodyCreated(PlayerItem current) {
+			public void onBodyCreated(final PlayerItem current) {
 %4$s
 			}
 
             @Override
-            public void onBodyUpdate(PlayerItem current){
+            public void onBodyUpdate(final PlayerItem current){
 %5$s
             }
             
 			@Override
-			public void onCollisionBegin(PlayerItem current, PlayerItem body2) {
+			public void onCollisionBegin(final PlayerItem current, final PlayerItem body2) {
 %6$s
            }
             
 			@Override
-			public void onCollisionEnd(PlayerItem current, PlayerItem body2) {
+			public void onCollisionEnd(final PlayerItem current, final PlayerItem body2) {
 %7$s
 			}
 			

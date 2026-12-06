@@ -57,7 +57,7 @@ public final class BehaviorCodeGen {
 				String code = env.eventCode(eventBody(item, m.id), ev.name);
 				if (code == null || code.trim().length() == 0) continue;
 				out.append("__b.on(").append(ValueEmit.quote(ev.name)).append(", new ").append(HANDLER).append("() {\n");
-				out.append("public void run(").append(PI).append(" current, Object[] args) {\n");
+				out.append("public void run(final ").append(PI).append(" current, final Object[] args) {\n");
 				for (int i = 0; i < ev.args.size(); i++) out.append(argLocal(ev.args.get(i)[0], ev.args.get(i)[1], i));
 				out.append(code).append("\n}\n});\n");
 			}
@@ -108,14 +108,14 @@ public final class BehaviorCodeGen {
 	static String argLocal(String type, String name, int i) {
 		String a = "args[" + i + "]";
 		String t = type;
-		if (t.equals("int")) return "int " + name + " = ((Number) " + a + ").intValue();\n";
-		if (t.equals("long")) return "long " + name + " = ((Number) " + a + ").longValue();\n";
-		if (t.equals("float")) return "float " + name + " = ((Number) " + a + ").floatValue();\n";
-		if (t.equals("double")) return "double " + name + " = ((Number) " + a + ").doubleValue();\n";
-		if (t.equals("boolean")) return "boolean " + name + " = ((Boolean) " + a + ").booleanValue();\n";
+		if (t.equals("int")) return "final int " + name + " = ((Number) " + a + ").intValue();\n";
+		if (t.equals("long")) return "final long " + name + " = ((Number) " + a + ").longValue();\n";
+		if (t.equals("float")) return "final float " + name + " = ((Number) " + a + ").floatValue();\n";
+		if (t.equals("double")) return "final double " + name + " = ((Number) " + a + ").doubleValue();\n";
+		if (t.equals("boolean")) return "final boolean " + name + " = ((Boolean) " + a + ").booleanValue();\n";
 		if (t.equals("PlayerItem")) t = PI;
 		else if (ElementTypes.isElementClass(t)) t = ElementTypes.fqn(t);
-		return t + " " + name + " = (" + t + ") " + a + ";\n";
+		return "final " + t + " " + name + " = (" + t + ") " + a + ";\n";
 	}
 
 }

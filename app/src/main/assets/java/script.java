@@ -28,10 +28,10 @@ public class %1$s extends com.star4droid.Game.Refs.%3$sItemRefs {
     public void onClick(){
         
     }
-    public void onTouchStart(InputEvent event){
+    public void onTouchStart(final InputEvent event){
         
     }
-    public void onTouchEnd(InputEvent event){
+    public void onTouchEnd(final InputEvent event){
         
     }
     public void onBodyCreated(){
@@ -40,10 +40,10 @@ public class %1$s extends com.star4droid.Game.Refs.%3$sItemRefs {
     public void onBodyUpdate(){
         
     }
-    public void onCollisionBegin(PlayerItem other){
+    public void onCollisionBegin(final PlayerItem other){
         
     }
-    public void onCollisionEnd(PlayerItem other){
+    public void onCollisionEnd(final PlayerItem other){
         
     }
     

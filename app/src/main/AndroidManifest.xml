@@ -144,6 +144,9 @@
 			android:configChanges="orientation|screenSize|keyboardHidden|smallestScreenSize|screenLayout|uiMode" android:launchMode="singleTop" />
 		<activity android:name="com.star4droid.star2d.suda.HistoryActivity" android:theme="@style/AppTheme.FullScreen"
 			android:configChanges="orientation|screenSize|keyboardHidden|smallestScreenSize|screenLayout" android:exported="false"/>
+		<!-- the Star3D documentation (git clone of Star3D-Docs, shown offline) -->
+		<activity android:name="com.star4droid.star2d.docs.DocsActivity" android:theme="@style/AppTheme.FullScreen" android:hardwareAccelerated="true"
+			android:configChanges="orientation|screenSize|keyboardHidden|keyboard|smallestScreenSize|screenLayout|navigation|uiMode" android:exported="false"/>
 		<activity android:name="com.star4droid.star2d.suda.M2MActivity" android:theme="@style/AppTheme.FullScreen" android:hardwareAccelerated="true"
 			android:configChanges="orientation|screenSize|keyboardHidden|keyboard|smallestScreenSize|screenLayout|navigation|uiMode" android:windowSoftInputMode="adjustResize" android:exported="false"/>
 		<activity android:name="com.star4droid.star2d.suda.ModelViewerActivity" android:theme="@style/AppTheme.FullScreen"

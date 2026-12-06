@@ -115,6 +115,8 @@ public class ExportThread extends Thread {
 			// a network game (NETWORK element / Network blocks) may wake the Wi-Fi multicast to find the rooms of the other phones
 			if(NetExport.usesNetwork(project))
 				manifest = NetExport.addMulticastPermission(manifest);
+			// extra permissions chosen in the export dialog (saved in the project's permissions.txt)
+			manifest = ExportPermissions.addTo(manifest, ExportPermissions.load(project));
 			FileUtil.writeFile(export_temp+"/manifest",manifest);
 			if (img != null && !img.isEmpty() && FileUtil.isExistFile(img)) {
             // The template's resources.arsc points at res/drawable/icon.jpg, so the custom icon must be stored under

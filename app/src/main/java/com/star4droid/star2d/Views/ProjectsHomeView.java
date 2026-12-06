@@ -98,6 +98,9 @@ public class ProjectsHomeView extends FrameLayout {
         setupSettings();
         setupTabs();
         findViewById(R.id.home_gear).setOnClickListener(v -> selectTab(P_SETTINGS));
+        // the tab bar is gone: the logo and the title take you back to the home grid
+        findViewById(R.id.home_logo).setOnClickListener(v -> selectTab(P_HOME));
+        findViewById(R.id.home_title).setOnClickListener(v -> selectTab(P_HOME));
         View blocksBtn = findViewById(R.id.home_blocks);
         blocksBtn.setContentDescription(T("home_block_creator", "Block creator"));
         blocksBtn.setOnClickListener(v -> com.star4droid.star2d.ui.blocks.BlockCreatorActivity.open(activity));
@@ -219,9 +222,18 @@ public class ProjectsHomeView extends FrameLayout {
         // wide: the AI workspace
         View ws = tile(R.drawable.ic_s2_nodes, T("s3d_workspace", "AI Workspace"), 0xFFF5A524, 0xFFE0661B, true,
                 () -> a.startActivity(new Intent(a, com.star4droid.star2d.suda.ws.WorkspacesActivity.class)));
-        LinearLayout.LayoutParams wl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(84));
+        // and the documentation next to it (downloaded from GitHub, read offline)
+        View docs = tile(R.drawable.ic_s2_book, T("docs_tile", "Docs"), 0xFF29B6F6, 0xFF1565C0, true,
+                () -> com.star4droid.star2d.docs.DocsActivity.open(a, null));
+        LinearLayout top = new LinearLayout(activity);
+        top.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout.LayoutParams wl = new LinearLayout.LayoutParams(0, dp(84), 1.25f);
         wl.setMargins(dp(6), dp(6), dp(6), dp(6));
-        grid.addView(ws, wl);
+        LinearLayout.LayoutParams dl = new LinearLayout.LayoutParams(0, dp(84), 1f);
+        dl.setMargins(dp(6), dp(6), dp(6), dp(6));
+        top.addView(ws, wl);
+        top.addView(docs, dl);
+        grid.addView(top, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         java.util.List<View> tiles = new ArrayList<>();
         // the pages of the top tabs are home options too (the tabs are icons only and easy to miss)
@@ -424,6 +436,32 @@ public class ProjectsHomeView extends FrameLayout {
         LinearLayout.LayoutParams ml = new LinearLayout.LayoutParams(dp(88), ViewGroup.LayoutParams.MATCH_PARENT);
         ml.setMarginStart(dp(10));
         row.addView(market, ml);
+        // the documentation, same look as Market
+        LinearLayout docs = new LinearLayout(activity);
+        docs.setOrientation(LinearLayout.VERTICAL);
+        docs.setGravity(android.view.Gravity.CENTER);
+        docs.setPadding(dp(10), dp(8), dp(10), dp(8));
+        android.graphics.drawable.GradientDrawable dbg = new android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.TL_BR, new int[]{0xFF29B6F6, 0xFF1565C0});
+        dbg.setCornerRadius(dp(14));
+        docs.setBackground(new android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(0x33FFFFFF), dbg, null));
+        android.widget.ImageView di = new android.widget.ImageView(activity);
+        di.setImageResource(R.drawable.ic_s2_book);
+        di.setColorFilter(0xFFFFFFFF);
+        docs.addView(di, new LinearLayout.LayoutParams(dp(26), dp(26)));
+        TextView dt = new TextView(activity);
+        dt.setText(T("docs_tile", "Docs"));
+        dt.setTextColor(0xFFFFFFFF);
+        dt.setTextSize(13.5f);
+        dt.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        dt.setSingleLine(true);
+        dt.setGravity(android.view.Gravity.CENTER);
+        docs.addView(dt, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        docs.setContentDescription(T("docs_title", "Documentation"));
+        docs.setOnClickListener(v -> com.star4droid.star2d.docs.DocsActivity.open(activity, null));
+        LinearLayout.LayoutParams dl = new LinearLayout.LayoutParams(dp(88), ViewGroup.LayoutParams.MATCH_PARENT);
+        dl.setMarginStart(dp(10));
+        row.addView(docs, dl);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         lp.bottomMargin = dp(14);
         parent.addView(row, parent.indexOfChild(header), lp);

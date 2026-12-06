@@ -18,6 +18,13 @@
 - Animation files (.animf): long press a .glb / .gltf in the Files panel, "Extract animations", and save one, several or all of its clips next to the model.
 - Skybox image: Sky Image opens the image picker (enter folders, go back, thumbnails); choosing an image switches the sky to Image.
 
+**Documentation**
+- Docs, next to AI Workspace on the home screen and next to Market on the Projects page: the whole Star3D documentation (guides and API reference) inside the engine. Download it once from GitHub, read it offline; the refresh button checks for a newer version and downloads it.
+
+**Export**
+- Exported games can vibrate the phone (the vibration permission is now in every game).
+- Permissions: a new row in the export dialog opens a list of Android permissions with check boxes and a search field (or type any full permission name). The chosen ones come first next time and are saved with the project.
+
 **Editor**
 - Camera zoom: the camera's Zoom property is how much of the scene it shows: 1 = the normal view (the frame you see in the editor), 2 = twice as much (farther), 0.5 = twice as close. Changing it now really changes the game view. New block "Set camera zoom" (1 = normal) and value "camera zoom"; the old "Set zoom" block keeps working, with a corrected description.
 - Create from prefab: new blocks make a copy of a prefab while the game runs, with its children, events and behaviors.
@@ -26,9 +33,11 @@
 - Dialogs fit the screen and scroll when they are taller (UI selector, Game translations and others; also dialogs that the system had already cut to the screen), and their buttons are always visible (they were hidden behind the navigation bar in some dialogs, such as the light settings).
 - No ads button in the editor's top bar: one short video = one hour without ads, or see the other ways to support.
 - The block list draws each block with its real shape. UI holder: Edit, New and the chosen UI are at the top of its properties.
-- Home screen: "Support" with community links (now including Telegram and the Star3D Facebook page) and platform icons. "Watch a video" is the first row of the community list (Support and Donate pages).
+- Home screen: the tab bar at the top is gone (the home tiles open every page; Back or the logo returns home). "Support" with community links (now including Telegram and the Star3D Facebook page) and platform icons. "Watch a video" is the first row of the community list (Support and Donate pages).
 
 **Fixes**
+- Event code that uses current, event or body2 inside an inner block (a timer, "after N seconds"...) now builds with javac and the dx dex builder too (they need these names final).
+- A body script of a scene whose name has capital letters no longer fails with "package com.star4droid.Game.Scripts.<scene> does not exist": the engine uses the package the script file declares.
 - Timeline panel on phones: the time no longer breaks into one letter per line. In a narrow panel (portrait, or the side panel in landscape) the time, and if needed undo, redo and settings, move to a second row, so no button is cut off. The duration and loop chips show their full text. The time shows the end of a play (it could stay on an earlier time with the pause button still on).
 - Undo and redo of deleting or adding 3D elements (cube, plane, model, light, camera) work again, also after the scene was closed and opened; before, they showed "Undo Error" and did nothing.
 - Custom body: OnBodyCreated and its body script work again (the default points stopped the game when the body was created).
@@ -55,6 +64,13 @@
 - ملفات الحركة (‎.animf): ضغطة مطولة على glb أو gltf في لوحة الملفات ثم "استخراج الحركات"، واحفظ حركة أو عدة حركات أو الكل بجانب النموذج.
 - صورة السماء: إعداد Sky Image يفتح منتقي الصور (الدخول للمجلدات والرجوع وصور مصغرة)، واختيار صورة يحوّل السماء إلى صورة.
 
+**التوثيق**
+- زر "التوثيق" بجانب AI Workspace في الشاشة الرئيسية وبجانب الماركت في صفحة المشاريع: توثيق Star3D كاملاً (الشروحات ومرجع الـ API) داخل المحرك. يُحمّل مرة واحدة من GitHub ويُقرأ بلا إنترنت، وزر التحديث يتحقق من وجود إصدار أحدث ويحمّله.
+
+**التصدير**
+- الألعاب المصدّرة تستطيع تشغيل الاهتزاز (إذن الاهتزاز صار في كل لعبة).
+- الأذونات: خيار جديد في نافذة التصدير يفتح قائمة أذونات أندرويد مع مربعات اختيار وحقل بحث (أو اكتب اسم أي إذن كاملاً). الأذونات المختارة تظهر أولاً في المرة التالية وتُحفظ مع المشروع.
+
 **المحرر**
 - تقريب الكاميرا: خاصية Zoom تعني كم تُظهر الكاميرا من المشهد: 1 = العرض الطبيعي (الإطار الذي تراه في المحرر)، 2 = ضعف المساحة (أبعد)، 0.5 = أقرب بمرتين. تغييرها صار يغيّر عرض اللعبة فعلاً. بلوك جديد "اضبط تقريب الكاميرا" (1 = طبيعي) وقيمة "تقريب الكاميرا"، وبلوك "Set zoom" القديم يبقى يعمل مع تصحيح وصفه.
 - إنشاء من prefab: بلوكات جديدة تنشئ نسخة من prefab أثناء اللعب مع عناصره الفرعية وأحداثه وسلوكياته.
@@ -66,6 +82,8 @@
 - الرئيسية: "الدعم" بروابط المجتمع (ومعها تلجرام وصفحة Star3D على فيسبوك) وأيقونات المنصات، و"شاهد فيديو" أول صف في قائمة المجتمع (صفحتا الدعم والتبرع).
 
 **إصلاحات**
+- كود الأحداث الذي يستخدم current أو event أو body2 داخل بلوك داخلي (مؤقت، "بعد N ثانية"...) صار يُبنى أيضاً مع javac و dx (يحتاجان هذه الأسماء final).
+- سكربت العنصر في مشهد اسمه فيه أحرف كبيرة لم يعد يفشل بخطأ "package com.star4droid.Game.Scripts.<scene> does not exist": المحرك يستخدم الحزمة المكتوبة في ملف السكربت نفسه.
 - لوحة Timeline على الهاتف: الوقت لم يعد ينكسر حرفاً في كل سطر. في اللوحة الضيقة (عمودياً، أو اللوحة الجانبية أفقياً) ينتقل الوقت، وعند الحاجة التراجع والإعادة والإعدادات، إلى صف ثانٍ فلا يُقطع أي زر، وخانتا المدة والتكرار تظهران كاملتين. والوقت يُظهر نهاية التشغيل (كان قد يبقى على وقت سابق وزر الإيقاف ظاهر).
 - التراجع والإعادة عند حذف أو إضافة عناصر 3D (مكعب، أرضية، نموذج، إضاءة، كاميرا) يعملان من جديد، حتى بعد إغلاق المشهد وفتحه؛ كانا يظهران "Undo Error" ولا يفعلان شيئاً.
 - العنصر المخصص (Custom): OnBodyCreated وسكربت الجسم يعملان من جديد (النقاط الافتراضية كانت توقف اللعبة عند إنشاء العنصر).

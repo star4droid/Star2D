@@ -44,7 +44,8 @@ final class PrefabSpawnGen {
         String root = project.getPath();
         scan(new File(root + "/Events/" + scene), out, 0);
         scan(new File(project.getScriptsPath(scene)), out, 0);
-        scan(new File(root + "/java/com/star4droid/Game/Scripts/" + scene.toLowerCase()), out, 0);
+        scan(new File(root + "/java/com/star4droid/Game/Scripts/" + scene), out, 0); // the folder keeps the scene's spelling
+        if (!scene.equals(scene.toLowerCase())) scan(new File(root + "/java/com/star4droid/Game/Scripts/" + scene.toLowerCase()), out, 0);
         scan(new File(project.getSceneScript(scene)), out, 0);
         return out;
     }

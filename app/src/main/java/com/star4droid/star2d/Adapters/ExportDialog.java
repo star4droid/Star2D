@@ -130,6 +130,17 @@ public class ExportDialog {
 		View mergeRow = option(context,R.drawable.ic_s2_grid,t("export_merge_tilesets","Merge images into tilesets (smaller, faster)"),t("export_merge_desc","Packs small pictures into a few pages: faster loading"),merge);
 		View armRow = option(context,R.drawable.ic_s2_gamepad,t("export_arm_only","Phones only (ARM): smaller APK, no emulator libraries"),t("export_arm_desc","Leaves out the PC / emulator libraries"),arm);
 
+		// permissions: a row that opens the permissions picker (saved with the project)
+		final TextView[] permDesc = new TextView[1];
+		final Runnable paintPerm = () -> {
+			int n = com.star4droid.star2d.Helpers.ExportPermissions.load(project).size();
+			permDesc[0].setText(n == 0 ? t("export_perm_none","Only the default ones (internet, vibration, storage)")
+				: String.format(java.util.Locale.ROOT, t("export_perm_n","%d extra permissions"), n));
+		};
+		View permRow = navOption(context,R.drawable.ic_s2_shield,t("export_permissions","Permissions"),permDesc,
+			v->com.star4droid.star2d.ui.export.PermissionsDialog.show(context,project,perms->paintPerm.run()));
+		paintPerm.run();
+
 		LinearLayout form = Ui.column(context);
 		form.addView(label(context,t("export_game_name","Game name")));
 		form.addView(name,Ui.matchWrap());
@@ -150,6 +161,7 @@ public class ExportDialog {
 		form.addView(label(context,t("export_options","Options")));
 		form.addView(mergeRow,Ui.matchWrap());
 		form.addView(armRow,Ui.matchWrap());
+		form.addView(permRow,Ui.matchWrap());
 
 		LinearLayout body = new LinearLayout(context);
 		body.setPadding(Ui.dp(context,16),Ui.dp(context,8),Ui.dp(context,16),Ui.dp(context,12));
@@ -274,6 +286,30 @@ public class ExportDialog {
 		row.addView(sw);
 		row.setClickable(true);
 		row.setOnClickListener(v->sw.toggle());
+		LinearLayout.LayoutParams lp = Ui.matchWrap();
+		lp.bottomMargin = Ui.dp(c,8);
+		row.setLayoutParams(lp);
+		return row;
+	}
+
+	/** A row that opens another dialog (icon, title, a line that tells the current choice, chevron). */
+	private static View navOption(Context c,int ic,String title,TextView[] descOut,View.OnClickListener l){
+		LinearLayout row = Ui.row(c);
+		row.setGravity(Gravity.CENTER_VERTICAL);
+		row.setPadding(Ui.dp(c,12),Ui.dp(c,10),Ui.dp(c,10),Ui.dp(c,10));
+		android.graphics.drawable.Drawable bg = Ui.rounded(Ui.SURFACE_2,Ui.dp(c,12),Ui.BORDER,Ui.dp(c,1));
+		row.setBackground(new android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(0x33FFFFFF),bg,null));
+		row.addView(Ui.smallIcon(c,ic,Ui.ACCENT,22));
+		LinearLayout tx = Ui.column(c);
+		tx.setPadding(Ui.dp(c,12),0,Ui.dp(c,8),0);
+		TextView a = Ui.text(c,title,14,Ui.TEXT);
+		descOut[0] = Ui.text(c,"",12,Ui.TEXT_3);
+		tx.addView(a); tx.addView(descOut[0]);
+		row.addView(tx,Ui.weight(1));
+		ImageView ch = Ui.smallIcon(c,R.drawable.ic_s2_chevron_right,Ui.TEXT_3,20);
+		row.addView(ch);
+		row.setClickable(true);
+		row.setOnClickListener(l);
 		LinearLayout.LayoutParams lp = Ui.matchWrap();
 		lp.bottomMargin = Ui.dp(c,8);
 		row.setLayoutParams(lp);

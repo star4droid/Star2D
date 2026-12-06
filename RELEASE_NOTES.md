@@ -41,6 +41,7 @@
 - Home screen: the tab bar at the top is gone (the home tiles open every page; Back or the logo returns home). "Support" with community links (now including Telegram and the Star3D Facebook page) and platform icons. "Watch a video" is the first row of the community list (Support and Donate pages).
 
 **Fixes**
+- Scenes with a Camera View element open again (they stopped loading with "duplicate key: rotation").
 - Event code that uses current, event or body2 inside an inner block (a timer, "after N seconds"...) now builds with javac and the dx dex builder too (they need these names final).
 - A body script of a scene whose name has capital letters no longer fails with "package com.star4droid.Game.Scripts.<scene> does not exist": the engine uses the package the script file declares.
 - Timeline panel on phones: the time no longer breaks into one letter per line. In a narrow panel (portrait, or the side panel in landscape) the time, and if needed undo, redo and settings, move to a second row, so no button is cut off. The duration and loop chips show their full text. The time shows the end of a play (it could stay on an earlier time with the pause button still on).
@@ -92,6 +93,7 @@
 - الرئيسية: "الدعم" بروابط المجتمع (ومعها تلجرام وصفحة Star3D على فيسبوك) وأيقونات المنصات، و"شاهد فيديو" أول صف في قائمة المجتمع (صفحتا الدعم والتبرع).
 
 **إصلاحات**
+- المشاهد التي فيها عنصر Camera View تُفتح من جديد (كانت تتوقف عن التحميل بخطأ "duplicate key: rotation").
 - كود الأحداث الذي يستخدم current أو event أو body2 داخل بلوك داخلي (مؤقت، "بعد N ثانية"...) صار يُبنى أيضاً مع javac و dx (يحتاجان هذه الأسماء final).
 - سكربت العنصر في مشهد اسمه فيه أحرف كبيرة لم يعد يفشل بخطأ "package com.star4droid.Game.Scripts.<scene> does not exist": المحرك يستخدم الحزمة المكتوبة في ملف السكربت نفسه.
 - لوحة Timeline على الهاتف: الوقت لم يعد ينكسر حرفاً في كل سطر. في اللوحة الضيقة (عمودياً، أو اللوحة الجانبية أفقياً) ينتقل الوقت، وعند الحاجة التراجع والإعادة والإعدادات، إلى صف ثانٍ فلا يُقطع أي زر، وخانتا المدة والتكرار تظهران كاملتين. والوقت يُظهر نهاية التشغيل (كان قد يبقى على وقت سابق وزر الإيقاف ظاهر).

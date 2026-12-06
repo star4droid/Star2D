@@ -504,6 +504,7 @@ public class ProjectsHomeView extends FrameLayout {
             }
         }
         if (index == P_HOME) refreshBadge();
+        headerForPage(index);
     }
 
     /** Hardware back: any page goes back to Home. Returns false on Home itself. */
@@ -1241,6 +1242,24 @@ public class ProjectsHomeView extends FrameLayout {
             ViewGroup.LayoutParams ll = logo.getLayoutParams();
             ll.width = dp(42);
             ll.height = dp(42);
+            // a back button sits where the icon is; on the inner pages the icon and the name fade out and it fades in
+            int li = header.indexOfChild(logo);
+            header.removeView(logo);
+            FrameLayout slot = new FrameLayout(activity);
+            slot.addView(logo, new FrameLayout.LayoutParams(dp(42), dp(42), android.view.Gravity.CENTER));
+            headerBack = new android.widget.ImageView(activity);
+            headerBack.setImageResource(R.drawable.fl_arrow_back);
+            headerBack.setColorFilter(0xFFFFFFFF);
+            headerBack.setPadding(dp(9), dp(9), dp(9), dp(9));
+            headerBack.setBackground(Ui.rounded(0xFF1E2430, dp(21), 0xFF2C3442, Math.max(1, dp(1))));
+            headerBack.setContentDescription(T("back", "Back"));
+            if (Ui.isRtl(activity)) headerBack.setScaleX(-1);
+            headerBack.setAlpha(0f);
+            headerBack.setVisibility(GONE);
+            headerBack.setOnClickListener(v -> selectTab(P_HOME));
+            com.star4droid.star2d.ui.Motion.press(headerBack, 0.88f);
+            slot.addView(headerBack, new FrameLayout.LayoutParams(dp(42), dp(42), android.view.Gravity.CENTER));
+            header.addView(slot, li, new LinearLayout.LayoutParams(dp(42), dp(42)));
             View[] btns = {findViewById(R.id.home_blocks), findViewById(R.id.home_clone), findViewById(R.id.home_gear)};
             LinearLayout cap = new LinearLayout(activity);
             cap.setOrientation(LinearLayout.HORIZONTAL);
@@ -1260,6 +1279,27 @@ public class ProjectsHomeView extends FrameLayout {
             }
             header.addView(cap, at, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(44)));
         } catch (Throwable ignored) {
+        }
+    }
+
+    private android.widget.ImageView headerBack;
+
+    /** Inner page: the engine icon and name fade out and the back button fades in at their place (and back). */
+    private void headerForPage(int index) {
+        if (headerBack == null) return;
+        boolean inner = index != P_HOME;
+        View logo = findViewById(R.id.home_logo), title = findViewById(R.id.home_title);
+        long d = com.star4droid.star2d.ui.Motion.enabled(this) ? 220 : 0;
+        if (inner) {
+            headerBack.setVisibility(VISIBLE);
+            headerBack.animate().alpha(1f).setDuration(d).start();
+            logo.animate().alpha(0f).setDuration(d).withEndAction(() -> { if (current != P_HOME) logo.setVisibility(INVISIBLE); }).start();
+            title.animate().alpha(0f).setDuration(d).start();
+        } else {
+            logo.setVisibility(VISIBLE);
+            logo.animate().alpha(1f).setDuration(d).start();
+            title.animate().alpha(1f).setDuration(d).start();
+            headerBack.animate().alpha(0f).setDuration(d).withEndAction(() -> { if (current == P_HOME) headerBack.setVisibility(GONE); }).start();
         }
     }
 

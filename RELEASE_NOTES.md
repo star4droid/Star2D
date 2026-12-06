@@ -19,6 +19,10 @@
 - Skybox image: Sky Image opens the image picker (enter folders, go back, thumbnails); choosing an image switches the sky to Image.
 
 **New look**
+- Editor dock: panels open as tabs next to the canvas (under it in portrait, at its side in landscape), never over it; "+" opens another panel, ✕ closes a tab, the grip resizes the dock, and it can be minimized or maximized. The tools are a docked bar (portrait) or column (landscape), and the canvas fits the space left.
+- Editor icons from Fluent UI System Icons (MIT); the project menu and the file / folder menus show an icon for each item.
+- Home cards come alive: floating book, cap and island, a swinging bell, drifting clouds, rising hearts, chat bubbles and twinkling stars; the characters were taken out of the pictures, and the "watch an ad" banner is taller.
+- Projects, Templates, Learn and Settings pages: the engine icon and name fade out and a back button fades in at their place.
 - New home screen: illustrated cards (Projects, Docs, Templates, Market, Community, Notifications, Support, Profile), a "Need help or have questions?" banner that opens the Community, a banner to watch a video that supports the engine, and wide AI Tools and Learn cards at the bottom. The page scrolls, and every label fits its card in every language.
 - Projects list: colored rounded cards with a picture of the project on top, taken when you leave the project (a ready-made picture until then).
 - Theme color: Settings > Theme color, 10 colors; buttons, selections and highlights follow it.
@@ -74,6 +78,10 @@
 - صورة السماء: إعداد Sky Image يفتح منتقي الصور (الدخول للمجلدات والرجوع وصور مصغرة)، واختيار صورة يحوّل السماء إلى صورة.
 
 **شكل جديد**
+- لوحات المحرر مثبتة: تُفتح اللوحات كتبويبات بجانب مساحة المشهد (تحتها في الوضع العمودي، وبجانبها في الأفقي) ولا تغطيها أبداً. زر "+" يفتح لوحة أخرى، و✕ يغلق التبويب، والمقبض يغيّر الحجم، ويمكن تصغيرها أو تكبيرها. الأدوات في شريط مثبت (عمودي) أو عمود (أفقي)، ومساحة المشهد تأخذ ما تبقى.
+- أيقونات المحرر من Fluent UI System Icons (رخصة MIT)، وقائمة المشروع وقوائم الملفات والمجلدات تظهر بأيقونة لكل خيار.
+- بطاقات الرئيسية صارت حية: كتاب وقبعة وجزيرة تطفو، جرس يتأرجح، غيوم تتحرك، قلوب تصعد، فقاعات محادثة ونجوم تلمع. أُزيلت الشخصيات من الصور، وصار بنر مشاهدة الإعلان أطول.
+- صفحات المشاريع والقوالب والتعلم والإعدادات: أيقونة المحرك واسمه يختفيان بتلاشٍ ويظهر زر رجوع مكانهما.
 - شاشة رئيسية جديدة: بطاقات مرسومة (المشاريع، التوثيق، القوالب، المتجر، المجتمع، الإشعارات، الدعم، الملف الشخصي)، وبنر "محتاج مساعدة أو لديك أسئلة؟" يفتح المجتمع، وبنر لمشاهدة فيديو يدعم المحرك، وبطاقتان عريضتان بالأسفل لأدوات الذكاء الاصطناعي والتعلم. الصفحة تتحرك بالسحب، وكل عنوان يبقى داخل بطاقته بكل اللغات.
 - قائمة المشاريع: بطاقات ملونة مستديرة في أعلاها صورة المشروع، تُلتقط عند الخروج منه (وصورة جاهزة حتى ذلك الحين).
 - لون الثيم: الإعدادات > Theme color، 10 ألوان، والأزرار والتحديدات والإبرازات تتبعه.

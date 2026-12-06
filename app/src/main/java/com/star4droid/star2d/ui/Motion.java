@@ -84,6 +84,16 @@ public final class Motion {
 		v.animate().alpha(1f).translationY(0).setStartDelay(delayMs).setDuration(320).setInterpolator(EMPHASIZED).start();
 	}
 
+	/**
+	 * For list adapters: an item rises in the first time its position is shown (scrolling back does not replay it).
+	 * {@code last} holds the highest position animated so far; set it to -1 when the list is reloaded.
+	 */
+	public static void riseOnce(View v, int pos, int[] last) {
+		if (v == null || pos <= last[0]) return;
+		last[0] = pos;
+		rise(v, pos < 8 ? 35L * pos : 0);
+	}
+
 	/** The children of a group rise in one after the other (at most the first {@code max}). */
 	public static void stagger(ViewGroup g, int max) {
 		if (g == null) return;

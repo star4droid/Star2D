@@ -321,9 +321,11 @@ public class MarketActivity extends Activity {
             return new RecyclerView.ViewHolder(f) {};
         }
 
+        private final int[] risen = {-1};
         @Override public void onBindViewHolder(RecyclerView.ViewHolder h, int pos) {
             FrameLayout f = (FrameLayout) h.itemView;
             f.removeAllViews();
+            com.star4droid.star2d.ui.Motion.riseOnce(h.itemView, pos, risen);
             if (getItemViewType(pos) == 1) { f.addView(strip()); return; }
             f.addView(card(items.get(pos - off()), grid, false));
         }
@@ -428,6 +430,7 @@ public class MarketActivity extends Activity {
         tl.setMarginStart(gridMode ? 0 : Ui.dp(this, 12));
         card.addView(texts, tl);
         card.setOnClickListener(v -> startActivity(new Intent(this, MarketDetailActivity.class).putExtra("json", m.toString())));
+        com.star4droid.star2d.ui.Motion.press(card, 0.97f);
         if (ed) {
             // the badge sits on the card's corner, away from the icon
             ImageView badge = new ImageView(this);

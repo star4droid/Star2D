@@ -186,6 +186,9 @@ public class PanelHost extends FrameLayout {
         View v = p.view(c);
         if (v.getParent() instanceof ViewGroup) ((ViewGroup) v.getParent()).removeView(v);
         body.addView(v, Ui.match());
+        // the panel's rows rise in one after the other
+        ViewGroup rows = rowsOf(v, 0);
+        if (rows != null) Motion.stagger(rows, 8);
         layoutSheet();
         setVisibility(VISIBLE);
         sheet.setAlpha(0f);
@@ -194,6 +197,14 @@ public class PanelHost extends FrameLayout {
         sheet.animate().alpha(1f).translationX(0).translationY(0).setDuration(220).setInterpolator(Motion.EMPHASIZED).start();
         p.onShown();
         if (onVisibilityChanged != null) onVisibilityChanged.run();
+    }
+
+    /** The first group with several children under single-child wrappers (scroll views, frames). */
+    private static ViewGroup rowsOf(View v, int depth) {
+        if (!(v instanceof ViewGroup) || depth > 3) return null;
+        ViewGroup g = (ViewGroup) v;
+        if (g.getChildCount() > 1) return g instanceof android.widget.LinearLayout ? g : null;
+        return g.getChildCount() == 1 ? rowsOf(g.getChildAt(0), depth + 1) : null;
     }
 
     public void hide() {

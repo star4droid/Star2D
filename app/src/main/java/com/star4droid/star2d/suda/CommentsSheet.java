@@ -454,10 +454,12 @@ public final class CommentsSheet {
             f.setLayoutParams(new RecyclerView.LayoutParams(-1, -2));
             return new RecyclerView.ViewHolder(f) {};
         }
+        private final int[] risen = {-1};
         @Override public void onBindViewHolder(RecyclerView.ViewHolder h, int i) {
             Row r = rows.get(i);
             android.widget.FrameLayout f = (android.widget.FrameLayout) h.itemView;
             f.removeAllViews();
+            com.star4droid.star2d.ui.Motion.riseOnce(h.itemView, i, risen);
             f.addView(r.type == T_MORE_REPLIES ? bindMore(r) : bindComment(r, r.type == T_REPLY));
         }
     }

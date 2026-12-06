@@ -43,10 +43,35 @@ public final class IconMenu {
         return this;
     }
 
+    /**
+     * Shows the menu under the anchor, or above it when there is not enough room below (an item low on the
+     * screen, under the dock): the side with more room is used, so the menu is not squeezed into a strip.
+     */
     public void show(View anchor) {
         PopupWindow pw = build();
-        pw.showAsDropDown(anchor, 0, Ui.dp(c, 4), Gravity.START);
-        Motion.popIn(pw.getContentView());
+        View v = pw.getContentView();
+        android.util.DisplayMetrics dm = c.getResources().getDisplayMetrics();
+        int m = Ui.dp(c, 8), gap = Ui.dp(c, 4);
+        v.measure(View.MeasureSpec.makeMeasureSpec(dm.widthPixels - 2 * m, View.MeasureSpec.AT_MOST),
+                View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+        int w = v.getMeasuredWidth(), h = v.getMeasuredHeight();
+        int[] loc = new int[2];
+        anchor.getLocationOnScreen(loc);
+        android.graphics.Rect vis = new android.graphics.Rect();
+        anchor.getWindowVisibleDisplayFrame(vis);
+        int top = vis.top > 0 ? vis.top : 0, bottom = vis.bottom > 0 ? vis.bottom : dm.heightPixels;
+        int below = bottom - (loc[1] + anchor.getHeight()) - gap - m;
+        int above = loc[1] - top - gap - m;
+        if (h <= below || below >= above) {
+            if (h > below) pw.setHeight(Math.max(Ui.dp(c, 120), below));
+            pw.showAsDropDown(anchor, 0, gap, Gravity.START);
+        } else {
+            int hh = Math.min(h, above);
+            pw.setHeight(hh);
+            int x = Math.max(m, Math.min(loc[0], dm.widthPixels - w - m));
+            pw.showAtLocation(anchor, Gravity.NO_GRAVITY, x, loc[1] - gap - hh);
+        }
+        Motion.popIn(v);
     }
 
     /** Show at a screen position (kept inside the screen). */

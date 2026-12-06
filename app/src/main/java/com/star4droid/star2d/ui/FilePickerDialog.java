@@ -35,6 +35,9 @@ public final class FilePickerDialog {
 
     public interface OnPick { void on(File file, String relativePath); }
 
+    /** "Create" in the dialog: makes a new file in the folder open now (relDir from the root, "" for the root). */
+    public interface OnCreate { void on(File dir, String relDir); }
+
     private static final LruCache<String, Bitmap> THUMBS = new LruCache<String, Bitmap>(12 * 1024 * 1024) {
         @Override protected int sizeOf(String key, Bitmap value) { return value.getByteCount(); }
     };
@@ -82,6 +85,11 @@ public final class FilePickerDialog {
     }
 
     public static void show(Context c, String title, String rootPath, String[] extensions, boolean images, OnPick onPick) {
+        show(c, title, rootPath, extensions, images, onPick, null, null);
+    }
+
+    /** With a "Create" button (createLabel) that closes the dialog and calls onCreate with the folder open now. */
+    public static void show(Context c, String title, String rootPath, String[] extensions, boolean images, OnPick onPick, String createLabel, OnCreate onCreate) {
         File root = new File(rootPath);
         if (!root.exists()) root.mkdirs();
         final File[] dir = {root};
@@ -104,6 +112,12 @@ public final class FilePickerDialog {
                 .setView(col)
                 .setNegativeButton(Tr.t("cancel", "Cancel"), null)
                 .create();
+        if (onCreate != null) {
+            d.setButton(AlertDialog.BUTTON_NEUTRAL, createLabel, (di, w) -> {
+                String rel = dir[0].getAbsolutePath().substring(root.getAbsolutePath().length());
+                onCreate.on(dir[0], rel);
+            });
+        }
 
         final ArrayList<File> items = new ArrayList<>();
         class PickAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {

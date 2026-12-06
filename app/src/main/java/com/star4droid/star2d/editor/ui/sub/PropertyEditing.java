@@ -106,6 +106,39 @@ public final class PropertyEditing {
         }).setTTF("/" + fhandle.name()).show(app.getUiStage());
     }
 
+    /**
+     * Opens the Bitmap Font Editor for a "font" property and sets the saved font on the element.
+     * fileAbs null: a new font in dirAbs (relDir = that folder from the project root, "" for the root).
+     * fileAbs set: edits that .s2df (the element keeps it and shows the changes). onSet runs with the new value
+     * (GL thread).
+     */
+    public static void openFontEditor(TestApp app, String field, String dirAbs, String relDir, String fileAbs, java.util.function.Consumer<String> onSet) {
+        LibgdxEditor editor = app.getEditor();
+        if (editor.getSelectedActor() == null) return;
+        final String itemName = editor.getSelectedActor().getName();
+        PropertySet<String, Object> propertySet = ps(editor);
+        final String old = propertySet.getString(field);
+        FileHandle file = fileAbs == null ? null : Gdx.files.absolute(fileAbs);
+        FileHandle dir = file != null ? file.parent() : Gdx.files.absolute(dirAbs);
+        if (file == null && !dir.exists()) dir.mkdirs();
+        String rd = relDir == null ? "" : relDir;
+        if (file != null && old.contains("/")) rd = old.substring(0, old.lastIndexOf('/'));
+        final String folder = rd;
+        app.getFileBrowser().getBitmapFontEditor().setData(dir, file).setOnSave((name, p) -> {
+            String value = "/" + folder + "/" + name;
+            while (value.contains("//")) value = value.replace("//", "/");
+            Actor a = editor.findActor(itemName);
+            if (a instanceof EditorItem) {
+                PropertySet<String, Object> cur = PropertySet.getPropertySet(a);
+                cur.put(field, value);
+                ((EditorItem) a).setProperties(cur);
+                editor.getSaveState();
+                EditorAction.propertiesChanged(editor, itemName, field, new String[]{field, value}, new String[]{field, old}).setItemProperties();
+            }
+            if (onSet != null) onSet.accept(value);
+        }).show(app.getUiStage());
+    }
+
     /** type "color": hex like "#FFFFFFFF" (LibGDX Color.toString style is also accepted). */
     public static void applyColor(TestApp app, String field, String value) {
         LibgdxEditor editor = app.getEditor();

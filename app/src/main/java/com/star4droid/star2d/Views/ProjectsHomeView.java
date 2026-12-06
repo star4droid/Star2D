@@ -113,8 +113,7 @@ public class ProjectsHomeView extends FrameLayout {
         }));
         themePrimary(findViewById(R.id.btn_new_project));
         com.star4droid.star2d.ui.Motion.press(findViewById(R.id.btn_open), 0.95f);
-        View logo = findViewById(R.id.home_logo);
-        if (logo.getBackground() != null) logo.getBackground().mutate().setTint(Ui.ACCENT);
+        styleHeader();
         buildHomeGrid();
         selectTab(com.star4droid.star2d.ui.Theme.reopenSettings ? P_SETTINGS : P_HOME);
         com.star4droid.star2d.ui.Theme.reopenSettings = false;
@@ -223,71 +222,205 @@ public class ProjectsHomeView extends FrameLayout {
         return f;
     }
 
+    // label pills of the picture cards, as parts of the card: left, top, right, bottom (from the artwork)
+    private static final float[] PILL_PROJECTS = {0.513f, 0.664f, 0.976f, 0.956f}, PILL_DOCS = {0.551f, 0.668f, 0.972f, 0.960f},
+            PILL_TEMPLATES = {0.473f, 0.644f, 0.976f, 0.954f}, PILL_MARKET = {0.539f, 0.644f, 0.972f, 0.954f},
+            PILL_COMMUNITY = {0.594f, 0.626f, 0.976f, 0.953f}, PILL_NOTIF = {0.555f, 0.626f, 0.972f, 0.953f},
+            PILL_SUPPORT = {0.590f, 0.632f, 0.972f, 0.943f}, PILL_PROFILE = {0.527f, 0.632f, 0.972f, 0.943f},
+            PILL_WIDE = {0.62f, 0.64f, 0.975f, 0.92f};
+
     private void buildHomeGrid() {
         LinearLayout grid = findViewById(R.id.home_grid);
         grid.removeAllViews();
+        grid.setPadding(dp(10), dp(4), dp(10), dp(18));
         Activity a = activity;
-        // wide: the AI workspace
-        View ws = tile(R.drawable.ic_s2_nodes, T("s3d_workspace", "AI Workspace"), 0xFFF5A524, 0xFFE0661B, true,
-                () -> a.startActivity(new Intent(a, com.star4droid.star2d.suda.ws.WorkspacesActivity.class)));
-        // and the documentation next to it (downloaded from GitHub, read offline)
-        View docs = tile(R.drawable.ic_s2_book, T("docs_tile", "Docs"), 0xFF29B6F6, 0xFF1565C0, true,
-                () -> com.star4droid.star2d.docs.DocsActivity.open(a, null));
-        LinearLayout top = new LinearLayout(activity);
-        top.setOrientation(LinearLayout.HORIZONTAL);
-        LinearLayout.LayoutParams wl = new LinearLayout.LayoutParams(0, dp(84), 1.25f);
-        wl.setMargins(dp(6), dp(6), dp(6), dp(6));
-        LinearLayout.LayoutParams dl = new LinearLayout.LayoutParams(0, dp(84), 1f);
-        dl.setMargins(dp(6), dp(6), dp(6), dp(6));
-        top.addView(ws, wl);
-        top.addView(docs, dl);
-        grid.addView(top, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        com.star4droid.star2d.ads.AdsManager.loadRewarded(a, null);
 
-        java.util.List<View> tiles = new ArrayList<>();
-        // the pages of the top tabs are home options too (the tabs are icons only and easy to miss)
-        tiles.add(tile(R.drawable.ic_s2_folder, T("home_tab_projects", "Projects"), 0xFF26A69A, 0xFF00695C, false, () -> selectTab(P_PROJECTS)));
-        tiles.add(tile(R.drawable.ic_s2_school, T("home_tab_learn", "Learn"), 0xFF42A5F5, 0xFF1565C0, false, () -> selectTab(P_LEARN)));
-        tiles.add(tile(R.drawable.ic_s2_widgets, T("home_tab_templates", "Templates"), 0xFF66BB6A, 0xFF2E7D32, false, () -> selectTab(P_TEMPLATES)));
-        tiles.add(tile(R.drawable.ic_s2_market, T("mk_title", "Market"), 0xFF7C4DFF, 0xFF3F51B5, false, () -> a.startActivity(new Intent(a, com.star4droid.star2d.suda.MarketActivity.class))));
-        tiles.add(tile(R.drawable.ic_s2_group, T("sc_community", "Community"), 0xFFEC407A, 0xFFAD1457, false, () -> a.startActivity(new Intent(a, com.star4droid.star2d.suda.CommunityActivity.class))));
-        View bell = tile(R.drawable.ic_s2_bell, T("sc_notifications", "Notifications"), 0xFFEF5350, 0xFFB71C1C, false, () -> a.startActivity(new Intent(a, com.star4droid.star2d.suda.NotificationsActivity.class)));
-        notifBadge = new TextView(activity);
-        notifBadge.setTextColor(0xFFFFFFFF);
-        notifBadge.setTextSize(11);
-        notifBadge.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
-        notifBadge.setGravity(android.view.Gravity.CENTER);
-        notifBadge.setMinWidth(dp(22));
-        notifBadge.setPadding(dp(6), dp(1), dp(6), dp(1));
-        android.graphics.drawable.GradientDrawable nb = new android.graphics.drawable.GradientDrawable();
-        nb.setColor(0xFF212121);
-        nb.setStroke(dp(2), 0xFFFFFFFF);
-        nb.setCornerRadius(dp(12));
-        notifBadge.setBackground(nb);
-        notifBadge.setVisibility(GONE);
-        FrameLayout.LayoutParams bp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, android.view.Gravity.TOP | android.view.Gravity.END);
-        bp.setMargins(0, dp(8), dp(8), 0);
-        ((FrameLayout) bell).addView(notifBadge, bp);
-        tiles.add(bell);
-        tiles.add(tile(R.drawable.ic_s2_heart, T("sc_support", "Support"), 0xFFFFB300, 0xFFE65100, false,
+        // banners: questions go to the community; the video supports the engine
+        grid.addView(banner(R.drawable.home_banner_help, 1025f / 188f, T("home_help", "Need help or have questions?"),
+                new float[]{0.345f, 0.1f, 0.715f, 0.9f}, 0xFF143C8C, 2,
+                () -> a.startActivity(new Intent(a, com.star4droid.star2d.suda.CommunityActivity.class))), full());
+        grid.addView(banner(R.drawable.home_banner_ad, 1025f / 134f, T("home_watch_ad", "Watch an ad to support the engine"),
+                new float[]{0.27f, 0.1f, 0.83f, 0.9f}, 0xFF8A2A06, 2, () -> {
+                    if (com.star4droid.star2d.ads.AdsManager.rewardedReady())
+                        com.star4droid.star2d.ads.AdsManager.showRewarded(a, () -> toast(T("ads_thanks", "Thank you! No ads for 1 hour.")), null);
+                    else {
+                        com.star4droid.star2d.ads.AdsManager.loadRewarded(a, null);
+                        toast(T("home_ad_loading", "The video is loading. Try again in a moment."));
+                    }
+                }), full());
+
+        java.util.List<View> cards = new ArrayList<>();
+        cards.add(artCard(R.drawable.home_card_projects, 497f / 226f, T("home_tab_projects", "Projects"), PILL_PROJECTS, 0xFF02634A, () -> selectTab(P_PROJECTS)));
+        cards.add(artCard(R.drawable.home_card_docs, 499f / 226f, T("docs_tile", "Docs"), PILL_DOCS, 0xFF013082, () -> com.star4droid.star2d.docs.DocsActivity.open(a, null)));
+        cards.add(artCard(R.drawable.home_card_templates, 497f / 216f, T("home_tab_templates", "Templates"), PILL_TEMPLATES, 0xFF2D0A82, () -> selectTab(P_TEMPLATES)));
+        cards.add(artCard(R.drawable.home_card_market, 499f / 216f, T("mk_title", "Market"), PILL_MARKET, 0xFF035C26,
+                () -> a.startActivity(new Intent(a, com.star4droid.star2d.suda.MarketActivity.class))));
+        cards.add(artCard(R.drawable.home_card_community, 497f / 214f, T("sc_community", "Community"), PILL_COMMUNITY, 0xFF870D4D,
+                () -> a.startActivity(new Intent(a, com.star4droid.star2d.suda.CommunityActivity.class))));
+        FrameLayout bell = artCard(R.drawable.home_card_notif, 499f / 214f, T("sc_notifications", "Notifications"), PILL_NOTIF, 0xFFA22B1D,
+                () -> a.startActivity(new Intent(a, com.star4droid.star2d.suda.NotificationsActivity.class)));
+        cards.add(bell);
+        cards.add(artCard(R.drawable.home_card_support, 497f / 212f, T("sc_support", "Support"), PILL_SUPPORT, 0xFF035C5C,
                 () -> a.startActivity(new Intent(a, com.star4droid.star2d.suda.SupportActivity.class))));
-        tiles.add(tile(R.drawable.ic_s2_person, T("sc_profile", "Profile"), 0xFF5C6BC0, 0xFF283593, false, () -> {
+        cards.add(artCard(R.drawable.home_card_profile, 499f / 212f, T("sc_profile", "Profile"), PILL_PROFILE, 0xFF0E1783, () -> {
             if (com.star4droid.star2d.suda.Suda3D.loggedIn(a)) com.star4droid.star2d.suda.Social.openProfile(a, 0);
             else com.star4droid.star2d.suda.Paywall.login(a, () -> { if (com.star4droid.star2d.suda.Suda3D.loggedIn(a)) com.star4droid.star2d.suda.Social.openProfile(a, 0); });
         }));
 
+        // live unread count on the bell (where the bell's own badge sits in the picture)
+        notifBadge = new TextView(activity);
+        notifBadge.setTextColor(0xFFFFFFFF);
+        notifBadge.setTextSize(11.5f);
+        notifBadge.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        notifBadge.setGravity(android.view.Gravity.CENTER);
+        notifBadge.setMinWidth(dp(22));
+        notifBadge.setMinHeight(dp(22));
+        notifBadge.setPadding(dp(6), 0, dp(6), 0);
+        android.graphics.drawable.GradientDrawable nb = new android.graphics.drawable.GradientDrawable();
+        nb.setColor(0xFFEF4444);
+        nb.setStroke(dp(2), 0xFFFFFFFF);
+        nb.setCornerRadius(dp(12));
+        notifBadge.setBackground(nb);
+        notifBadge.setVisibility(GONE);
+        bell.addView(notifBadge, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        bell.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
+            int w = r - l, h = b - t;
+            notifBadge.setTranslationX(w * 0.433f - notifBadge.getWidth() / 2f);
+            notifBadge.setTranslationY(h * 0.28f - notifBadge.getHeight() / 2f);
+        });
+
         float wDp = getResources().getDisplayMetrics().widthPixels / getResources().getDisplayMetrics().density;
-        int cols = wDp >= 720 ? 4 : wDp >= 480 ? 3 : 2;
-        for (int i = 0; i < tiles.size(); i += cols) {
+        int cols = wDp >= 900 ? 4 : wDp >= 600 ? 3 : 2;
+        for (int i = 0; i < cards.size(); i += cols) {
             LinearLayout row = new LinearLayout(activity);
             row.setOrientation(LinearLayout.HORIZONTAL);
             for (int j = 0; j < cols; j++) {
-                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(120), 1f);
-                lp.setMargins(dp(6), dp(6), dp(6), dp(6));
-                if (i + j < tiles.size()) row.addView(tiles.get(i + j), lp);
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+                lp.setMargins(dp(5), dp(5), dp(5), dp(5));
+                if (i + j < cards.size()) row.addView(cards.get(i + j), lp);
                 else row.addView(new View(activity), lp);
             }
             grid.addView(row, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         }
+
+        // wide cards at the bottom: the AI tools (workspace) and the interactive lessons
+        grid.addView(wideCard(ArtBannerView.AI, R.drawable.ic_s3d_auto_awesome, T("home_ai_tools", "AI Tools"),
+                () -> a.startActivity(new Intent(a, com.star4droid.star2d.suda.ws.WorkspacesActivity.class))), full());
+        grid.addView(wideCard(ArtBannerView.LEARN, R.drawable.ic_s2_school, T("home_tab_learn", "Learn"), () -> selectTab(P_LEARN)), full());
+    }
+
+    private LinearLayout.LayoutParams full() {
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.setMargins(dp(5), dp(5), dp(5), dp(5));
+        return lp;
+    }
+
+    /** A picture card: the artwork keeps its shape; the label is a pill over the picture's own pill, in any language. */
+    private FrameLayout artCard(int res, float aspect, String label, float[] pill, int pillColor, Runnable action) {
+        RatioFrame f = new RatioFrame(activity, aspect, 0);
+        android.widget.ImageView iv = new android.widget.ImageView(activity);
+        iv.setImageResource(res);
+        iv.setScaleType(android.widget.ImageView.ScaleType.FIT_XY);
+        f.addView(iv, new FrameLayout.LayoutParams(-1, -1));
+        addPill(f, label, pill, pillColor);
+        f.setContentDescription(label);
+        f.setForeground(new android.graphics.drawable.RippleDrawable(ColorStateList.valueOf(0x33FFFFFF), null,
+                Ui.rounded(0xFFFFFFFF, dp(18))));
+        f.setOnClickListener(v -> action.run());
+        com.star4droid.star2d.ui.Motion.press(f, 0.96f);
+        return f;
+    }
+
+    private View wideCard(int kind, int icon, String label, Runnable action) {
+        RatioFrame f = new RatioFrame(activity, 4.2f, 0);
+        ArtBannerView art = new ArtBannerView(activity, kind, icon);
+        f.addView(art, new FrameLayout.LayoutParams(-1, -1));
+        addPill(f, label, PILL_WIDE, art.pillColor());
+        f.setContentDescription(label);
+        f.setForeground(new android.graphics.drawable.RippleDrawable(ColorStateList.valueOf(0x33FFFFFF), null, Ui.rounded(0xFFFFFFFF, dp(22))));
+        f.setOnClickListener(v -> action.run());
+        com.star4droid.star2d.ui.Motion.press(f, 0.97f);
+        return f;
+    }
+
+    /**
+     * The label pill, anchored at the right of its place in the picture. It is at least as big as the picture's pill
+     * (which it covers) and grows to the left for a long label (at most 92 % of the card); the text shrinks to fit.
+     */
+    private void addPill(FrameLayout f, String label, float[] fr, int color) {
+        TextView t = new TextView(activity);
+        t.setText(label);
+        t.setTextColor(0xFFFFFFFF);
+        t.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        t.setGravity(android.view.Gravity.CENTER);
+        t.setSingleLine(true);
+        t.setIncludeFontPadding(false);
+        t.setShadowLayer(dp(2), 0, dp(1), 0x66000000);
+        android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT,
+                new int[]{com.star4droid.star2d.ui.Theme.lighten(color, 0.14f), color});
+        bg.setStroke(Math.max(1, dp(1)), 0x40FFFFFF);
+        t.setBackground(bg);
+        f.addView(t, new FrameLayout.LayoutParams(0, 0));
+        f.addOnLayoutChangeListener((v, l, top, r, b, ol, ot, or, ob) -> {
+            int w = r - l, h = b - top;
+            if (w <= 0 || (w == or - ol && h == ob - ot && t.getWidth() > 0)) return;
+            int ph = Math.round((fr[3] - fr[1]) * h);
+            int right = Math.round(fr[2] * w);
+            int minW = Math.round((fr[2] - fr[0]) * w);
+            float size = Math.max(9f, Math.min(15f, ph / getResources().getDisplayMetrics().scaledDensity * 0.52f));
+            t.setTextSize(size);
+            int need = (int) (t.getPaint().measureText(label) + ph * 0.9f);
+            int pw = Math.min(Math.max(minW, need), Math.round(w * 0.92f));
+            // still too long: smaller text inside the widest pill
+            while (t.getPaint().measureText(label) + ph * 0.7f > pw && size > 7f) {
+                size -= 0.5f;
+                t.setTextSize(size);
+            }
+            t.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            t.setPadding(ph / 3, 0, ph / 3, 0);
+            bg.setCornerRadius(ph / 2f);
+            FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(pw, ph);
+            lp.gravity = android.view.Gravity.TOP | android.view.Gravity.LEFT;
+            lp.leftMargin = right - pw;
+            lp.topMargin = Math.round(fr[1] * h);
+            v.post(() -> t.setLayoutParams(lp));
+        });
+    }
+
+    /** A banner picture with its text over the empty middle part (one or two lines, shrinks to fit). */
+    private View banner(int res, float aspect, String text, float[] fr, int color, int lines, Runnable action) {
+        RatioFrame f = new RatioFrame(activity, aspect, 0);
+        android.widget.ImageView iv = new android.widget.ImageView(activity);
+        iv.setImageResource(res);
+        iv.setScaleType(android.widget.ImageView.ScaleType.FIT_XY);
+        f.addView(iv, new FrameLayout.LayoutParams(-1, -1));
+        TextView t = new TextView(activity);
+        t.setText(text);
+        t.setTextColor(color);
+        t.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        t.setGravity(android.view.Gravity.CENTER);
+        t.setMaxLines(lines);
+        t.setIncludeFontPadding(false);
+        t.setLineSpacing(0, 1.05f);
+        t.setShadowLayer(dp(3), 0, 0, 0x99FFFFFF);
+        androidx.core.widget.TextViewCompat.setAutoSizeTextTypeUniformWithConfiguration(t, 9, 26, 1, android.util.TypedValue.COMPLEX_UNIT_SP);
+        f.addView(t, new FrameLayout.LayoutParams(0, 0));
+        f.addOnLayoutChangeListener((v, l, top, r, b, ol, ot, or, ob) -> {
+            int w = r - l, h = b - top;
+            if (w <= 0 || (w == or - ol && h == ob - ot && t.getWidth() > 0)) return;
+            FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(Math.round((fr[2] - fr[0]) * w), Math.round((fr[3] - fr[1]) * h));
+            lp.gravity = android.view.Gravity.TOP | android.view.Gravity.LEFT;
+            lp.leftMargin = Math.round(fr[0] * w);
+            lp.topMargin = Math.round(fr[1] * h);
+            v.post(() -> t.setLayoutParams(lp));
+        });
+        f.setContentDescription(text);
+        f.setForeground(new android.graphics.drawable.RippleDrawable(ColorStateList.valueOf(0x33FFFFFF), null, Ui.rounded(0xFFFFFFFF, dp(16))));
+        f.setOnClickListener(v -> action.run());
+        com.star4droid.star2d.ui.Motion.press(f, 0.98f);
+        return f;
     }
 
     private void setupTabs() {
@@ -400,8 +533,9 @@ public class ProjectsHomeView extends FrameLayout {
         texts.setOrientation(LinearLayout.VERTICAL);
         texts.setPadding(dp(12), 0, dp(8), 0);
         TextView t = new TextView(activity);
-        t.setText(T("s3d_workspace", "AI Workspace"));
+        t.setText(T("home_ai_tools", "AI Tools"));
         t.setTextColor(0xFF1B1300);
+        t.setSingleLine(true);
         t.setTextSize(16);
         t.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
         TextView sub = new TextView(activity);
@@ -507,27 +641,116 @@ public class ProjectsHomeView extends FrameLayout {
 
     private final List<File> filtered = new ArrayList<>();
     private int shownRows;
-    private static final int PAGE = 25;
+    /** A multiple of 2, 3 and 4 columns, so every page ends on a full row. */
+    private static final int PAGE = 24;
+    private static final int[][] CARD_COLORS = {
+            {0xFF34D399, 0xFF047857}, {0xFF60A5FA, 0xFF1D4ED8}, {0xFFA78BFA, 0xFF6D28D9},
+            {0xFFF472B6, 0xFFBE185D}, {0xFFFBBF24, 0xFFC2410C}, {0xFF2DD4BF, 0xFF0F766E}};
+    private static final int[] PLACEHOLDERS = {R.drawable.project_ph_island, R.drawable.project_ph_castle, R.drawable.project_ph_shop};
 
-    /** The projects list is loaded page by page: more rows are added when the scroll reaches the bottom. */
+    private int projectColumns() {
+        float wDp = getResources().getDisplayMetrics().widthPixels / getResources().getDisplayMetrics().density;
+        return wDp >= 900 ? 4 : wDp >= 600 ? 3 : 2;
+    }
+
+    /** The projects list is loaded page by page: more cards are added when the scroll reaches the bottom. */
     private void appendProjects() {
-        SimpleDateFormat format = new SimpleDateFormat("MMM d, yyyy HH:mm", Locale.ENGLISH);
-        LayoutInflater inflater = LayoutInflater.from(activity);
+        SimpleDateFormat format = new SimpleDateFormat("MMM d, yyyy", Locale.ENGLISH);
+        int cols = projectColumns();
         int end = Math.min(filtered.size(), shownRows + PAGE);
+        LinearLayout row = null;
         for (int i = shownRows; i < end; i++) {
+            if ((i % cols) == 0 || row == null) {
+                row = new LinearLayout(activity);
+                row.setOrientation(LinearLayout.HORIZONTAL);
+                projectsList.addView(row, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            }
             File project = filtered.get(i);
-            View row = inflater.inflate(R.layout.home_item_project, projectsList, false);
-            ((TextView) row.findViewById(R.id.project_name)).setText(project.getName());
-            ((TextView) row.findViewById(R.id.project_date)).setText(format.format(new Date(project.lastModified())));
-            row.setOnClickListener(v -> openProject(project));
-            View menu = row.findViewById(R.id.project_menu);
-            menu.setOnClickListener(v -> showProjectMenu(project, menu));
-            com.star4droid.star2d.ui.Motion.press(row, 0.98f);
-            projectsList.addView(row);
-            // the first rows rise in one after the other
-            if (i < 10 && search.getText().length() == 0) com.star4droid.star2d.ui.Motion.rise(row, 35L * (i - shownRows));
+            View card = projectCard(project, format.format(new Date(project.lastModified())));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+            lp.setMargins(dp(5), dp(5), dp(5), dp(5));
+            row.addView(card, lp);
+            // empty places keep the last row's cards at the same width
+            if (i == end - 1) for (int k = (i % cols) + 1; k < cols; k++)
+                row.addView(new View(activity), new LinearLayout.LayoutParams(0, 1, 1f));
+            if (i < 12 && search.getText().length() == 0) com.star4droid.star2d.ui.Motion.rise(card, 35L * (i - shownRows));
         }
         shownRows = end;
+    }
+
+    /** A colored rounded card: the project's picture on top (taken when it was closed), its name and date under it. */
+    private View projectCard(File project, String date) {
+        int[] col = CARD_COLORS[(project.getName().hashCode() & 0x7fffffff) % CARD_COLORS.length];
+        LinearLayout card = new LinearLayout(activity);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setPadding(dp(6), dp(6), dp(6), dp(2));
+        android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.TL_BR, col);
+        bg.setCornerRadius(dp(20));
+        bg.setStroke(Math.max(1, Math.round(1.5f * getResources().getDisplayMetrics().density)), 0x55FFFFFF);
+        card.setBackground(bg);
+        card.setClipToOutline(true);
+        card.setElevation(dp(3));
+
+        RatioFrame preview = new RatioFrame(activity, 16f / 9f, dp(14));
+        android.widget.ImageView iv = new android.widget.ImageView(activity);
+        iv.setScaleType(android.widget.ImageView.ScaleType.CENTER_CROP);
+        iv.setImageResource(PLACEHOLDERS[(project.getName().hashCode() & 0x7fffffff) % PLACEHOLDERS.length]);
+        preview.addView(iv, new FrameLayout.LayoutParams(-1, -1));
+        // a soft shade at the bottom of the picture
+        View shade = new View(activity);
+        shade.setBackground(new android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                new int[]{0x00000000, 0x33000000}));
+        preview.addView(shade, new FrameLayout.LayoutParams(-1, -1));
+        card.addView(preview, new LinearLayout.LayoutParams(-1, ViewGroup.LayoutParams.WRAP_CONTENT));
+        File pic = com.star4droid.star2d.Helpers.ProjectPreview.file(project);
+        if (pic.isFile()) {
+            final long stamp = pic.lastModified();
+            iv.setTag(stamp);
+            com.star4droid.star2d.suda.Suda3D.IO.execute(() -> {
+                android.graphics.Bitmap b = android.graphics.BitmapFactory.decodeFile(pic.getAbsolutePath());
+                if (b != null) ui.post(() -> { if (Long.valueOf(stamp).equals(iv.getTag())) iv.setImageBitmap(b); });
+            });
+        }
+
+        LinearLayout info = new LinearLayout(activity);
+        info.setOrientation(LinearLayout.HORIZONTAL);
+        info.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        info.setPadding(dp(6), dp(6), 0, dp(4));
+        LinearLayout texts = new LinearLayout(activity);
+        texts.setOrientation(LinearLayout.VERTICAL);
+        TextView name = new TextView(activity);
+        name.setText(project.getName());
+        name.setTextColor(0xFFFFFFFF);
+        name.setTextSize(15);
+        name.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        name.setSingleLine(true);
+        name.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        name.setShadowLayer(dp(2), 0, dp(1), 0x55000000);
+        TextView when = new TextView(activity);
+        when.setText(date);
+        when.setTextColor(0xD9FFFFFF);
+        when.setTextSize(11.5f);
+        when.setSingleLine(true);
+        texts.addView(name);
+        texts.addView(when);
+        info.addView(texts, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        android.widget.ImageView menu = new android.widget.ImageView(activity);
+        menu.setImageResource(R.drawable.ic_s2_more);
+        menu.setColorFilter(0xFFFFFFFF);
+        menu.setPadding(dp(9), dp(9), dp(9), dp(9));
+        menu.setBackground(new android.graphics.drawable.RippleDrawable(ColorStateList.valueOf(0x33FFFFFF), null, null));
+        menu.setContentDescription(T("home_project_menu", "Project options"));
+        menu.setOnClickListener(v -> showProjectMenu(project, menu));
+        com.star4droid.star2d.ui.Motion.press(menu, 0.85f);
+        info.addView(menu, new LinearLayout.LayoutParams(dp(40), dp(40)));
+        card.addView(info, new LinearLayout.LayoutParams(-1, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        card.setForeground(new android.graphics.drawable.RippleDrawable(ColorStateList.valueOf(0x33FFFFFF), null, Ui.rounded(0xFFFFFFFF, dp(20))));
+        card.setOnClickListener(v -> openProject(project));
+        card.setOnLongClickListener(v -> { showProjectMenu(project, menu); return true; });
+        com.star4droid.star2d.ui.Motion.press(card, 0.97f);
+        return card;
     }
 
     private void openProject(File project) {
@@ -959,6 +1182,43 @@ public class ProjectsHomeView extends FrameLayout {
         if (id == R.color.home_accent) return Ui.ACCENT;
         if (id == R.color.home_accent_dark) return Ui.ACCENT_DARK;
         return ContextCompat.getColor(activity, id);
+    }
+
+    /** The top bar: the engine icon in a rounded tile, the title, and the three buttons in one rounded capsule. */
+    private void styleHeader() {
+        try {
+            android.widget.ImageView logo = findViewById(R.id.home_logo);
+            logo.setOutlineProvider(new android.view.ViewOutlineProvider() {
+                @Override public void getOutline(View v, android.graphics.Outline o) { o.setRoundRect(0, 0, v.getWidth(), v.getHeight(), dp(10)); }
+            });
+            logo.setClipToOutline(true);
+            logo.setScaleType(android.widget.ImageView.ScaleType.CENTER_CROP);
+            LinearLayout header = (LinearLayout) logo.getParent();
+            header.setBackgroundColor(color(R.color.home_bg));
+            header.getLayoutParams().height = dp(64);
+            ViewGroup.LayoutParams ll = logo.getLayoutParams();
+            ll.width = dp(42);
+            ll.height = dp(42);
+            View[] btns = {findViewById(R.id.home_blocks), findViewById(R.id.home_clone), findViewById(R.id.home_gear)};
+            LinearLayout cap = new LinearLayout(activity);
+            cap.setOrientation(LinearLayout.HORIZONTAL);
+            cap.setGravity(android.view.Gravity.CENTER_VERTICAL);
+            cap.setPadding(dp(4), 0, dp(4), 0);
+            cap.setBackground(Ui.rounded(0xFF1E2430, dp(22), 0xFF2C3442, Math.max(1, dp(1))));
+            int at = header.indexOfChild(btns[0]);
+            for (int i = 0; i < btns.length; i++) {
+                header.removeView(btns[i]);
+                if (i > 0) {
+                    View div = new View(activity);
+                    div.setBackgroundColor(0xFF343C4B);
+                    cap.addView(div, new LinearLayout.LayoutParams(Math.max(1, dp(1)), dp(20)));
+                }
+                cap.addView(btns[i], new LinearLayout.LayoutParams(dp(42), dp(42)));
+                com.star4droid.star2d.ui.Motion.press(btns[i], 0.85f);
+            }
+            header.addView(cap, at, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(44)));
+        } catch (Throwable ignored) {
+        }
     }
 
     /** A primary button of the layouts in the theme color, pressing in when touched. */

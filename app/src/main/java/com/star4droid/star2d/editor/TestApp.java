@@ -638,6 +638,11 @@ public class TestApp implements ApplicationListener {
 			toast("please wait...");
 			return;
 		}
+		// the picture of the project on its card in the projects list: the canvas as it is now
+		if(changeOrienation && editor != null && project != null){
+			try { renderIn(); } catch(Throwable ignored){}
+			com.star4droid.star2d.Helpers.ProjectPreview.capture(project.getPath());
+		}
 		bitmapFonts.clear();
 		for(LibgdxEditor editor:editors)
 			editor.dispose();

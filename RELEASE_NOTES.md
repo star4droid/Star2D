@@ -19,6 +19,8 @@
 - Skybox image: Sky Image opens the image picker (enter folders, go back, thumbnails); choosing an image switches the sky to Image.
 
 **New look**
+- New home screen: illustrated cards (Projects, Docs, Templates, Market, Community, Notifications, Support, Profile), a "Need help or have questions?" banner that opens the Community, a banner to watch a video that supports the engine, and wide AI Tools and Learn cards at the bottom. The page scrolls, and every label fits its card in every language.
+- Projects list: colored rounded cards with a picture of the project on top, taken when you leave the project (a ready-made picture until then).
 - Theme color: Settings > Theme color, 10 colors; buttons, selections and highlights follow it.
 - Everything moves: buttons press in and spring back, dialogs grow in, panels slide in and out, screens rise in, lists and home tiles appear one after the other, text fields light up while you type.
 - Exported games: a new loading screen (the game icon in a turning ring of light, the game name, a moving progress bar) and a new multiplayer lobby (dark rounded panel, the game dims behind it, rooms and players fade in).
@@ -31,6 +33,7 @@
 - Permissions: a new row in the export dialog opens a list of Android permissions with check boxes and a search field (or type any full permission name). The chosen ones come first next time and are saved with the project.
 
 **Editor**
+- Font property of a text: a Create button next to the chooser opens the Bitmap Font Editor, and Save sets the new font on the text. When the text already has a bitmap font the button says Edit and opens that font. The font chooser has a Create button too: it makes the font in the folder open in the chooser.
 - Camera zoom: the camera's Zoom property is how much of the scene it shows: 1 = the normal view (the frame you see in the editor), 2 = twice as much (farther), 0.5 = twice as close. Changing it now really changes the game view. New block "Set camera zoom" (1 = normal) and value "camera zoom"; the old "Set zoom" block keeps working, with a corrected description.
 - Create from prefab: new blocks make a copy of a prefab while the game runs, with its children, events and behaviors.
 - Parent: the chooser shows the elements as a tree (scrolls both ways, with search), without the element itself or anything inside it, and lists the parts of imported 3D models under their element, so an element can hang on one part of a model.
@@ -71,6 +74,8 @@
 - صورة السماء: إعداد Sky Image يفتح منتقي الصور (الدخول للمجلدات والرجوع وصور مصغرة)، واختيار صورة يحوّل السماء إلى صورة.
 
 **شكل جديد**
+- شاشة رئيسية جديدة: بطاقات مرسومة (المشاريع، التوثيق، القوالب، المتجر، المجتمع، الإشعارات، الدعم، الملف الشخصي)، وبنر "محتاج مساعدة أو لديك أسئلة؟" يفتح المجتمع، وبنر لمشاهدة فيديو يدعم المحرك، وبطاقتان عريضتان بالأسفل لأدوات الذكاء الاصطناعي والتعلم. الصفحة تتحرك بالسحب، وكل عنوان يبقى داخل بطاقته بكل اللغات.
+- قائمة المشاريع: بطاقات ملونة مستديرة في أعلاها صورة المشروع، تُلتقط عند الخروج منه (وصورة جاهزة حتى ذلك الحين).
 - لون الثيم: الإعدادات > Theme color، 10 ألوان، والأزرار والتحديدات والإبرازات تتبعه.
 - كل شيء يتحرك: الأزرار تنضغط وترتد، النوافذ تكبر عند ظهورها، اللوحات تنزلق للداخل والخارج، الشاشات تصعد، القوائم وبطاقات الرئيسية تظهر متتابعة، والحقول يضيء إطارها عند الكتابة.
 - الألعاب المصدّرة: شاشة تحميل جديدة (أيقونة اللعبة في حلقة ضوء تدور، اسم اللعبة، شريط تحميل متحرك) وشاشة multiplayer جديدة (لوحة داكنة مستديرة، تعتيم اللعبة خلفها، الغرف واللاعبون يظهرون بتلاشٍ).
@@ -83,6 +88,7 @@
 - الأذونات: خيار جديد في نافذة التصدير يفتح قائمة أذونات أندرويد مع مربعات اختيار وحقل بحث (أو اكتب اسم أي إذن كاملاً). الأذونات المختارة تظهر أولاً في المرة التالية وتُحفظ مع المشروع.
 
 **المحرر**
+- خاصية Font للنص: زر "إنشاء" بجانب زر الاختيار يفتح محرر الخط النقطي، وعند الحفظ يُعيَّن الخط الجديد للنص مباشرة. إذا كان للنص خط نقطي يصير الزر "تعديل" ويفتح ذلك الخط. ونافذة اختيار الخط فيها زر "إنشاء" أيضاً، يُنشئ الخط في المجلد المفتوح فيها.
 - تقريب الكاميرا: خاصية Zoom تعني كم تُظهر الكاميرا من المشهد: 1 = العرض الطبيعي (الإطار الذي تراه في المحرر)، 2 = ضعف المساحة (أبعد)، 0.5 = أقرب بمرتين. تغييرها صار يغيّر عرض اللعبة فعلاً. بلوك جديد "اضبط تقريب الكاميرا" (1 = طبيعي) وقيمة "تقريب الكاميرا"، وبلوك "Set zoom" القديم يبقى يعمل مع تصحيح وصفه.
 - إنشاء من prefab: بلوكات جديدة تنشئ نسخة من prefab أثناء اللعب مع عناصره الفرعية وأحداثه وسلوكياته.
 - اختيار الأب (Parent): العناصر تظهر كشجرة (تُسحب أفقياً وعمودياً، مع بحث)، بدون العنصر نفسه أو ما بداخله، وأجزاء نماذج 3D المستوردة تظهر تحت عنصرها، فيمكن تعليق عنصر على جزء من النموذج.

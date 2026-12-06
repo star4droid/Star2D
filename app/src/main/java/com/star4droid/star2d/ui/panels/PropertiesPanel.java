@@ -4,6 +4,7 @@ import android.content.Context;
 import android.graphics.Typeface;
 import android.text.InputType;
 import android.view.Gravity;
+import java.util.Locale;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.inputmethod.EditorInfo;
@@ -943,6 +944,12 @@ public class PropertiesPanel implements PanelHost.Panel {
                 final ImageView[] animReset = new ImageView[1];
                 box.addView(label(c, f));
                 TextView t = chooser(c, val.isEmpty() ? "[" + Tr.t("choose", "choose") + "]" : val.replace(com.star4droid.template.Utils.Utils.seperator, "/"));
+                // font: "Create" (or "Edit" when a bitmap font is set) opens the Bitmap Font Editor; Save sets it on the text
+                final FilePickerDialog.OnCreate fontCreate = !f.equals("font") ? null : (dir, relDir) -> {
+                    shell.panels.hide();
+                    Bridge.gl(() -> PropertyEditing.openFontEditor(Bridge.app(), f, dir.getAbsolutePath(), relDir, null,
+                            value -> Ui.ui(() -> { values.put(f, value); t.setText(value); })));
+                };
                 t.setOnClickListener(v -> Bridge.query(() -> PropertyEditing.fileRoot(Bridge.editor(), f), rootPath ->
                         FilePickerDialog.show(c, Tr.t(f), rootPath, PropertyEditing.fileExtensions(f), false, (file, rel) -> {
                             String low = rel.toLowerCase();
@@ -957,7 +964,46 @@ public class PropertiesPanel implements PanelHost.Panel {
                             t.setText(rel);
                             commit(() -> PropertyEditing.applyFile(Bridge.app(), f, rel));
                             if (animReset[0] != null) animReset[0].setVisibility(View.VISIBLE);
-                        })));
+                        }, Tr.t("font_create", "Create"), fontCreate)));
+                if (f.equals("font")) {
+                    LinearLayout fr = Ui.row(c);
+                    fr.setGravity(Gravity.CENTER_VERTICAL);
+                    fr.addView(t, Ui.weight(1));
+                    final LinearLayout[] mk = new LinearLayout[1];
+                    final Runnable[] paint = new Runnable[1];
+                    mk[0] = Ui.button(c, R.drawable.ic_s2_add, Tr.t("font_create", "Create"), false, v -> Bridge.query(
+                            () -> Bridge.editor().getProject().getPath(), projectPath -> {
+                                String cur = values.get(f) == null ? "" : values.get(f);
+                                File existing = cur.toLowerCase(Locale.ROOT).endsWith(".s2df") ? new File(projectPath + cur) : null;
+                                if (existing != null && !existing.isFile()) existing = null;
+                                final String fileAbs = existing == null ? null : existing.getAbsolutePath();
+                                shell.panels.hide();
+                                Bridge.gl(() -> PropertyEditing.openFontEditor(Bridge.app(), f, projectPath, "", fileAbs,
+                                        value -> Ui.ui(() -> { values.put(f, value); t.setText(value); paint[0].run(); })));
+                            }));
+                    // "Edit" when the text already has a bitmap font, "Create" otherwise
+                    paint[0] = () -> {
+                        String cur = values.get(f) == null ? "" : values.get(f);
+                        boolean edit = cur.toLowerCase(Locale.ROOT).endsWith(".s2df");
+                        TextView lbl = (TextView) mk[0].getChildAt(mk[0].getChildCount() - 1);
+                        lbl.setText(edit ? Tr.t("font_edit", "Edit") : Tr.t("font_create", "Create"));
+                        ImageView ic = mk[0].getChildCount() > 1 ? (ImageView) mk[0].getChildAt(0) : null;
+                        if (ic != null) ic.setImageResource(edit ? R.drawable.ic_s2_edit : R.drawable.ic_s2_add);
+                    };
+                    paint[0].run();
+                    LinearLayout.LayoutParams ml = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, Ui.dp(c, 40));
+                    ml.setMarginStart(Ui.dp(c, 8));
+                    fr.addView(mk[0], ml);
+                    // the label follows a font picked from the list too
+                    t.addTextChangedListener(new android.text.TextWatcher() {
+                        public void beforeTextChanged(CharSequence a, int b, int d, int e) {}
+                        public void onTextChanged(CharSequence a, int b, int d, int e) {}
+                        public void afterTextChanged(android.text.Editable e) { paint[0].run(); }
+                    });
+                    box.addView(fr, Ui.matchWrap());
+                    editors.put(f, t);
+                    return box;
+                }
                 if (f.equals("animation")) {
                     // animation: pick from the anims folder (inner folders too); the element shows it live; Reset clears it (the image shows again)
                     LinearLayout ar = Ui.row(c);

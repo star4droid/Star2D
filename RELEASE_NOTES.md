@@ -1,4 +1,4 @@
-## Star3D 0.6.0 Beta
+## Star3D 0.6.1 Beta
 
 ### What's new
 

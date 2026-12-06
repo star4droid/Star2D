@@ -38,9 +38,19 @@
         <item name="android:windowTranslucentNavigation">false</item>
         <item name="android:windowTranslucentStatus">false</item>
         <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowAnimationStyle">@style/S2ActivityMotion</item>
     </style>
   <style name="AppTheme.FullScreen" parent="Theme.Material3.Dark.NoActionBar">
         <item name="android:windowFullscreen">true</item>
+        <item name="android:windowAnimationStyle">@style/S2ActivityMotion</item>
+    </style>
+
+    <!-- screens open with a short rise and fade, and close back down -->
+    <style name="S2ActivityMotion" parent="@android:style/Animation.Activity">
+        <item name="android:activityOpenEnterAnimation">@anim/s2_open_enter</item>
+        <item name="android:activityOpenExitAnimation">@anim/s2_open_exit</item>
+        <item name="android:activityCloseEnterAnimation">@anim/s2_close_enter</item>
+        <item name="android:activityCloseExitAnimation">@anim/s2_close_exit</item>
     </style>
 
     <style name="images_style">

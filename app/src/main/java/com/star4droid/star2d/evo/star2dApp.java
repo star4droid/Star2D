@@ -32,6 +32,7 @@ public class star2dApp extends Application {
 		com.star4droid.star2d.logs.Logs.init(this);
 		com.star4droid.star2d.logs.Logs.recordLastExit(this);
 		EngineSettings.init(this);
+		com.star4droid.star2d.ui.Theme.init(this);
 		Utils.setLanguage(this);
 		com.star4droid.star2d.ui.Snack.install(this);
 		com.star4droid.star2d.ui.tutorial.Tutorial.install(this);

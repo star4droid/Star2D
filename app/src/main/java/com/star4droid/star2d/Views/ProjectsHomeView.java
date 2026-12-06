@@ -237,11 +237,11 @@ public class ProjectsHomeView extends FrameLayout {
         com.star4droid.star2d.ads.AdsManager.loadRewarded(a, null);
 
         // banners: questions go to the community; the video supports the engine
-        grid.addView(banner(R.drawable.home_banner_help, 1025f / 188f, T("home_help", "Need help or have questions?"),
-                new float[]{0.345f, 0.1f, 0.715f, 0.9f}, 0xFF143C8C, 2,
+        grid.addView(banner(scene(R.drawable.home_banner_help), 1025f / 188f, T("home_help", "Need help or have questions?"),
+                new float[]{0.07f, 0.12f, 0.70f, 0.88f}, 0xFF143C8C, 2,
                 () -> a.startActivity(new Intent(a, com.star4droid.star2d.suda.CommunityActivity.class))), full());
-        grid.addView(banner(R.drawable.home_banner_ad, 1025f / 134f, T("home_watch_ad", "Watch an ad to support the engine"),
-                new float[]{0.27f, 0.1f, 0.83f, 0.9f}, 0xFF8A2A06, 2, () -> {
+        grid.addView(banner(scene(R.drawable.home_banner_ad), 1025f / 175f, T("home_watch_ad", "Watch an ad to support the engine"),
+                new float[]{0.215f, 0.12f, 0.805f, 0.88f}, 0xFF8A2A06, 2, () -> {
                     if (com.star4droid.star2d.ads.AdsManager.rewardedReady())
                         com.star4droid.star2d.ads.AdsManager.showRewarded(a, () -> toast(T("ads_thanks", "Thank you! No ads for 1 hour.")), null);
                     else {
@@ -310,6 +310,48 @@ public class ProjectsHomeView extends FrameLayout {
         grid.addView(wideCard(ArtBannerView.LEARN, R.drawable.ic_s2_school, T("home_tab_learn", "Learn"), () -> selectTab(P_LEARN)), full());
     }
 
+    /** The living picture of a card: background, moving objects and particles (see CardScene). */
+    private CardScene scene(int res) {
+        CardScene sc = new CardScene(activity, res);
+        final int W = 0xFFFFFFFF, GOLD = 0xFFFFF3B0;
+        if (res == R.drawable.home_banner_help) {
+            sc.sprite(R.drawable.home_spr_projects_cloud2, 0.03f, 0.12f, 0.15f, 0.4f, CardScene.DRIFT, 0.02f, 0.35f, 0f)
+              .sprite(R.drawable.home_spr_projects_cloud1, 0.86f, 0.1f, 0.95f, 0.33f, CardScene.DRIFT, 0.015f, 0.45f, 1.5f)
+              .sprite(R.drawable.home_spr_help_bubble, 0.72f, 0.399f, 0.8185f, 0.904f, CardScene.FLOAT, 0.05f, 1.6f, 0f)
+              .particles(CardScene.SPARKLES, 7, 0.04f, 0.15f, 0.97f, 0.85f, W, 11);
+        } else if (res == R.drawable.home_banner_ad) {
+            sc.sprite(R.drawable.home_spr_ad_clapper, 0.0624f, 0.0448f, 0.1922f, 0.9552f, CardScene.BOB_TILT, 0.05f, 2.2f, 0f, 1.08f)
+              .sprite(R.drawable.home_spr_ad_coins, 0.8156f, 0.2687f, 0.9854f, 1.0f, CardScene.PULSE, 0.04f, 2.4f, 0.5f, 1.05f)
+              .particles(CardScene.SPARKLES, 8, 0.03f, 0.12f, 0.97f, 0.88f, W, 12);
+        } else if (res == R.drawable.home_card_projects) {
+            sc.sprite(R.drawable.home_spr_projects_cloud1, 0.1408f, 0.0752f, 0.2213f, 0.177f, CardScene.DRIFT, 0.035f, 0.5f, 0f)
+              .sprite(R.drawable.home_spr_projects_cloud2, 0.5553f, 0.0752f, 0.6841f, 0.2257f, CardScene.DRIFT, 0.03f, 0.4f, 2f)
+              .particles(CardScene.SPARKLES, 5, 0.05f, 0.1f, 0.55f, 0.6f, W, 13);
+        } else if (res == R.drawable.home_card_docs) {
+            sc.sprite(R.drawable.home_spr_docs_book, 0.0521f, 0.2876f, 0.5952f, 0.9115f, CardScene.FLOAT, 0.035f, 1.5f, 0f)
+              .sprite(R.drawable.home_spr_docs_cap, 0.3146f, 0.0664f, 0.5892f, 0.4425f, CardScene.BOB_TILT, 0.045f, 1.7f, 1.3f)
+              .particles(CardScene.SPARKLES, 6, 0.05f, 0.08f, 0.68f, 0.6f, W, 14);
+        } else if (res == R.drawable.home_card_templates) {
+            sc.sprite(R.drawable.home_spr_templates_island, 0.0262f, 0.1852f, 0.7042f, 0.9815f, CardScene.FLOAT, 0.03f, 1.2f, 0f)
+              .particles(CardScene.SPARKLES, 6, 0.05f, 0.08f, 0.65f, 0.55f, W, 15);
+        } else if (res == R.drawable.home_card_market) {
+            sc.particles(CardScene.SPARKLES, 7, 0.06f, 0.1f, 0.7f, 0.85f, GOLD, 16);
+        } else if (res == R.drawable.home_card_community) {
+            sc.particles(CardScene.BUBBLES, 3, 0.12f, 0.25f, 0.5f, 0.75f, W, 17)
+              .particles(CardScene.SPARKLES, 7, 0.05f, 0.1f, 0.62f, 0.9f, W, 18);
+        } else if (res == R.drawable.home_card_notif) {
+            sc.sprite(R.drawable.home_spr_notif_bell, 0.2084f, 0.1168f, 0.499f, 0.8598f, CardScene.SWING, 9f, 3.2f, 0f)
+              .particles(CardScene.SPARKLES, 5, 0.05f, 0.1f, 0.62f, 0.85f, W, 19);
+        } else if (res == R.drawable.home_card_support) {
+            sc.particles(CardScene.HEARTS, 6, 0.08f, 0.2f, 0.55f, 0.95f, 0xFFFF5C8A, 20)
+              .particles(CardScene.SPARKLES, 6, 0.05f, 0.1f, 0.62f, 0.9f, W, 21);
+        } else if (res == R.drawable.home_card_profile) {
+            sc.sprite(R.drawable.home_spr_profile_avatar, 0.2144f, 0.0896f, 0.5311f, 0.8255f, CardScene.PULSE, 0.03f, 1.8f, 0f)
+              .particles(CardScene.SPARKLES, 6, 0.04f, 0.1f, 0.64f, 0.9f, W, 22);
+        }
+        return sc;
+    }
+
     private LinearLayout.LayoutParams full() {
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         lp.setMargins(dp(5), dp(5), dp(5), dp(5));
@@ -318,11 +360,12 @@ public class ProjectsHomeView extends FrameLayout {
 
     /** A picture card: the artwork keeps its shape; the label is a pill over the picture's own pill, in any language. */
     private FrameLayout artCard(int res, float aspect, String label, float[] pill, int pillColor, Runnable action) {
+        return artCard(scene(res), aspect, label, pill, pillColor, action);
+    }
+
+    private FrameLayout artCard(View art, float aspect, String label, float[] pill, int pillColor, Runnable action) {
         RatioFrame f = new RatioFrame(activity, aspect, 0);
-        android.widget.ImageView iv = new android.widget.ImageView(activity);
-        iv.setImageResource(res);
-        iv.setScaleType(android.widget.ImageView.ScaleType.FIT_XY);
-        f.addView(iv, new FrameLayout.LayoutParams(-1, -1));
+        f.addView(art, new FrameLayout.LayoutParams(-1, -1));
         addPill(f, label, pill, pillColor);
         f.setContentDescription(label);
         f.setForeground(new android.graphics.drawable.RippleDrawable(ColorStateList.valueOf(0x33FFFFFF), null,
@@ -390,12 +433,9 @@ public class ProjectsHomeView extends FrameLayout {
     }
 
     /** A banner picture with its text over the empty middle part (one or two lines, shrinks to fit). */
-    private View banner(int res, float aspect, String text, float[] fr, int color, int lines, Runnable action) {
+    private View banner(View art, float aspect, String text, float[] fr, int color, int lines, Runnable action) {
         RatioFrame f = new RatioFrame(activity, aspect, 0);
-        android.widget.ImageView iv = new android.widget.ImageView(activity);
-        iv.setImageResource(res);
-        iv.setScaleType(android.widget.ImageView.ScaleType.FIT_XY);
-        f.addView(iv, new FrameLayout.LayoutParams(-1, -1));
+        f.addView(art, new FrameLayout.LayoutParams(-1, -1));
         TextView t = new TextView(activity);
         t.setText(text);
         t.setTextColor(color);

@@ -80,8 +80,8 @@ public class Lesson {
     }
 
     Lesson closePanel() {
-        return add(new Step(t("close_panel", "Close this panel with ✕ to see the scene again.")).at("panel:close")
-                .until(L::noPanel).auto(L::hidePanel));
+        // the dock sits next to the scene, never over it: nothing to close
+        return this;
     }
 
     /** Open the add sheet and add an element type; the new element is selected. */

@@ -123,9 +123,9 @@ public class EditorShell extends FrameLayout implements ControlLayer.NativeUi, T
         addView(chrome, Ui.match());
         remoteOverlay = new RemoteOverlay(activity);
         addView(remoteOverlay, Ui.match());
-        panels = new PanelHost(activity);
-        addView(panels, Ui.match());
+        panels = new PanelHost(activity); // the dock: placed by build() next to the canvas
         panels.setOnVisibilityChanged(this::updateRailSelection);
+        panels.setOnLayoutChanged(this::applyDock);
 
         elements = new ElementsPanel(this);
         properties = new PropertiesPanel(this);
@@ -142,6 +142,7 @@ public class EditorShell extends FrameLayout implements ControlLayer.NativeUi, T
         aiHub = new com.star4droid.star2d.ui.panels.AiHubPanel(this, remote, ai);
         panels.setNavigator(java.util.Arrays.asList(elements, properties, events, joints, variables, timeline, files, aiHub, git, settings),
                 p -> { if (com.star4droid.star2d.remote.RemoteSession.isLocked() && p != files && p != aiHub) togglePanel(p); else panels.show(p); });
+        panels.setTransient(addItem);
         com.star4droid.star2d.remote.RemoteSession.addListener(sessionListener);
         com.star4droid.star2d.remote.RemoteClient.get().addListener((st, d) -> applyRemoteLock());
 
@@ -156,6 +157,8 @@ public class EditorShell extends FrameLayout implements ControlLayer.NativeUi, T
         TestApp.nativeHooks = this;
         setVisibility(GONE);
         build();
+        // the dock starts with the elements list and the properties, like the replica
+        panels.openTabs(elements, properties);
     }
 
     /** Thin bar + label shown while a big scene is being created (see LibgdxEditor.loadChunked). */
@@ -210,6 +213,10 @@ public class EditorShell extends FrameLayout implements ControlLayer.NativeUi, T
     // =============================================================== layout
 
     /** Rebuild all bars (rotation, icon-size or language change). */
+    private FrameLayout middle;
+    private View toolsBarView;
+    private LinearLayout work;
+
     public void build() {
         Context c = activity;
         if (console != null) console.rebuild();
@@ -219,38 +226,42 @@ public class EditorShell extends FrameLayout implements ControlLayer.NativeUi, T
         railButtons.clear();
         railPanels.clear();
         boolean land = Ui.isLandscape(c);
+        if (panels.getParent() instanceof ViewGroup) ((ViewGroup) panels.getParent()).removeView(panels);
 
-        LinearLayout root = Ui.column(c);
+        LinearLayout root = Ui.column(c); // transparent: the canvas shows through the middle
         chrome.addView(root, Ui.match());
 
         root.addView(shield(buildTopBar(c, land), true), Ui.matchWrap());
         if (!land && !inPrefabMode()) {
             LinearLayout tools = bar(c);
-            tools.setBackgroundColor(0xEC1C1F24);
+            tools.setBackgroundColor(0xFF181A1E);
             addSceneTools(c, tools);
             root.addView(shield(wrapScroll(c, tools, false), true), Ui.matchWrap());
-        }   // (landscape: the tabs are inside the top bar, buildTopBar made tabsRow; prefab mode: it is null)
+        }   // (landscape: the scene tools are inside the top bar)
 
-        // middle: canvas is visible through here; rails float on the sides
-        FrameLayout middle = new FrameLayout(c);
-        root.addView(middle, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
-        cameraPreview().attach(middle); // under the bars, so they never cover it
-
-        LinearLayout rail = buildRail(c);
-        FrameLayout.LayoutParams rlp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        rlp.gravity = Gravity.END | Gravity.CENTER_VERTICAL;
-        rlp.setMarginEnd(Ui.dp(c, 6));
-        middle.addView(wrapScroll(c, rail, true), rlp);
-
+        // work area: canvas in the middle, the tools bar, and the dock of panels (Unity-like tabs)
+        work = land ? Ui.row(c) : Ui.column(c);
+        root.addView(work, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
+        middle = new FrameLayout(c);
         if (land) {
+            // tools in a docked column at the side of the canvas
             LinearLayout tools = buildTools(c, true);
-            FrameLayout.LayoutParams tlp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            tlp.gravity = Gravity.START | Gravity.CENTER_VERTICAL;
-            tlp.setMarginStart(Ui.dp(c, 6));
-            middle.addView(shield(wrapScroll(c, tools, true), false), tlp);
+            View vt = shield(wrapScroll(c, tools, true), false);
+            vt.setBackgroundColor(0xF5181A1E);
+            toolsBarView = vt;
+            work.addView(vt, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT));
+            work.addView(middle, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1));
+            work.addView(panels, panels.dockParams());
         } else {
-            root.addView(shield(wrapScroll(c, buildTools(c, false), false), true), Ui.matchWrap());
+            work.addView(middle, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
+            View tb = shield(wrapScroll(c, buildTools(c, false), false), true);
+            toolsBarView = tb;
+            work.addView(tb, Ui.matchWrap());
+            work.addView(panels, panels.dockParams());
         }
+        cameraPreview().attach(middle); // inside the canvas area, so the bars never cover it
+        // the canvas (the LibGDX view under the shell) always fits the middle
+        middle.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> fitCanvas());
 
         indexingChip = Ui.text(c, "  " + Tr.t("indexing", "Indexing files...") + "  ", 12, Ui.TEXT_2);
         indexingChip.setBackground(Ui.rounded(0xCC202328, Ui.dp(c, 12), Ui.BORDER, 1));
@@ -262,11 +273,53 @@ public class EditorShell extends FrameLayout implements ControlLayer.NativeUi, T
         middle.addView(indexingChip, ilp);
 
         panels.refreshLayout();
+        applyDock();
         refreshTabs();
         updateToolSelection();
         updateRailSelection();
         refreshUndoRedo();
         applyRemoteLock();
+    }
+
+    /** Places the dock for its size / mode; maximized, it takes the whole work area (canvas and tools hidden). */
+    private void applyDock() {
+        if (work == null || panels.getParent() != work) return;
+        panels.setLayoutParams(panels.dockParams());
+        boolean max = panels.isMaximized();
+        middle.setVisibility(max ? GONE : VISIBLE);
+        if (toolsBarView != null) toolsBarView.setVisibility(max ? GONE : VISIBLE);
+        fitCanvas();
+    }
+
+    private final android.graphics.Rect canvasRect = new android.graphics.Rect();
+
+    /**
+     * The LibGDX view (under the shell) gets the bounds of the middle area, so the scene is drawn where it can be
+     * seen and never under the dock or the bars. Full size while the shell is hidden (playing, full-screen tools,
+     * projects screen) or the dock is maximized.
+     */
+    void fitCanvas() {
+        try {
+            View gl = activity.findViewById(R.id.editor);
+            if (gl == null || !(gl.getLayoutParams() instanceof ViewGroup.MarginLayoutParams)) return;
+            int l = 0, t = 0, r = 0, b = 0;
+            if (getVisibility() == VISIBLE && middle != null && middle.getVisibility() == VISIBLE && middle.getWidth() > 0 && middle.getHeight() > 0) {
+                int[] a = new int[2], f = new int[2];
+                middle.getLocationInWindow(a);
+                View frame = (View) gl.getParent();
+                frame.getLocationInWindow(f);
+                l = a[0] - f[0];
+                t = a[1] - f[1];
+                r = frame.getWidth() - l - middle.getWidth();
+                b = frame.getHeight() - t - middle.getHeight();
+            }
+            if (canvasRect.left == l && canvasRect.top == t && canvasRect.right == r && canvasRect.bottom == b) return;
+            canvasRect.set(l, t, r, b);
+            ViewGroup.MarginLayoutParams lp = (ViewGroup.MarginLayoutParams) gl.getLayoutParams();
+            lp.setMargins(Math.max(0, l), Math.max(0, t), Math.max(0, r), Math.max(0, b));
+            gl.setLayoutParams(lp);
+        } catch (Throwable ignored) {
+        }
     }
 
     /** Opens the AI panel on its "API" tab (used when an error is sent to the in-editor assistant). */
@@ -305,7 +358,8 @@ public class EditorShell extends FrameLayout implements ControlLayer.NativeUi, T
             }
             if (locked) {
                 PanelHost.Panel cur = panels.current();
-                if (cur != null && cur != files && cur != aiHub) panels.hide();
+                // only Files and the AI panel stay usable while an AI works
+                if (cur != null && cur != files && cur != aiHub) panels.show(aiHub);
             }
             if (remote != null) remote.refresh();
         });
@@ -331,7 +385,7 @@ public class EditorShell extends FrameLayout implements ControlLayer.NativeUi, T
     private LinearLayout buildTopBar(Context c, boolean land) {
         LinearLayout top = bar(c);
         final boolean pm = inPrefabMode();
-        ImageView back = Ui.iconButton(c, R.drawable.ic_s2_arrow_back, pm ? Tr.t("prefab_leave", "Leave prefab") : Tr.t("exit", "Exit"), v -> exitProject());
+        ImageView back = EdIcons.button(c, R.drawable.ic_s2_arrow_back, pm ? Tr.t("prefab_leave", "Leave prefab") : Tr.t("exit", "Exit"), v -> exitProject());
         back.setScaleX(Ui.isRtl(c) ? -1 : 1);
         Tut.tag(back, "top:exit");
         top.addView(back);
@@ -363,8 +417,8 @@ public class EditorShell extends FrameLayout implements ControlLayer.NativeUi, T
             // a plain View measures to the whole available height when WRAP_CONTENT (it made the whole top bar full height): keep it 1px tall
             top.addView(new View(c), new LinearLayout.LayoutParams(0, 1, 1));
         }
-        undoBtn = Ui.iconButton(c, R.drawable.ic_s2_undo, Tr.t("undo", "Undo"), v -> Bridge.gl(() -> Bridge.controls().actionUndo()));
-        redoBtn = Ui.iconButton(c, R.drawable.ic_s2_redo, Tr.t("redo", "Redo"), v -> Bridge.gl(() -> Bridge.controls().actionRedo()));
+        undoBtn = EdIcons.button(c, R.drawable.ic_s2_undo, Tr.t("undo", "Undo"), v -> Bridge.gl(() -> Bridge.controls().actionUndo()));
+        redoBtn = EdIcons.button(c, R.drawable.ic_s2_redo, Tr.t("redo", "Redo"), v -> Bridge.gl(() -> Bridge.controls().actionRedo()));
         Tut.tag(undoBtn, "top:undo");
         Tut.tag(redoBtn, "top:redo");
         top.addView(undoBtn);
@@ -376,12 +430,12 @@ public class EditorShell extends FrameLayout implements ControlLayer.NativeUi, T
                     Ui.margins(new LinearLayout.LayoutParams(-2, Ui.dp(c, 38)), c, 2, 0, 4, 0));
             return top;
         }
-        ImageView save = Ui.iconButton(c, R.drawable.ic_s2_save, Tr.t("save", "Save"), v -> save());
+        ImageView save = EdIcons.button(c, R.drawable.ic_s2_save, Tr.t("save", "Save"), v -> save());
         Tut.tag(save, "top:save");
         top.addView(save);
 
         // Play: accent pill
-        ImageView play = Ui.iconButton(c, R.drawable.ic_s2_play, Tr.t("ui_play", "Play"), v -> play());
+        ImageView play = EdIcons.button(c, R.drawable.ic_s2_play, Tr.t("ui_play", "Play"), v -> play());
         play.setBackground(Ui.ripple(Ui.SUCCESS, Ui.dp(c, 10)));
         LinearLayout.LayoutParams plp = (LinearLayout.LayoutParams) play.getLayoutParams();
         plp.setMargins(Ui.dp(c, 4), 0, Ui.dp(c, 4), 0);
@@ -393,17 +447,15 @@ public class EditorShell extends FrameLayout implements ControlLayer.NativeUi, T
     /** Scene tools as icon buttons: color, lights, orientation, logs, settings, help. */
     private void addSceneTools(Context c, LinearLayout into) {
         if (!inPrefabMode()) {
-            ImageView scenes = Ui.iconButton(c, R.drawable.ic_s2_scenes, Tr.t("scenes", "Scenes"), v -> showScenesMenu(v));
-            scenes.setImageTintList(ColorStateList.valueOf(0xFF64B5F6));
+            ImageView scenes = EdIcons.button(c, R.drawable.ic_s2_scenes, Tr.t("scenes", "Scenes"), v -> showScenesMenu(v));
             Tut.tag(scenes, "tool:scenes");
             into.addView(scenes);
         }
-        ImageView color = Ui.iconButton(c, R.drawable.ic_s2_palette, Tr.t("ui_scene_color", "Scene background color"), v -> sceneColor());
-        color.setImageTintList(ColorStateList.valueOf(0xFFFFB74D));
+        ImageView color = EdIcons.button(c, R.drawable.ic_s2_palette, Tr.t("ui_scene_color", "Scene background color"), v -> sceneColor());
         Tut.tag(color, "tool:color");
         into.addView(color);
         // 3D scenes: a small window that shows what a scene camera sees (tap again to close it)
-        cameraBtn = Ui.iconButton(c, R.drawable.ic_s2_videocam, Tr.t("cprev_title", "Camera preview"), v -> {
+        cameraBtn = EdIcons.button(c, R.drawable.ic_s2_videocam, Tr.t("cprev_title", "Camera preview"), v -> {
             cameraPreview().toggle();
             paintCameraBtn();
         });
@@ -412,34 +464,31 @@ public class EditorShell extends FrameLayout implements ControlLayer.NativeUi, T
         paintCameraBtn();
         cameraBtn.setVisibility(GONE); // shown by refresh3DButtons in a 3D scene
         if (Bridge.ready()) post(this::refresh3DButtons);
-        ImageView light = Ui.iconButton(c, R.drawable.ic_s2_light, Tr.t("lightSettings", "Light settings"), v -> Bridge.query(() -> Bridge.editor().is3DScene(), is3d -> {
+        ImageView light = EdIcons.button(c, R.drawable.ic_s2_light, Tr.t("lightSettings", "Light settings"), v -> Bridge.query(() -> Bridge.editor().is3DScene(), is3d -> {
             if (is3d) Scene3DSettings.show(activity);
             else LightSettings.show(activity);
         }));
-        light.setImageTintList(ColorStateList.valueOf(0xFFFFEE58));
         into.addView(light);
-        ImageView rot = Ui.iconButton(c, R.drawable.ic_s2_screen_rotation, Tr.t("changeOrienation", "Switch portrait / landscape"), v ->
+        ImageView rot = EdIcons.button(c, R.drawable.ic_s2_screen_rotation, Tr.t("changeOrienation", "Switch portrait / landscape"), v ->
                 Dialogs.confirm(activity, Tr.t("changeOrienation", "Change orientation"),
                         Tr.t("editorRestartNote", "The scenes will be saved and reopened."), null,
                         () -> Bridge.gl(() -> Bridge.controls().actionToggleOrientation())));
         into.addView(rot);
-        into.addView(Ui.iconButton(c, R.drawable.ic_s2_logs, Tr.t("ui_logs", "Logs"), v -> { files.openLogs(); panels.show(files); }));
-        ImageView set = Ui.iconButton(c, R.drawable.ic_s2_settings, Tr.t("settings", "Settings"), v -> panels.show(settings));
+        into.addView(EdIcons.button(c, R.drawable.ic_s2_logs, Tr.t("ui_logs", "Logs"), v -> { files.openLogs(); panels.show(files); }));
+        ImageView set = EdIcons.button(c, R.drawable.ic_s2_settings, Tr.t("settings", "Settings"), v -> panels.show(settings));
         Tut.tag(set, "tool:settings");
         into.addView(set);
-        ImageView coll = Ui.iconButton(c, R.drawable.ic_s2_collections, Tr.t("ui_collections", "Collections (free assets)"), v ->
+        ImageView coll = EdIcons.button(c, R.drawable.ic_s2_collections, Tr.t("ui_collections", "Collections (free assets)"), v ->
                 Bridge.query(() -> Bridge.editor().getProject().getPath(), p -> CollectionsDialog.show(activity, new java.io.File(p), files::refreshList)));
-        coll.setImageTintList(ColorStateList.valueOf(0xFF81C784));
         Tut.tag(coll, "tool:collections");
         into.addView(coll);
         // World Builder: the 3D world editor (its worlds can be shown in a scene with the World element)
-        ImageView wb = Ui.iconButton(c, R.drawable.ic_s2_build, Tr.t("home_world_builder", "World Builder"), v -> com.star4droid.star2d.WorldBuilderActivity.open(activity, null, -1));
+        ImageView wb = EdIcons.button(c, R.drawable.ic_s2_build, Tr.t("home_world_builder", "World Builder"), v -> com.star4droid.star2d.WorldBuilderActivity.open(activity, null, -1));
         wb.setImageTintList(ColorStateList.valueOf(0xFFBCAAA4));
         Tut.tag(wb, "tool:world_builder");
         into.addView(wb);
-        ImageView trs = Ui.iconButton(c, R.drawable.ic_s2_text, Tr.t("strings_title", "Game translations"), v ->
+        ImageView trs = EdIcons.button(c, R.drawable.ic_s2_text, Tr.t("strings_title", "Game translations"), v ->
                 Bridge.query(() -> Bridge.editor().getProject().getPath(), p -> StringsDialog.show(activity, new java.io.File(p))));
-        trs.setImageTintList(ColorStateList.valueOf(0xFF4DD0E1));
         into.addView(trs);
         // No ads: one short video = one hour without ads (only in builds with ads, for users without a paid balance)
         ImageView noAds = NoAdsDialog.button(activity);
@@ -447,7 +496,7 @@ public class EditorShell extends FrameLayout implements ControlLayer.NativeUi, T
             Tut.tag(noAds, "tool:no_ads");
             into.addView(noAds);
         }
-        into.addView(Ui.iconButton(c, R.drawable.ic_s2_help, Tr.t("ui_help", "Help"), v -> Help.show(activity)));
+        into.addView(EdIcons.button(c, R.drawable.ic_s2_help, Tr.t("ui_help", "Help"), v -> Help.show(activity)));
     }
 
     private LinearLayout buildTabsBar(Context c) {
@@ -508,7 +557,7 @@ public class EditorShell extends FrameLayout implements ControlLayer.NativeUi, T
         t.setClickable(true);
 
         // add (accent)
-        ImageView add = Ui.iconButton(c, R.drawable.ic_s2_add, Tr.t("ui_add_element", "Add element"), v -> panels.toggle(addItem));
+        ImageView add = EdIcons.button(c, R.drawable.ic_s2_add, Tr.t("ui_add_element", "Add element"), v -> panels.toggle(addItem));
         add.setBackground(Ui.ripple(Ui.ACCENT, Ui.dp(c, 10)));
         Tut.tag(add, "tool:add");
         t.addView(add);
@@ -539,15 +588,15 @@ public class EditorShell extends FrameLayout implements ControlLayer.NativeUi, T
         t.addView(axisGroup);
 
         t.addView(gap(c, vertical));
-        t.addView(Ui.iconButton(c, R.drawable.ic_s2_copy, Tr.t("ui_duplicate", "Duplicate"), v -> duplicateSelected()));
-        lockBtn = Ui.iconButton(c, R.drawable.ic_s2_lock_open, Tr.t("ui_lock", "Lock / unlock"), v -> toggleLock());
+        t.addView(EdIcons.button(c, R.drawable.ic_s2_copy, Tr.t("ui_duplicate", "Duplicate"), v -> duplicateSelected()));
+        lockBtn = EdIcons.button(c, R.drawable.ic_s2_lock_open, Tr.t("ui_lock", "Lock / unlock"), v -> toggleLock());
         t.addView(lockBtn);
-        ImageView del = Ui.iconButton(c, R.drawable.ic_s2_delete, Tr.t("delete", "Delete"), v -> deleteSelected());
+        ImageView del = EdIcons.button(c, R.drawable.ic_s2_delete, Tr.t("delete", "Delete"), v -> deleteSelected());
         del.setImageTintList(ColorStateList.valueOf(0xFFFF8A80));
         t.addView(del);
-        t.addView(Ui.iconButton(c, R.drawable.ic_s2_camera, Tr.t("ui_center_camera", "Center camera"), v -> Bridge.gl(() -> Bridge.editor().centerCamera())));
+        t.addView(EdIcons.button(c, R.drawable.ic_s2_camera, Tr.t("ui_center_camera", "Center camera"), v -> Bridge.gl(() -> Bridge.editor().centerCamera())));
         // 3D scenes only: 3D world / 2D layer switch (the icon shows what is being edited) and the 3D view menu
-        layerBtn = Ui.iconButton(c, R.drawable.ic_s2_cube, Tr.t("s3v_layer", "Switch 3D world / 2D layer editing"), v -> Bridge.query(() -> {
+        layerBtn = EdIcons.button(c, R.drawable.ic_s2_cube, Tr.t("s3v_layer", "Switch 3D world / 2D layer editing"), v -> Bridge.query(() -> {
             com.star4droid.star2d.editor.three.Editor3D e = Bridge.editor().get3D();
             if (e == null) return null;
             e.setEdit2D(!e.edit2D);
@@ -558,13 +607,13 @@ public class EditorShell extends FrameLayout implements ControlLayer.NativeUi, T
             refresh3DButtons();
         }));
         t.addView(layerBtn);
-        view3dBtn = Ui.iconButton(c, R.drawable.ic_s2_view3d, Tr.t("s3v_title", "3D view"), v -> Scene3DSettings.viewMenu(activity, v));
+        view3dBtn = EdIcons.button(c, R.drawable.ic_s2_view3d, Tr.t("s3v_title", "3D view"), v -> Scene3DSettings.viewMenu(activity, v));
         view3dBtn.setImageTintList(ColorStateList.valueOf(0xFF42A5F5));
         t.addView(view3dBtn);
         Scene3DSettings.onLayerChanged = this::refresh3DButtons;
         refresh3DButtons();
         // build errors: only there when the last build failed; opens / closes the console
-        consoleBtn = Ui.iconButton(c, R.drawable.ic_s2_bug, Tr.t("console_title", "Errors"), v -> {
+        consoleBtn = EdIcons.button(c, R.drawable.ic_s2_bug, Tr.t("console_title", "Errors"), v -> {
             if (console.getVisibility() == VISIBLE) console.hide();
             else console.reveal();
         });
@@ -607,12 +656,10 @@ public class EditorShell extends FrameLayout implements ControlLayer.NativeUi, T
             layerBtn.setVisibility(vis);
             view3dBtn.setVisibility(vis);
             if (st != null && st == 2) {
-                layerBtn.setImageResource(R.drawable.ic_s2_layer2d);
-                layerBtn.setImageTintList(ColorStateList.valueOf(0xFFFFB74D));
+                EdIcons.set(layerBtn, R.drawable.ic_s2_layer2d, 0xFFFFB74D);
                 layerBtn.setSelected(true);
             } else {
-                layerBtn.setImageResource(R.drawable.ic_s2_cube);
-                layerBtn.setImageTintList(ColorStateList.valueOf(0xFF4DD0E1));
+                EdIcons.set(layerBtn, R.drawable.ic_s2_cube, 0xFF4DD0E1);
                 layerBtn.setSelected(false);
             }
         });
@@ -635,7 +682,7 @@ public class EditorShell extends FrameLayout implements ControlLayer.NativeUi, T
     }
 
     private void addTool(Context c, LinearLayout t, String mode, int icon, String label) {
-        ImageView b = Ui.iconButton(c, icon, label, v -> setTool(mode));
+        ImageView b = EdIcons.button(c, icon, label, v -> setTool(mode));
         b.setTag(mode);
         Tut.tag(b, "tool:" + mode);
         t.addView(b);
@@ -1292,6 +1339,7 @@ public class EditorShell extends FrameLayout implements ControlLayer.NativeUi, T
 
     private void updateVisibility() {
         setVisibility(projectOpen && !playing && !toolOpen ? VISIBLE : GONE);
+        post(this::fitCanvas); // full screen while the shell is hidden, the middle again when it shows
     }
 
     /** A full-screen LibGDX tool opened / closed (see TestApp.NativeHooks): hide the editor chrome while it is open, restore it on close. */
@@ -1339,8 +1387,11 @@ public class EditorShell extends FrameLayout implements ControlLayer.NativeUi, T
         if (com.star4droid.star2d.ui.tutorial.Tutorial.onBack(activity)) return true;
         if (panels.current() != null) {
             if (panels.current() instanceof FilesPanel && files.goUp()) return true;
-            panels.hide();
-            return true;
+            // the dock stays (the canvas is never under it): Back only closes the add sheet or a maximized dock
+            if (panels.isMaximized() || panels.current() == addItem) {
+                panels.hide();
+                return true;
+            }
         }
         if (inPrefabMode()) {
             leavePrefab();

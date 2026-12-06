@@ -40,9 +40,15 @@ public final class Ui {
     public static final int SURFACE_2 = 0xFF292D33;
     public static final int SURFACE_3 = 0xFF333840;
     public static final int BORDER = 0xFF3A4048;
-    public static final int ACCENT = 0xFF2196F3;
-    public static final int ACCENT_DARK = 0xFF1976D2;
-    public static final int ACCENT_SOFT = 0x332196F3;
+    // the theme color (Settings > Theme color, see Theme): not final, set at start-up
+    public static int ACCENT = 0xFF2196F3;
+    public static int ACCENT_DARK = 0xFF1565C0;
+    public static int ACCENT_SOFT = 0x332196F3;
+    public static int ACCENT_GLOW = 0x662196F3;
+    /** The accent, lighter: links and highlighted text on dark surfaces. */
+    public static int ACCENT_TEXT = 0xFF7CC0F7;
+    /** Text and icons on an accent background. */
+    public static int ON_ACCENT = 0xFFFFFFFF;
     public static final int TEXT = 0xFFF2F4F7;
     public static final int TEXT_2 = 0xFFB0B6BF;
     public static final int TEXT_3 = 0xFF7D8590;
@@ -124,10 +130,17 @@ public final class Ui {
         return d;
     }
 
+    /** The theme color as a soft diagonal gradient (primary buttons, selected chips). */
+    public static GradientDrawable accentGradient(Context c, float radiusPx) {
+        GradientDrawable d = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[]{Theme.lighten(ACCENT, 0.08f), ACCENT_DARK});
+        d.setCornerRadius(radiusPx);
+        return d;
+    }
+
     /** Background with a ripple on press. */
     public static Drawable ripple(int color, float radiusPx) {
         GradientDrawable mask = rounded(Color.WHITE, radiusPx);
-        return new RippleDrawable(ColorStateList.valueOf(0x33FFFFFF), color == 0 ? null : rounded(color, radiusPx), mask);
+        return new RippleDrawable(ColorStateList.valueOf(ACCENT_SOFT), color == 0 ? null : rounded(color, radiusPx), mask);
     }
 
     /** Selected / normal state background for toggle buttons. */
@@ -135,6 +148,8 @@ public final class Ui {
         StateListDrawable s = new StateListDrawable();
         s.addState(new int[]{android.R.attr.state_selected}, rounded(ACCENT_SOFT, dp(c, 8), ACCENT, dp(c, 1)));
         s.addState(new int[]{}, rounded(0x00000000, dp(c, 8)));
+        s.setEnterFadeDuration(140);
+        s.setExitFadeDuration(180);
         return new RippleDrawable(ColorStateList.valueOf(0x33FFFFFF), s, rounded(Color.WHITE, dp(c, 8)));
     }
 
@@ -181,6 +196,7 @@ public final class Ui {
             b.setOnLongClickListener(v -> { toast(c, tooltip.toString()); return true; });
         }
         b.setOnClickListener(l);
+        Motion.press(b, 0.86f);
         return b;
     }
 
@@ -232,20 +248,21 @@ public final class Ui {
         b.setMinimumHeight(h);
         b.setPadding(dp(c, 12), 0, dp(c, 14), 0);
         b.setBackground(primary
-                ? new RippleDrawable(ColorStateList.valueOf(0x33FFFFFF), rounded(ACCENT, dp(c, 8)), null)
-                : new RippleDrawable(ColorStateList.valueOf(0x33FFFFFF), rounded(SURFACE_2, dp(c, 8), BORDER, dp(c, 1)), null));
+                ? new RippleDrawable(ColorStateList.valueOf(0x40FFFFFF), accentGradient(c, dp(c, 10)), null)
+                : new RippleDrawable(ColorStateList.valueOf(ACCENT_SOFT), rounded(SURFACE_2, dp(c, 10), BORDER, dp(c, 1)), null));
         if (icon != 0) {
-            ImageView i = smallIcon(c, icon, TEXT, 18);
+            ImageView i = smallIcon(c, icon, primary ? ON_ACCENT : TEXT, 18);
             LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams) i.getLayoutParams();
             lp.setMarginEnd(dp(c, 6));
             b.addView(i);
         }
-        TextView t = text(c, label, 14, TEXT);
+        TextView t = text(c, label, 14, primary ? ON_ACCENT : TEXT);
         t.setTypeface(primary ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT);
         t.setMaxLines(1);
         b.addView(t);
         b.setClickable(true);
         b.setOnClickListener(l);
+        Motion.press(b, 0.95f);
         b.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, h));
         return b;
     }
@@ -279,9 +296,20 @@ public final class Ui {
         e.setTextSize(14);
         e.setSingleLine(true);
         e.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
-        e.setBackground(rounded(0xFF121417, dp(c, 7), BORDER, dp(c, 1)));
+        e.setBackground(fieldBg(c));
+        e.setHighlightColor(ACCENT_GLOW);
         e.setPadding(dp(c, 10), dp(c, 7), dp(c, 10), dp(c, 7));
         return e;
+    }
+
+    /** Text field background: the border lights up in the theme color while the field has the focus. */
+    public static Drawable fieldBg(Context c) {
+        StateListDrawable s = new StateListDrawable();
+        s.addState(new int[]{android.R.attr.state_focused}, rounded(0xFF101215, dp(c, 8), ACCENT, dp(c, 1.5f)));
+        s.addState(new int[]{}, rounded(0xFF121417, dp(c, 8), BORDER, dp(c, 1)));
+        s.setEnterFadeDuration(120);
+        s.setExitFadeDuration(160);
+        return s;
     }
 
     public static View divider(Context c) {
@@ -342,6 +370,7 @@ public final class Ui {
                 if (b - t != ob - ot) decor.post(fit);
             });
             decor.post(fit);
+            Motion.popIn(decor);
         } catch (Throwable ignored) {
         }
         return d;

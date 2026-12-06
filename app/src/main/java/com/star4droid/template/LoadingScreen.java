@@ -18,10 +18,12 @@ public class LoadingScreen extends Activity {
 	volatile boolean timerEnded = false,extracted=false,crashDone=false;
 	String path="",scene="scene1";
 	SharedPreferences sh;
+	LoadingArt art;
 	@Override
 	protected void onCreate(Bundle bundle) {
 		super.onCreate(bundle);
-		setContentView(R.layout.loading_screen);
+		art = new LoadingArt(this);
+		setContentView(art);
 		if(getIntent().hasExtra("path")&&!getIntent().getStringExtra("path").equals("")){
 			extracted = true;
 			path = getIntent().getStringExtra("path");
@@ -57,7 +59,7 @@ public class LoadingScreen extends Activity {
 				} catch(final Exception e){
 					sh.edit().remove("version").commit();
 					runOnUiThread(new Runnable(){ public void run(){
-						((TextView)findViewById(R.id.text)).setText("error :\n"+Utils.getStackTraceString(e));
+						art.setError("error :\n"+Utils.getStackTraceString(e));
 					}});
 				}
 			}
@@ -90,6 +92,7 @@ public class LoadingScreen extends Activity {
 			intent.setClass(this,MainActivity.class);
 			opened = true;
 			startActivity(intent);
+			overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);
 			finish();
 		}
 	}

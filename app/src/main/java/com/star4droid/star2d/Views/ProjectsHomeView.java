@@ -111,8 +111,13 @@ public class ProjectsHomeView extends FrameLayout {
             refresh();
             host.openProject(dir);
         }));
+        themePrimary(findViewById(R.id.btn_new_project));
+        com.star4droid.star2d.ui.Motion.press(findViewById(R.id.btn_open), 0.95f);
+        View logo = findViewById(R.id.home_logo);
+        if (logo.getBackground() != null) logo.getBackground().mutate().setTint(Ui.ACCENT);
         buildHomeGrid();
-        selectTab(P_HOME);
+        selectTab(com.star4droid.star2d.ui.Theme.reopenSettings ? P_SETTINGS : P_HOME);
+        com.star4droid.star2d.ui.Theme.reopenSettings = false;
         refresh();
         askLanguageOnFirstRun();
     }
@@ -162,6 +167,8 @@ public class ProjectsHomeView extends FrameLayout {
             View card = LayoutInflater.from(activity).inflate(R.layout.home_item_template, list, false);
             ((TextView) card.findViewById(R.id.template_title)).setText(t.title);
             ((TextView) card.findViewById(R.id.template_tag)).setText(t.tag);
+            themeTag(card.findViewById(R.id.template_tag));
+            themePrimary(card.findViewById(R.id.template_use));
             ((TextView) card.findViewById(R.id.template_desc)).setText(t.description);
             TextView start = card.findViewById(R.id.template_use);
             start.setText(T("home_start_lesson", "▶ Start lesson"));
@@ -210,6 +217,7 @@ public class ProjectsHomeView extends FrameLayout {
         t.addView(l, lp);
         t.setContentDescription(label);
         t.setOnClickListener(v -> action.run());
+        com.star4droid.star2d.ui.Motion.press(t, 0.95f);
         FrameLayout f = new FrameLayout(activity);
         f.addView(t, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         return f;
@@ -314,7 +322,13 @@ public class ProjectsHomeView extends FrameLayout {
             boolean sel = i == index;
             tabs[i].setBackgroundResource(sel ? R.drawable.home_tab_selected : 0);
             tabs[i].setCompoundDrawableTintList(ColorStateList.valueOf(color(sel ? R.color.home_text : R.color.home_text_secondary)));
+            boolean was = pages[i].getVisibility() == VISIBLE;
             pages[i].setVisibility(sel ? VISIBLE : GONE);
+            if (sel && !was) {
+                // the page rises in; on Home the tiles follow one after the other
+                if (i == P_HOME) com.star4droid.star2d.ui.Motion.stagger((ViewGroup) findViewById(R.id.home_grid), 8);
+                else com.star4droid.star2d.ui.Motion.rise(pages[i], 0);
+            }
         }
         if (index == P_HOME) refreshBadge();
     }
@@ -508,7 +522,10 @@ public class ProjectsHomeView extends FrameLayout {
             row.setOnClickListener(v -> openProject(project));
             View menu = row.findViewById(R.id.project_menu);
             menu.setOnClickListener(v -> showProjectMenu(project, menu));
+            com.star4droid.star2d.ui.Motion.press(row, 0.98f);
             projectsList.addView(row);
+            // the first rows rise in one after the other
+            if (i < 10 && search.getText().length() == 0) com.star4droid.star2d.ui.Motion.rise(row, 35L * (i - shownRows));
         }
         shownRows = end;
     }
@@ -587,6 +604,8 @@ public class ProjectsHomeView extends FrameLayout {
             View card = inflater.inflate(R.layout.home_item_template, list, false);
             ((TextView) card.findViewById(R.id.template_title)).setText(T("tpl_" + folder + "_title", info[0]));
             ((TextView) card.findViewById(R.id.template_tag)).setText(T("tpl_" + folder + "_tag", info[1]));
+            themeTag(card.findViewById(R.id.template_tag));
+            themePrimary(card.findViewById(R.id.template_use));
             ((TextView) card.findViewById(R.id.template_desc)).setText(T("tpl_" + folder + "_desc", info[2]));
             ((TextView) card.findViewById(R.id.template_use)).setText(T("home_use_template", "+ Use Template"));
             card.findViewById(R.id.template_use).setOnClickListener(v -> useTemplate(folder));
@@ -687,6 +706,14 @@ public class ProjectsHomeView extends FrameLayout {
 
     private void setupSettings() {
         SharedPreferences prefs = prefs();
+        // Theme color: a card at the top of the settings (under the title and subtitle)
+        try {
+            LinearLayout settingsCol = (LinearLayout) ((ViewGroup) findViewById(R.id.page_settings)).getChildAt(0);
+            LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            tl.topMargin = dp(18);
+            settingsCol.addView(com.star4droid.star2d.ui.ThemePicker.card(activity), Math.min(2, settingsCol.getChildCount()), tl);
+        } catch (Throwable ignored) {
+        }
         ((TextView) findViewById(R.id.setting_notif_label)).setText(T("sc_notif_lang", "Notification language"));
         findViewById(R.id.setting_notif_lang).setOnClickListener(v -> com.star4droid.star2d.suda.Social.askNotifLang(activity, this::updateNotifLangRow));
         updateNotifLangRow();
@@ -928,7 +955,25 @@ public class ProjectsHomeView extends FrameLayout {
     }
 
     private int color(int id) {
+        // the theme color (Settings > Theme color) replaces the fixed blue of the layouts
+        if (id == R.color.home_accent) return Ui.ACCENT;
+        if (id == R.color.home_accent_dark) return Ui.ACCENT_DARK;
         return ContextCompat.getColor(activity, id);
+    }
+
+    /** A primary button of the layouts in the theme color, pressing in when touched. */
+    private void themePrimary(View v) {
+        if (v == null) return;
+        v.setBackground(new android.graphics.drawable.RippleDrawable(ColorStateList.valueOf(0x40FFFFFF), Ui.accentGradient(activity, dp(10)), null));
+        if (v instanceof TextView) ((TextView) v).setTextColor(Ui.ON_ACCENT);
+        com.star4droid.star2d.ui.Motion.press(v, 0.95f);
+    }
+
+    /** The small tag of a template card in the theme color. */
+    private void themeTag(TextView t) {
+        if (t == null) return;
+        t.setTextColor(Ui.ACCENT_TEXT);
+        t.setBackground(Ui.rounded(Ui.ACCENT_SOFT, dp(8), Ui.ACCENT, Math.max(1, dp(1))));
     }
 
     private int dp(int value) {

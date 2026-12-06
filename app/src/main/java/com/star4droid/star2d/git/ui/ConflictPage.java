@@ -187,7 +187,7 @@ public final class ConflictPage {
             c.addView(t);
             LinearLayout sides = Ui.isLandscape(g.a) ? Ui.row(g.a) : Ui.column(g.a);
             sides.addView(side(T("git_mine", "Mine"), h.ours, 0x224CAF50, h.choice == 1 || h.choice == 3), sideParams());
-            sides.addView(side(T("git_theirs", "GitHub's"), h.theirs, 0x222196F3, h.choice == 2 || h.choice == 3), sideParams());
+            sides.addView(side(T("git_theirs", "GitHub's"), h.theirs, ((com.star4droid.star2d.ui.Ui.ACCENT & 0x00FFFFFF) | 0x22000000), h.choice == 2 || h.choice == 3), sideParams());
             c.addView(sides, Ui.matchWrap());
             LinearLayout row = Ui.row(g.a);
             row.setPadding(0, Ui.dp(g.a, 8), 0, 0);

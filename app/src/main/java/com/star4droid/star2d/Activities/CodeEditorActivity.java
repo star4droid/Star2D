@@ -60,6 +60,27 @@ public class CodeEditorActivity extends AppCompatActivity {
 		} catch(Throwable ignored){}
 	}
 
+	/** The editor's bars in the app's look and theme color (same places and sizes as the layout). */
+	private void restyle(){
+		try {
+			int r8 = com.star4droid.star2d.ui.Ui.dp(this,8);
+			findViewById(R.id.linear2).setBackgroundColor(com.star4droid.star2d.ui.Ui.SURFACE);
+			findViewById(R.id.linear3).setBackgroundColor(com.star4droid.star2d.ui.Ui.SURFACE);
+			findViewById(R.id.linear5).setBackgroundColor(com.star4droid.star2d.ui.Ui.BORDER);
+			findViewById(R.id.hint_bar).setBackgroundColor(com.star4droid.star2d.ui.Ui.SURFACE_2);
+			View sv = findViewById(R.id.save);
+			sv.setBackground(new android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(0x40FFFFFF),
+					com.star4droid.star2d.ui.Ui.accentGradient(this, r8), null));
+			com.star4droid.star2d.ui.Motion.press(sv, 0.95f);
+			for(int id : new int[]{R.id.info, R.id.format, R.id.rotate, R.id.back, R.id.keyboard}){
+				View b = findViewById(id);
+				if(b == null) continue;
+				b.setBackground(com.star4droid.star2d.ui.Ui.ripple(0, r8));
+				com.star4droid.star2d.ui.Motion.press(b, 0.86f);
+			}
+		} catch(Throwable ignored){}
+	}
+
 	CodeEditor editor;
 	SmartEditor smart;
 	String path;
@@ -170,8 +191,12 @@ public class CodeEditorActivity extends AppCompatActivity {
 						editor.insertText(""+c,1);
 				}
 			});
+			text.setGravity(android.view.Gravity.CENTER);
+			text.setBackground(com.star4droid.star2d.ui.Ui.ripple(0, com.star4droid.star2d.ui.Ui.dp(this,8)));
+			com.star4droid.star2d.ui.Motion.press(text, 0.85f);
 			symbolsLinear.addView(text);
 		}
+		restyle();
 		
 		try {
 		File file = new File(path);

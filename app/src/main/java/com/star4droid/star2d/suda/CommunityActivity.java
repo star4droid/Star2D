@@ -153,9 +153,11 @@ public class CommunityActivity extends Activity implements PostView.Host {
             f.setLayoutParams(new RecyclerView.LayoutParams(-1, -2));
             return new RecyclerView.ViewHolder(f) {};
         }
+        private final int[] risen = {-1};
         @Override public void onBindViewHolder(RecyclerView.ViewHolder h, int i) {
             FrameLayout f = (FrameLayout) h.itemView;
             f.removeAllViews();
+            com.star4droid.star2d.ui.Motion.riseOnce(h.itemView, i, risen);
             int t = getItemViewType(i);
             View v;
             if (t == T_COMPOSER) v = composerRow();

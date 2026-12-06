@@ -151,12 +151,15 @@ public class PanelHost extends FrameLayout {
     }
 
     public boolean isShowing(Panel p) {
-        return getVisibility() == VISIBLE && current == p;
+        return getVisibility() == VISIBLE && !hiding && current == p;
     }
 
     public Panel current() {
-        return getVisibility() == VISIBLE ? current : null;
+        return getVisibility() == VISIBLE && !hiding ? current : null;
     }
+
+    /** True while the sheet slides out (it is still on screen but already closed). */
+    private boolean hiding;
 
     /** Show the panel, or hide it if it is already showing (toggle). */
     public void toggle(Panel p) {
@@ -166,6 +169,12 @@ public class PanelHost extends FrameLayout {
 
     public void show(Panel p) {
         Context c = getContext();
+        if (hiding) {
+            // opened again while sliding out: finish closing the old one now
+            hiding = false;
+            sheet.animate().cancel();
+            if (current != null && current != p) current.onHidden();
+        }
         if (current != null && current != p) current.onHidden();
         current = p;
         navScroll.setVisibility(GONE);
@@ -177,24 +186,50 @@ public class PanelHost extends FrameLayout {
         View v = p.view(c);
         if (v.getParent() instanceof ViewGroup) ((ViewGroup) v.getParent()).removeView(v);
         body.addView(v, Ui.match());
+        // the panel's rows rise in one after the other
+        ViewGroup rows = rowsOf(v, 0);
+        if (rows != null) Motion.stagger(rows, 8);
         layoutSheet();
         setVisibility(VISIBLE);
         sheet.setAlpha(0f);
         sheet.setTranslationY(Ui.isLandscape(c) ? 0 : Ui.dp(c, 40));
         sheet.setTranslationX(Ui.isLandscape(c) ? (Ui.isRtl(c) ? -Ui.dp(c, 40) : Ui.dp(c, 40)) : 0);
-        sheet.animate().alpha(1f).translationX(0).translationY(0).setDuration(170).start();
+        sheet.animate().alpha(1f).translationX(0).translationY(0).setDuration(220).setInterpolator(Motion.EMPHASIZED).start();
         p.onShown();
         if (onVisibilityChanged != null) onVisibilityChanged.run();
     }
 
+    /** The first group with several children under single-child wrappers (scroll views, frames). */
+    private static ViewGroup rowsOf(View v, int depth) {
+        if (!(v instanceof ViewGroup) || depth > 3) return null;
+        ViewGroup g = (ViewGroup) v;
+        if (g.getChildCount() > 1) return g instanceof android.widget.LinearLayout ? g : null;
+        return g.getChildCount() == 1 ? rowsOf(g.getChildAt(0), depth + 1) : null;
+    }
+
     public void hide() {
-        if (getVisibility() != VISIBLE) return;
-        Panel p = current;
-        setVisibility(GONE);
-        navScroll.setVisibility(GONE);
-        body.removeAllViews();
-        if (p != null) p.onHidden();
-        if (onVisibilityChanged != null) onVisibilityChanged.run();
+        if (getVisibility() != VISIBLE || hiding) return;
+        final Panel p = current;
+        hiding = true;
+        Context c = getContext();
+        // slides back the way it came in, then goes away
+        sheet.animate().cancel();
+        sheet.animate().alpha(0f)
+                .translationY(Ui.isLandscape(c) ? 0 : Ui.dp(c, 32))
+                .translationX(Ui.isLandscape(c) ? (Ui.isRtl(c) ? -Ui.dp(c, 32) : Ui.dp(c, 32)) : 0)
+                .setDuration(Motion.enabled(this) ? 150 : 0)
+                .withEndAction(() -> {
+                    if (!hiding) return;
+                    hiding = false;
+                    setVisibility(GONE);
+                    sheet.setAlpha(1f);
+                    sheet.setTranslationX(0);
+                    sheet.setTranslationY(0);
+                    navScroll.setVisibility(GONE);
+                    body.removeAllViews();
+                    if (p != null) p.onHidden();
+                    if (onVisibilityChanged != null) onVisibilityChanged.run();
+                }).start();
     }
 
     /** Rebuilds the header buttons of the current panel (a panel with tabs changes them per tab). */

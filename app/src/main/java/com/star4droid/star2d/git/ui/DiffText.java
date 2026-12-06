@@ -28,7 +28,7 @@ public final class DiffText {
                 fg = Ui.TEXT_3;
             } else if (line.startsWith("@@")) {
                 fg = 0xFF64B5F6;
-                bg = 0x1A2196F3;
+                bg = ((com.star4droid.star2d.ui.Ui.ACCENT & 0x00FFFFFF) | 0x1A000000);
             } else if (line.startsWith("+")) {
                 fg = 0xFF81C784;
                 bg = 0x224CAF50;

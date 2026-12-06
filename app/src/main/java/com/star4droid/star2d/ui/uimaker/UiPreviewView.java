@@ -351,7 +351,7 @@ final class UiPreviewView extends View {
             }
             tmp.set(ox + r.x * s + dx, oy + r.y * s + dy, ox + (r.x + r.w) * s + dx, oy + (r.y + r.h) * s + dy);
             p.setStyle(Paint.Style.FILL);
-            p.setColor(sel.locked ? 0x22FFB300 : 0x222196F3);
+            p.setColor(sel.locked ? 0x22FFB300 : ((com.star4droid.star2d.ui.Ui.ACCENT & 0x00FFFFFF) | 0x22000000));
             c.drawRect(tmp, p);
             p.setStyle(Paint.Style.STROKE);
             p.setStrokeWidth(Ui.dp(ctx, 2));

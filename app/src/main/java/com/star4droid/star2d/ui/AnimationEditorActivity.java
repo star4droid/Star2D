@@ -256,7 +256,6 @@ public class AnimationEditorActivity extends AppCompatActivity {
         top.setBackgroundColor(0xFF181A1E);
         top.setPadding(Ui.dp(c, 4), Ui.dp(c, 3), Ui.dp(c, 4), Ui.dp(c, 3));
         ImageView back = Ui.iconButton(c, R.drawable.ic_s2_arrow_back, Tr.t("close", "Close"), v -> onBackPressed());
-        back.setScaleX(Ui.isRtl(c) ? -1 : 1);
         top.addView(back);
         LinearLayout titles = Ui.column(c);
         titles.setPadding(Ui.dp(c, 6), 0, Ui.dp(c, 6), 0);
@@ -304,13 +303,11 @@ public class AnimationEditorActivity extends AppCompatActivity {
         controls.setPadding(Ui.dp(c, 6), Ui.dp(c, 4), Ui.dp(c, 6), Ui.dp(c, 4));
         controls.setGravity(Gravity.CENTER_VERTICAL);
         ImageView prev = Ui.iconButton(c, R.drawable.ic_s2_arrow_back, Tr.t("anim_prev", "Previous frame"), v -> stepBy(-1));
-        prev.setScaleX(Ui.isRtl(c) ? -1 : 1);
         controls.addView(prev);
         playBtn = Ui.iconButton(c, playing ? R.drawable.ic_s2_pause : R.drawable.ic_s2_play, Tr.t("ui_play", "Play"), v -> togglePlay());
         playBtn.setBackground(Ui.ripple(Ui.SUCCESS, Ui.dp(c, 10)));
         controls.addView(playBtn);
         ImageView next = Ui.iconButton(c, R.drawable.ic_s2_arrow_forward, Tr.t("anim_next", "Next frame"), v -> stepBy(1));
-        next.setScaleX(Ui.isRtl(c) ? -1 : 1);
         controls.addView(next);
         controls.addView(new View(c), new LinearLayout.LayoutParams(0, 1, 1));
         durBtn = Ui.text(c, "", 13, Ui.TEXT);

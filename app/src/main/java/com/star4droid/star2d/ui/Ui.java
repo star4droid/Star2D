@@ -90,9 +90,9 @@ public final class Ui {
         }
     }
 
-    /** Arrows that point in a reading direction: mirrored in Arabic (supportsRtl is off, so the system does not do it). */
+    /** Expand chevrons that point in a reading direction. Back and forward arrows are not mirrored: supportsRtl is off, so the layout stays left to right and Back stays on the left. */
     public static boolean isDirectional(int drawable) {
-        return drawable == com.star4droid.star2d.evo.R.drawable.ic_s2_arrow_back || drawable == com.star4droid.star2d.evo.R.drawable.ic_s2_arrow_forward || drawable == com.star4droid.star2d.evo.R.drawable.ic_s2_chevron_right;
+        return drawable == com.star4droid.star2d.evo.R.drawable.ic_s2_chevron_right;
     }
 
     /** Sets a drawable and flips it horizontally when it is a direction arrow and the UI language is right-to-left. */

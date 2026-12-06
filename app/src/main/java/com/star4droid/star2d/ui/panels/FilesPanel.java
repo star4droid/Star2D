@@ -164,7 +164,6 @@ public class FilesPanel implements PanelHost.Panel {
 
         LinearLayout bar = Ui.row(c);
         ImageView up = Ui.iconButton(c, R.drawable.ic_s2_arrow_back, Tr.t("back", "Up"), v -> goUp());
-        up.setScaleX(Ui.isRtl(c) ? -1 : 1);
         bar.addView(up);
         HorizontalScrollView hs = new HorizontalScrollView(c);
         hs.setHorizontalScrollBarEnabled(false);

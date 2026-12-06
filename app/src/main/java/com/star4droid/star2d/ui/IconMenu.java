@@ -79,6 +79,7 @@ public final class IconMenu {
             row.setBackground(Ui.ripple(0, 0));
             if ((Integer) it[0] != 0) {
                 ImageView iv = Ui.smallIcon(c, (Integer) it[0], (Integer) it[1], 20);
+                if ((Integer) it[1] == 0) iv.setImageTintList(null); // color 0: a color icon, shown as it is (a 0 tint hid it)
                 row.addView(iv);
             } else {
                 row.addView(new View(c), new LinearLayout.LayoutParams(Ui.dp(c, 20), 1));

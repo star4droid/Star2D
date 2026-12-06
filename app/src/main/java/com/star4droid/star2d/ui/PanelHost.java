@@ -147,7 +147,9 @@ public class PanelHost extends LinearLayout {
         boolean land = Ui.isLandscape(c);
         removeAllViews();
         setOrientation(land ? HORIZONTAL : VERTICAL);
-        boolean rtl = Ui.isRtl(c);
+        boolean empty = tabs.isEmpty(); // only the bar with "+"
+        minBtn.setVisibility(empty ? GONE : VISIBLE);
+        maxBtn.setVisibility(empty ? GONE : VISIBLE);
         if (land) {
             // grip on the inner edge (toward the canvas)
             LinearLayout col = Ui.column(c);
@@ -160,11 +162,10 @@ public class PanelHost extends LinearLayout {
                 col.addView(Ui.divider(c));
                 col.addView(body, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
             }
-            if (!max) addView(grip, new LinearLayout.LayoutParams(Ui.dp(c, 12), ViewGroup.LayoutParams.MATCH_PARENT));
+            if (!max && !empty) addView(grip, new LinearLayout.LayoutParams(Ui.dp(c, 12), ViewGroup.LayoutParams.MATCH_PARENT));
             addView(col, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f));
-            if (rtl && grip.getParent() == this) { removeView(grip); addView(grip); } // RTL: the canvas is on the right
         } else {
-            if (!max) addView(grip, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(c, 12)));
+            if (!max && !empty) addView(grip, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(c, 12)));
             addView(head, Ui.matchWrap());
             if (!min) {
                 addView(sub, Ui.matchWrap());
@@ -173,7 +174,7 @@ public class PanelHost extends LinearLayout {
             }
         }
         EdIcons.set(minBtn, min ? R.drawable.fl_chevron_up : R.drawable.fl_chevron_down, Ui.TEXT_2);
-        minBtn.setRotation(land ? (rtl ? 90 : -90) : 0);
+        minBtn.setRotation(land ? -90 : 0);
         EdIcons.set(maxBtn, max ? R.drawable.fl_minimize : R.drawable.ic_s2_fit, Ui.TEXT_2);
         minBtn.setContentDescription(min ? Tr.t("ui_restore", "Restore") : Tr.t("ui_minimize", "Minimize"));
         maxBtn.setContentDescription(max ? Tr.t("ui_restore", "Restore") : Tr.t("ui_expand", "Expand"));
@@ -189,7 +190,7 @@ public class PanelHost extends LinearLayout {
         if (max) return land ? new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f)
                 : new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f);
         if (land) {
-            if (min) return new LinearLayout.LayoutParams(Ui.dp(c, 46) + Ui.dp(c, 12), ViewGroup.LayoutParams.MATCH_PARENT);
+            if (min) return new LinearLayout.LayoutParams(Ui.dp(c, 46) + (tabs.isEmpty() ? 0 : Ui.dp(c, 12)), ViewGroup.LayoutParams.MATCH_PARENT);
             int w = (int) (dm.widthPixels * (sizeLand > 0 ? sizeLand : 0.4f));
             w = Math.max(Ui.dp(c, 220), Math.min(dm.widthPixels - Ui.dp(c, 160), w));
             return new LinearLayout.LayoutParams(w, ViewGroup.LayoutParams.MATCH_PARENT);
@@ -236,9 +237,11 @@ public class PanelHost extends LinearLayout {
 
     /** Opens these panels as tabs (the first one selected) without other changes; used for the default dock. */
     public void openTabs(Panel... ps) {
+        boolean wasEmpty = tabs.isEmpty();
         for (Panel p : ps) if (p != null && !tabs.contains(p)) tabs.add(p);
         if (current == null && ps.length > 0) select(ps[0], false);
         refreshTabs();
+        if (wasEmpty && min && !tabs.isEmpty()) { min = false; layoutChanged(); }
         if (getVisibility() != VISIBLE) { setVisibility(VISIBLE); layoutChanged(); }
     }
 
@@ -323,9 +326,9 @@ public class PanelHost extends LinearLayout {
         }
         refreshTabs();
         if (tabs.isEmpty()) {
+            // no tabs left: the dock shrinks to its bar, so "+" is always there to open a panel again
             max = false;
-            min = false;
-            setVisibility(GONE);
+            min = true;
             layoutChanged();
         }
         if (onVisibilityChanged != null) onVisibilityChanged.run();
@@ -414,8 +417,8 @@ public class PanelHost extends LinearLayout {
         Context c = getContext();
         sideTabs.removeAllViews();
         ImageView restore = EdIcons.button(c, R.drawable.fl_chevron_up, Tr.t("ui_restore", "Restore"), v -> setMin(false));
-        restore.setRotation(Ui.isRtl(c) ? 90 : -90);
-        sideTabs.addView(restore);
+        restore.setRotation(-90);
+        if (!tabs.isEmpty()) sideTabs.addView(restore);
         for (Panel p : tabs) {
             ImageView b = EdIcons.button(c, p.icon() == 0 ? R.drawable.ic_s2_info : p.icon(), p.title(), v -> show(p));
             b.setSelected(p == current);
@@ -466,7 +469,7 @@ public class PanelHost extends LinearLayout {
                         return true;
                     case MotionEvent.ACTION_MOVE:
                         float d = (land ? e.getRawX() : e.getRawY()) - start;
-                        if (land && !Ui.isRtl(c)) d = -d;
+                        if (land) d = -d; // the dock is on the right: dragging left makes it wider
                         if (!land) d = -d;
                         int size = (int) (startSize + d);
                         if (land) sizeLand = size / (float) screen;

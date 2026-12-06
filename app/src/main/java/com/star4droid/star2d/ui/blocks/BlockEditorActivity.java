@@ -390,7 +390,6 @@ public class BlockEditorActivity extends AppCompatActivity implements BlockCanva
         top.setBackgroundColor(0xFF181A1E);
         top.setPadding(Ui.dp(c, 4), Ui.dp(c, 3), Ui.dp(c, 4), Ui.dp(c, 3));
         ImageView back = Ui.iconButton(c, R.drawable.ic_s2_arrow_back, Tr.t("close", "Close"), v -> onBackPressed());
-        back.setScaleX(mirror ? -1 : 1);
         Tut.tag(back, "blocks:back");
         top.addView(back);
         LinearLayout titles = Ui.column(c);

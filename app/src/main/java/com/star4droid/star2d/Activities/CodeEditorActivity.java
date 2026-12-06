@@ -132,8 +132,6 @@ public class CodeEditorActivity extends AppCompatActivity {
 			ac.setEnabledAnimation(true);
 			ac.setHighlightMatchedLabel(true);
 		} catch(Throwable ignored){}
-		if(android.text.TextUtils.getLayoutDirectionFromLocale(java.util.Locale.getDefault()) == android.view.View.LAYOUT_DIRECTION_RTL)
-			findViewById(R.id.back).setScaleX(-1f);
 		
 		findViewById(R.id.keyboard).setOnClickListener(v->{
 			if(!showKeyboard())

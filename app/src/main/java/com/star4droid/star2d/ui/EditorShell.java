@@ -294,25 +294,14 @@ public class EditorShell extends FrameLayout implements ControlLayer.NativeUi, T
     private final android.graphics.Rect canvasRect = new android.graphics.Rect();
 
     /**
-     * The LibGDX view (under the shell) gets the bounds of the middle area, so the scene is drawn where it can be
-     * seen and never under the dock or the bars. Full size while the shell is hidden (playing, full-screen tools,
-     * projects screen) or the dock is maximized.
+     * The LibGDX view always keeps the full screen: the bars and the dock lie on top of it. Resizing it to the
+     * middle area stretched the scene, so this only clears any margins left from older builds.
      */
     void fitCanvas() {
         try {
             View gl = activity.findViewById(R.id.editor);
             if (gl == null || !(gl.getLayoutParams() instanceof ViewGroup.MarginLayoutParams)) return;
             int l = 0, t = 0, r = 0, b = 0;
-            if (getVisibility() == VISIBLE && middle != null && middle.getVisibility() == VISIBLE && middle.getWidth() > 0 && middle.getHeight() > 0) {
-                int[] a = new int[2], f = new int[2];
-                middle.getLocationInWindow(a);
-                View frame = (View) gl.getParent();
-                frame.getLocationInWindow(f);
-                l = a[0] - f[0];
-                t = a[1] - f[1];
-                r = frame.getWidth() - l - middle.getWidth();
-                b = frame.getHeight() - t - middle.getHeight();
-            }
             if (canvasRect.left == l && canvasRect.top == t && canvasRect.right == r && canvasRect.bottom == b) return;
             canvasRect.set(l, t, r, b);
             ViewGroup.MarginLayoutParams lp = (ViewGroup.MarginLayoutParams) gl.getLayoutParams();
@@ -386,7 +375,6 @@ public class EditorShell extends FrameLayout implements ControlLayer.NativeUi, T
         LinearLayout top = bar(c);
         final boolean pm = inPrefabMode();
         ImageView back = EdIcons.button(c, R.drawable.ic_s2_arrow_back, pm ? Tr.t("prefab_leave", "Leave prefab") : Tr.t("exit", "Exit"), v -> exitProject());
-        back.setScaleX(Ui.isRtl(c) ? -1 : 1);
         Tut.tag(back, "top:exit");
         top.addView(back);
 

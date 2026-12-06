@@ -518,7 +518,6 @@ public class BlockCreatorActivity extends AppCompatActivity {
         top.setBackgroundColor(0xFF181A1E);
         top.setPadding(Ui.dp(c, 4), Ui.dp(c, 3), Ui.dp(c, 4), Ui.dp(c, 3));
         ImageView b = Ui.iconButton(c, R.drawable.ic_s2_arrow_back, Tr.t("close", "Close"), back);
-        b.setScaleX(rtl ? -1 : 1);
         top.addView(b);
         TextView t = Ui.text(c, title, 16, Ui.TEXT);
         t.setTypeface(Typeface.DEFAULT_BOLD);

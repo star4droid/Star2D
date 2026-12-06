@@ -19,7 +19,7 @@
 - Skybox image: Sky Image opens the image picker (enter folders, go back, thumbnails); choosing an image switches the sky to Image.
 
 **New look**
-- Editor dock: panels open as tabs next to the canvas (under it in portrait, at its side in landscape), never over it; "+" opens another panel, ✕ closes a tab, the grip resizes the dock, and it can be minimized or maximized. The tools are a docked bar (portrait) or column (landscape), and the canvas fits the space left.
+- Editor dock: panels open as tabs on top of the canvas (at the bottom in portrait, at the side in landscape), and the scene keeps its full size; "+" opens another panel, ✕ closes a tab, the grip resizes the dock, and it can be minimized or maximized. The tools are a docked bar (portrait) or column (landscape). With every tab closed, the dock keeps its bar with "+".
 - Editor icons from Fluent UI System Icons (MIT); the project menu and the file / folder menus show an icon for each item.
 - Home cards come alive: floating book, cap and island, a swinging bell, drifting clouds, rising hearts, chat bubbles and twinkling stars; the characters were taken out of the pictures, and the "watch an ad" banner is taller.
 - Projects, Templates, Learn and Settings pages: the engine icon and name fade out and a back button fades in at their place.
@@ -78,7 +78,7 @@
 - صورة السماء: إعداد Sky Image يفتح منتقي الصور (الدخول للمجلدات والرجوع وصور مصغرة)، واختيار صورة يحوّل السماء إلى صورة.
 
 **شكل جديد**
-- لوحات المحرر مثبتة: تُفتح اللوحات كتبويبات بجانب مساحة المشهد (تحتها في الوضع العمودي، وبجانبها في الأفقي) ولا تغطيها أبداً. زر "+" يفتح لوحة أخرى، و✕ يغلق التبويب، والمقبض يغيّر الحجم، ويمكن تصغيرها أو تكبيرها. الأدوات في شريط مثبت (عمودي) أو عمود (أفقي)، ومساحة المشهد تأخذ ما تبقى.
+- لوحات المحرر مثبتة: تُفتح اللوحات كتبويبات فوق المشهد (في الأسفل بالوضع العمودي، وعلى الجانب بالأفقي) ويبقى المشهد بحجمه الكامل. زر "+" يفتح لوحة أخرى، و✕ يغلق التبويب، والمقبض يغيّر الحجم، ويمكن تصغيرها أو تكبيرها. الأدوات في شريط مثبت (عمودي) أو عمود (أفقي)، وعند إغلاق كل التبويبات يبقى شريطها مع زر "+".
 - أيقونات المحرر من Fluent UI System Icons (رخصة MIT)، وقائمة المشروع وقوائم الملفات والمجلدات تظهر بأيقونة لكل خيار.
 - بطاقات الرئيسية صارت حية: كتاب وقبعة وجزيرة تطفو، جرس يتأرجح، غيوم تتحرك، قلوب تصعد، فقاعات محادثة ونجوم تلمع. أُزيلت الشخصيات من الصور، وصار بنر مشاهدة الإعلان أطول.
 - صفحات المشاريع والقوالب والتعلم والإعدادات: أيقونة المحرك واسمه يختفيان بتلاشٍ ويظهر زر رجوع مكانهما.

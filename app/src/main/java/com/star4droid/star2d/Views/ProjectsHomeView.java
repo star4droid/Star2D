@@ -1253,7 +1253,6 @@ public class ProjectsHomeView extends FrameLayout {
             headerBack.setPadding(dp(9), dp(9), dp(9), dp(9));
             headerBack.setBackground(Ui.rounded(0xFF1E2430, dp(21), 0xFF2C3442, Math.max(1, dp(1))));
             headerBack.setContentDescription(T("back", "Back"));
-            if (Ui.isRtl(activity)) headerBack.setScaleX(-1);
             headerBack.setAlpha(0f);
             headerBack.setVisibility(GONE);
             headerBack.setOnClickListener(v -> selectTab(P_HOME));

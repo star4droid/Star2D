@@ -52,6 +52,8 @@ public class PanelHost extends LinearLayout {
     private final java.util.ArrayList<Panel> tabs = new java.util.ArrayList<>();
     private Panel current;
     private boolean min, max;
+    /** Shown alone when no tab is open: a large "+ Add tab" button in the middle of the bar. */
+    private final LinearLayout emptyBar, emptyPill;
     private float sizePort = -1f, sizeLand = -1f; // remembered dock size (fraction of the screen)
     private Runnable onVisibilityChanged, onLayoutChanged;
     private java.util.List<Panel> navPanels = new java.util.ArrayList<>();
@@ -121,6 +123,27 @@ public class PanelHost extends LinearLayout {
         sub.addView(actions);
 
         body = new FrameLayout(c);
+
+        emptyBar = new LinearLayout(c);
+        emptyBar.setGravity(Gravity.CENTER);
+        emptyBar.setBackgroundColor(0xFF15171B);
+        emptyPill = Ui.row(c);
+        emptyPill.setGravity(Gravity.CENTER);
+        emptyPill.setPadding(Ui.dp(c, 18), 0, Ui.dp(c, 22), 0);
+        emptyPill.setMinimumHeight(Ui.dp(c, 44));
+        emptyPill.setBackground(dashed(c));
+        emptyPill.setClickable(true);
+        ImageView plus = new ImageView(c);
+        EdIcons.set(plus, R.drawable.ic_s2_add, Ui.ACCENT);
+        emptyPill.addView(plus, new LinearLayout.LayoutParams(Ui.dp(c, 22), Ui.dp(c, 22)));
+        TextView addTv = Ui.text(c, Tr.t("ui_add_tab", "Add tab"), 15, Ui.TEXT);
+        addTv.setTypeface(Typeface.DEFAULT_BOLD);
+        addTv.setPadding(Ui.dp(c, 10), 0, 0, 0);
+        emptyPill.addView(addTv);
+        emptyPill.setContentDescription(Tr.t("ui_dock_add", "Open a panel"));
+        emptyPill.setOnClickListener(v -> addMenu(v));
+        Motion.press(emptyPill, 0.95f);
+        emptyBar.addView(emptyPill, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, Ui.dp(c, 44)));
         relayoutChildren();
     }
 
@@ -147,9 +170,22 @@ public class PanelHost extends LinearLayout {
         boolean land = Ui.isLandscape(c);
         removeAllViews();
         setOrientation(land ? HORIZONTAL : VERTICAL);
-        boolean empty = tabs.isEmpty(); // only the bar with "+"
-        minBtn.setVisibility(empty ? GONE : VISIBLE);
-        maxBtn.setVisibility(empty ? GONE : VISIBLE);
+        boolean empty = tabs.isEmpty();
+        minBtn.setVisibility(VISIBLE);
+        maxBtn.setVisibility(VISIBLE);
+        if (empty) {
+            // no tab: only "+ Add tab", centered and easy to reach; the normal bar comes back with the first tab
+            if (emptyBar.getParent() instanceof ViewGroup) ((ViewGroup) emptyBar.getParent()).removeView(emptyBar);
+            emptyBar.setOrientation(land ? VERTICAL : HORIZONTAL);
+            emptyPill.setOrientation(land ? VERTICAL : HORIZONTAL);
+            emptyPill.setPadding(Ui.dp(c, land ? 10 : 18), Ui.dp(c, land ? 12 : 0), Ui.dp(c, land ? 10 : 22), Ui.dp(c, land ? 12 : 0));
+            View tv = emptyPill.getChildAt(1);
+            tv.setPadding(land ? 0 : Ui.dp(c, 10), land ? Ui.dp(c, 6) : 0, 0, 0);
+            ((TextView) tv).setGravity(Gravity.CENTER);
+            emptyPill.setLayoutParams(new LinearLayout.LayoutParams(land ? Ui.dp(c, 80) : ViewGroup.LayoutParams.WRAP_CONTENT, land ? ViewGroup.LayoutParams.WRAP_CONTENT : Ui.dp(c, 44)));
+            addView(emptyBar, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+            return;
+        }
         if (land) {
             // grip on the inner edge (toward the canvas)
             LinearLayout col = Ui.column(c);
@@ -187,6 +223,8 @@ public class PanelHost extends LinearLayout {
         Context c = getContext();
         boolean land = Ui.isLandscape(c);
         android.util.DisplayMetrics dm = getResources().getDisplayMetrics();
+        if (tabs.isEmpty()) return land ? new LinearLayout.LayoutParams(Ui.dp(c, 96), ViewGroup.LayoutParams.MATCH_PARENT)
+                : new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(c, 68));
         if (max) return land ? new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f)
                 : new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f);
         if (land) {
@@ -241,7 +279,7 @@ public class PanelHost extends LinearLayout {
         for (Panel p : ps) if (p != null && !tabs.contains(p)) tabs.add(p);
         if (current == null && ps.length > 0) select(ps[0], false);
         refreshTabs();
-        if (wasEmpty && min && !tabs.isEmpty()) { min = false; layoutChanged(); }
+        if (wasEmpty && !tabs.isEmpty()) { min = false; layoutChanged(); }
         if (getVisibility() != VISIBLE) { setVisibility(VISIBLE); layoutChanged(); }
     }
 
@@ -280,8 +318,8 @@ public class PanelHost extends LinearLayout {
 
     public void show(Panel p) {
         if (p == null) return;
+        boolean wasHidden = getVisibility() != VISIBLE || min || tabs.isEmpty(); // empty: the "Add tab" bar becomes the dock
         if (!tabs.contains(p)) tabs.add(p);
-        boolean wasHidden = getVisibility() != VISIBLE || min;
         min = false;
         select(p, true);
         refreshTabs();
@@ -328,7 +366,7 @@ public class PanelHost extends LinearLayout {
         if (tabs.isEmpty()) {
             // no tabs left: the dock shrinks to its bar, so "+" is always there to open a panel again
             max = false;
-            min = true;
+            min = false;
             layoutChanged();
         }
         if (onVisibilityChanged != null) onVisibilityChanged.run();
@@ -351,7 +389,7 @@ public class PanelHost extends LinearLayout {
         // tutorial targets: an open tab, or "+" for a panel that is not open yet
         for (Panel p : navPanels) {
             String key = "rail:" + p.getClass().getSimpleName().replace("Panel", "").toLowerCase();
-            if (!tabs.contains(p)) Tut.tag(addBtn, key);
+            if (!tabs.contains(p)) Tut.tag(tabs.isEmpty() ? emptyPill : addBtn, key);
         }
         if (min && Ui.isLandscape(c)) fillSideTabs();
         // keep the selected tab in view

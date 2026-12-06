@@ -174,7 +174,7 @@ public final class GuideArt extends View {
         float ring = (t * 2f) % 1f;
         p.setStyle(Paint.Style.STROKE);
         p.setStrokeWidth(2f * d);
-        p.setColor(0x552196F3);
+        p.setColor(((com.star4droid.star2d.ui.Ui.ACCENT & 0x00FFFFFF) | 0x55000000));
         p.setAlpha((int) (110 * (1f - ring)));
         c.drawCircle(cx, cy, (34f + 26f * ring) * d, p);
         p.setStyle(Paint.Style.FILL);
@@ -197,7 +197,7 @@ public final class GuideArt extends View {
         text(c, url.substring(0, n) + (t % 0.1f < 0.05f && t < 0.5f ? "|" : ""), l + 18 * d, top + 24 * d, 12.5f, 0xFFE3E8EE, false, Paint.Align.LEFT);
         float k = ease(seg(t, 0.5f, 0.7f));
         box(c, l + 14 * d, bot - 50 * d, rr - 14 * d, bot - 14 * d, 16 * d, 0xFF303640, 0xFF4A515B);
-        p.setColor(0xFF2196F3);
+        p.setColor(com.star4droid.star2d.ui.Ui.ACCENT);
         p.setAlpha((int) (255 * k));
         c.drawCircle(l + 34 * d, bot - 32 * d, 11 * d, p);
         p.setAlpha(255);
@@ -211,11 +211,11 @@ public final class GuideArt extends View {
         float pulse = (t * 2f) % 1f;
         float press = seg(t, 0.55f, 0.7f);
         float bx = l + 28 * d;
-        p.setColor(0x332196F3);
+        p.setColor(com.star4droid.star2d.ui.Ui.ACCENT_SOFT);
         p.setAlpha((int) (120 * (1f - pulse)));
         c.drawCircle(bx, cy, (14f + 12f * pulse) * d, p);
         p.setAlpha(255);
-        p.setColor(press > 0f && press < 1f ? 0xFF1976D2 : 0xFF2196F3);
+        p.setColor(press > 0f && press < 1f ? com.star4droid.star2d.ui.Ui.ACCENT_DARK : com.star4droid.star2d.ui.Ui.ACCENT);
         c.drawCircle(bx, cy, 15 * d, p);
         text(c, "+", bx, cy + 7 * d, 22, 0xFFFFFFFF, true, Paint.Align.CENTER);
         float fx = rr - 30 * d + (bx - (rr - 30 * d)) * ease(seg(t, 0.2f, 0.55f));
@@ -234,7 +234,7 @@ public final class GuideArt extends View {
             float y = top + 5 * d + rowH * i;
             boolean target = i == 1;
             if (target) {
-                p.setColor(0x552196F3);
+                p.setColor(((com.star4droid.star2d.ui.Ui.ACCENT & 0x00FFFFFF) | 0x55000000));
                 p.setAlpha((int) (255 * hi));
                 r.set(l + 6 * d, y + 2 * d, rr - 36 * d, y + rowH - 2 * d);
                 c.drawRoundRect(r, 8 * d, 8 * d, p);
@@ -251,11 +251,11 @@ public final class GuideArt extends View {
 
     private void card(Canvas c, float l, float top, float rr, float b, String title, boolean glow, float dim) {
         if (glow) {
-            p.setColor(0x442196F3);
+            p.setColor(((com.star4droid.star2d.ui.Ui.ACCENT & 0x00FFFFFF) | 0x44000000));
             r.set(l - 4 * d, top - 4 * d, rr + 4 * d, b + 4 * d);
             c.drawRoundRect(r, 16 * d, 16 * d, p);
         }
-        box(c, l, top, rr, b, 12 * d, glow ? 0xFF2D3A4A : 0xFF2A3037, glow ? 0xFF2196F3 : 0xFF3A4048);
+        box(c, l, top, rr, b, 12 * d, glow ? 0xFF2D3A4A : 0xFF2A3037, glow ? com.star4droid.star2d.ui.Ui.ACCENT : 0xFF3A4048);
         p.setColor(0xFF455A64);
         c.drawCircle(l + 22 * d, (top + b) / 2f, 11 * d, p);
         text(c, "G", l + 22 * d, (top + b) / 2f + 5 * d, 14, 0xFFFFFFFF, true, Paint.Align.CENTER);
@@ -285,7 +285,7 @@ public final class GuideArt extends View {
         float press = seg(t, 0.35f, 0.5f);
         float bt = h / 2f + 16 * d, bb = h - 14 * d;
         boolean done = t > 0.5f;
-        box(c, w / 2f - 70 * d, bt, w / 2f + 70 * d, bb, 18 * d, done ? Ui.SUCCESS : (press > 0f ? 0xFF1976D2 : 0xFF2196F3), 0);
+        box(c, w / 2f - 70 * d, bt, w / 2f + 70 * d, bb, 18 * d, done ? Ui.SUCCESS : (press > 0f ? com.star4droid.star2d.ui.Ui.ACCENT_DARK : com.star4droid.star2d.ui.Ui.ACCENT), 0);
         text(c, done ? Tr.t("guide_connected", "Connected") : Tr.t("guide_connect", "Connect"), w / 2f, (bt + bb) / 2f + 5 * d, 14, 0xFFFFFFFF, true, Paint.Align.CENTER);
         if (!done) finger(c, w / 2f + 20 * d + 60 * d * (1f - ease(seg(t, 0.1f, 0.35f))), (bt + bb) / 2f + 30 * d * (1f - ease(seg(t, 0.1f, 0.35f))), seg(t, 0.35f, 0.5f));
         else check(c, w / 2f + 82 * d, (bt + bb) / 2f, 11 * d, seg(t, 0.5f, 0.6f));
@@ -328,7 +328,7 @@ public final class GuideArt extends View {
         box(c, cx - 54 * d, 18 * d, cx + 54 * d, h - 52 * d, 8 * d, 0xFF1A1D21, 0);
         p.setColor(0xFF3A4048);
         c.drawRect(cx - 42 * d, h - 70 * d, cx + 42 * d, h - 62 * d, p);
-        p.setColor(0xFF2196F3);
+        p.setColor(com.star4droid.star2d.ui.Ui.ACCENT);
         c.drawRoundRect(new RectF(cx - 12 * d, h - 90 * d, cx + 12 * d, h - 70 * d), 4 * d, 4 * d, p);
         if (refresh > 0f) {
             float s = pop(refresh);
@@ -337,7 +337,7 @@ public final class GuideArt extends View {
         }
         // pull button
         float press = seg(t, 0.35f, 0.5f);
-        box(c, cx - 40 * d, h - 44 * d, cx + 40 * d, h - 16 * d, 14 * d, press > 0f && press < 1f ? 0xFF1976D2 : 0xFF2196F3, 0);
+        box(c, cx - 40 * d, h - 44 * d, cx + 40 * d, h - 16 * d, 14 * d, press > 0f && press < 1f ? com.star4droid.star2d.ui.Ui.ACCENT_DARK : com.star4droid.star2d.ui.Ui.ACCENT, 0);
         text(c, "↓ " + Tr.t("git_pull", "Pull"), cx, h - 25 * d, 13.5f, 0xFFFFFFFF, true, Paint.Align.CENTER);
         // download arrows falling in
         float f = seg(t, 0.45f, 0.75f);

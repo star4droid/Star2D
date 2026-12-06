@@ -614,7 +614,7 @@ public class TimelinePanel implements PanelHost.Panel {
 			LinearLayout tile = Ui.column(c);
 			tile.setGravity(Gravity.CENTER_HORIZONTAL);
 			tile.setPadding(Ui.dp(c, 4), Ui.dp(c, 4), Ui.dp(c, 4), Ui.dp(c, 6));
-			tile.setBackground(Ui.ripple(name.equals(current) ? 0x332196F3 : 0, Ui.dp(c, 8)));
+			tile.setBackground(Ui.ripple(name.equals(current) ? com.star4droid.star2d.ui.Ui.ACCENT_SOFT : 0, Ui.dp(c, 8)));
 			tile.addView(new CurveView(c, name, name.equals(current)), new LinearLayout.LayoutParams(Ui.dp(c, 64), Ui.dp(c, 52)));
 			TextView t = Ui.text(c, Tr.t("ease_" + name, name), 11.5f, name.equals(current) ? Ui.ACCENT : Ui.TEXT_2);
 			t.setGravity(Gravity.CENTER);

@@ -257,7 +257,7 @@ public class TimelineView extends View {
 		// ---- playhead
 		float xp = xAt(time);
 		if (xp >= axisLeft() - 1 && xp <= w) {
-			int pc = record ? 0xFFEF5350 : 0xFF2196F3;
+			int pc = record ? 0xFFEF5350 : com.star4droid.star2d.ui.Ui.ACCENT;
 			stroke.setColor(pc);
 			stroke.setStrokeWidth(2 * d);
 			cv.drawLine(xp, top * 0.2f, xp, h, stroke);

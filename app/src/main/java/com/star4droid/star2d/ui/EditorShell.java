@@ -731,8 +731,8 @@ public class EditorShell extends FrameLayout implements ControlLayer.NativeUi, T
             b.setPadding(0, Ui.dp(activity, 14), 0, Ui.dp(activity, 14));
         }
         Runnable paint = () -> {
-            b2.setBackground(Ui.rounded(is3d[0] ? Ui.SURFACE_2 : 0xFF2B4A66, Ui.dp(activity, 10), is3d[0] ? Ui.BORDER : Ui.ACCENT, Ui.dp(activity, 2)));
-            b3.setBackground(Ui.rounded(is3d[0] ? 0xFF2B4A66 : Ui.SURFACE_2, Ui.dp(activity, 10), is3d[0] ? Ui.ACCENT : Ui.BORDER, Ui.dp(activity, 2)));
+            b2.setBackground(Ui.rounded(is3d[0] ? Ui.SURFACE_2 : Ui.ACCENT_SOFT, Ui.dp(activity, 10), is3d[0] ? Ui.BORDER : Ui.ACCENT, Ui.dp(activity, 2)));
+            b3.setBackground(Ui.rounded(is3d[0] ? Ui.ACCENT_SOFT : Ui.SURFACE_2, Ui.dp(activity, 10), is3d[0] ? Ui.ACCENT : Ui.BORDER, Ui.dp(activity, 2)));
         };
         paint.run();
         b2.setOnClickListener(v -> { is3d[0] = false; paint.run(); });

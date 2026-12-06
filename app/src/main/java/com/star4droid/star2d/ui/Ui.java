@@ -140,7 +140,7 @@ public final class Ui {
     /** Background with a ripple on press. */
     public static Drawable ripple(int color, float radiusPx) {
         GradientDrawable mask = rounded(Color.WHITE, radiusPx);
-        return new RippleDrawable(ColorStateList.valueOf(0x33FFFFFF), color == 0 ? null : rounded(color, radiusPx), mask);
+        return new RippleDrawable(ColorStateList.valueOf(ACCENT_SOFT), color == 0 ? null : rounded(color, radiusPx), mask);
     }
 
     /** Selected / normal state background for toggle buttons. */
@@ -148,6 +148,8 @@ public final class Ui {
         StateListDrawable s = new StateListDrawable();
         s.addState(new int[]{android.R.attr.state_selected}, rounded(ACCENT_SOFT, dp(c, 8), ACCENT, dp(c, 1)));
         s.addState(new int[]{}, rounded(0x00000000, dp(c, 8)));
+        s.setEnterFadeDuration(140);
+        s.setExitFadeDuration(180);
         return new RippleDrawable(ColorStateList.valueOf(0x33FFFFFF), s, rounded(Color.WHITE, dp(c, 8)));
     }
 

@@ -17,7 +17,9 @@ import java.util.Random;
  * slowly floating dots, and ripples + sparks wherever the finger touches. Pure Canvas, no assets.
  */
 public class SplashView extends View {
-    private static final int BG = 0xFF17191D, ACCENT = 0xFF2196F3;
+    private static final int BG = 0xFF17191D;
+    // the theme color (Settings > Theme color)
+    private final int ACCENT = Ui.ACCENT;
 
     private static final class Dot { float x, y, vy, r, a, ph; }
     private static final class Ripple { float x, y; float t; }
@@ -44,7 +46,7 @@ public class SplashView extends View {
 
     @Override
     protected void onSizeChanged(int w, int h, int ow, int oh) {
-        glow = new RadialGradient(w / 2f, h / 2f, Math.max(w, h) * 0.55f, new int[]{0x302196F3, 0x00000000}, null, Shader.TileMode.CLAMP);
+        glow = new RadialGradient(w / 2f, h / 2f, Math.max(w, h) * 0.55f, new int[]{(ACCENT & 0x00FFFFFF) | 0x30000000, 0x00000000}, null, Shader.TileMode.CLAMP);
         for (Dot d : dots) reset(d, true, w, h);
     }
 

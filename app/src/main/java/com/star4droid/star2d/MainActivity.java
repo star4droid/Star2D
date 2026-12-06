@@ -57,7 +57,7 @@ public class MainActivity extends AppCompatActivity {
             trackBg.setCornerRadius(2 * d);
             track.setBackground(trackBg);
             android.graphics.drawable.GradientDrawable fillBg = new android.graphics.drawable.GradientDrawable();
-            fillBg.setColor(0xFF2196F3);
+            fillBg.setColor(com.star4droid.star2d.ui.Ui.ACCENT);
             fillBg.setCornerRadius(2 * d);
             fill.setBackground(fillBg);
             fill.setPivotX(0);

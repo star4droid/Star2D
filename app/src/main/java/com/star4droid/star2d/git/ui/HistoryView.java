@@ -135,7 +135,7 @@ public class HistoryView extends View {
                 String label = TextUtils.ellipsize(ref, chip, textW * 0.4f, TextUtils.TruncateAt.END).toString();
                 float tw = chip.measureText(label), cw = tw + Ui.dp(getContext(), 10);
                 if (cursor + cw > textW * 0.7f) break;
-                chipBg.setColor(ref.startsWith("origin/") ? 0x55607D8B : 0x552196F3);
+                chipBg.setColor(ref.startsWith("origin/") ? 0x55607D8B : ((com.star4droid.star2d.ui.Ui.ACCENT & 0x00FFFFFF) | 0x55000000));
                 float left = rtl ? x - cursor - cw : x + cursor;
                 c.drawRoundRect(left, y1 - Ui.dp(getContext(), 11), left + cw, y1 + Ui.dp(getContext(), 4), Ui.dp(getContext(), 7), Ui.dp(getContext(), 7), chipBg);
                 c.drawText(label, left + Ui.dp(getContext(), 5), y1, chip);

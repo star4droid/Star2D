@@ -18,6 +18,11 @@
 - Animation files (.animf): long press a .glb / .gltf in the Files panel, "Extract animations", and save one, several or all of its clips next to the model.
 - Skybox image: Sky Image opens the image picker (enter folders, go back, thumbnails); choosing an image switches the sky to Image.
 
+**New look**
+- Theme color: Settings > Theme color, 10 colors; buttons, selections and highlights follow it.
+- Everything moves: buttons press in and spring back, dialogs grow in, panels slide in and out, screens rise in, lists and home tiles appear one after the other, text fields light up while you type.
+- Exported games: a new loading screen (the game icon in a turning ring of light, the game name, a moving progress bar) and a new multiplayer lobby (dark rounded panel, the game dims behind it, rooms and players fade in).
+
 **Documentation**
 - Docs, next to AI Workspace on the home screen and next to Market on the Projects page: the whole Star3D documentation (guides and API reference) inside the engine. Download it once from GitHub, read it offline; the refresh button checks for a newer version and downloads it.
 
@@ -63,6 +68,11 @@
 - حركات 3D: زر تشغيل/إيقاف فوق خاصية Animation يعرض الحركة في المحرر، ويمكن تشغيل حركة من ملف glb أو gltf أو animf آخر بنفس الهيكل العظمي (مثل Mixamo) عبر خاصية Animation Model الجديدة.
 - ملفات الحركة (‎.animf): ضغطة مطولة على glb أو gltf في لوحة الملفات ثم "استخراج الحركات"، واحفظ حركة أو عدة حركات أو الكل بجانب النموذج.
 - صورة السماء: إعداد Sky Image يفتح منتقي الصور (الدخول للمجلدات والرجوع وصور مصغرة)، واختيار صورة يحوّل السماء إلى صورة.
+
+**شكل جديد**
+- لون الثيم: الإعدادات > Theme color، 10 ألوان، والأزرار والتحديدات والإبرازات تتبعه.
+- كل شيء يتحرك: الأزرار تنضغط وترتد، النوافذ تكبر عند ظهورها، اللوحات تنزلق للداخل والخارج، الشاشات تصعد، القوائم وبطاقات الرئيسية تظهر متتابعة، والحقول يضيء إطارها عند الكتابة.
+- الألعاب المصدّرة: شاشة تحميل جديدة (أيقونة اللعبة في حلقة ضوء تدور، اسم اللعبة، شريط تحميل متحرك) وشاشة multiplayer جديدة (لوحة داكنة مستديرة، تعتيم اللعبة خلفها، الغرف واللاعبون يظهرون بتلاشٍ).
 
 **التوثيق**
 - زر "التوثيق" بجانب AI Workspace في الشاشة الرئيسية وبجانب الماركت في صفحة المشاريع: توثيق Star3D كاملاً (الشروحات ومرجع الـ API) داخل المحرك. يُحمّل مرة واحدة من GitHub ويُقرأ بلا إنترنت، وزر التحديث يتحقق من وجود إصدار أحدث ويحمّله.

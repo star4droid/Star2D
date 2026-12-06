@@ -147,6 +147,10 @@ public class PanelHost extends LinearLayout {
         relayoutChildren();
     }
 
+    private static void detach(View v) {
+        if (v != null && v.getParent() instanceof ViewGroup) ((ViewGroup) v.getParent()).removeView(v);
+    }
+
     private ImageView headBtn(Context c, int icon, String label, View.OnClickListener l) {
         ImageView b = EdIcons.button(c, icon, label, l);
         int s = Ui.dp(c, 32);
@@ -169,6 +173,8 @@ public class PanelHost extends LinearLayout {
         Context c = getContext();
         boolean land = Ui.isLandscape(c);
         removeAllViews();
+        // in landscape the parts sit in an inner column: take every part out of whatever holds it now
+        for (View part : new View[]{grip, head, sub, body, sideScroll, emptyBar}) detach(part);
         setOrientation(land ? HORIZONTAL : VERTICAL);
         boolean empty = tabs.isEmpty();
         minBtn.setVisibility(VISIBLE);

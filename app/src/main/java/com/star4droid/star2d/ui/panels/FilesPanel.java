@@ -588,7 +588,10 @@ public class FilesPanel implements PanelHost.Panel {
     }
 
     private void menu(Context c, View anchor, File f) {
-        PopupMenu m = new PopupMenu(c, anchor);
+        com.star4droid.star2d.ui.IconPopupMenu m = new com.star4droid.star2d.ui.IconPopupMenu(c, anchor);
+        m.icon(1, f.isDirectory() ? R.drawable.flm_open : R.drawable.flm_open).icon(2, R.drawable.flm_rename).icon(3, R.drawable.flm_document_copy)
+                .icon(4, R.drawable.flm_link).icon(6, R.drawable.flm_share).icon(5, R.drawable.flm_delete, true)
+                .icon(8, R.drawable.flm_image_edit).icon(31, R.drawable.flm_cube).icon(32, R.drawable.flm_run).icon(33, R.drawable.flm_filmstrip);
         m.getMenu().add(0, 1, 0, Tr.t("open", "Open"));
         m.getMenu().add(0, 2, 1, Tr.t("rename", "Rename"));
         m.getMenu().add(0, 3, 2, Tr.t("ui_duplicate", "Duplicate"));
@@ -731,7 +734,10 @@ public class FilesPanel implements PanelHost.Panel {
     }
 
     private void createMenu(Context c, View anchor) {
-        PopupMenu m = new PopupMenu(c, anchor);
+        com.star4droid.star2d.ui.IconPopupMenu m = new com.star4droid.star2d.ui.IconPopupMenu(c, anchor);
+        m.icon(1, R.drawable.flm_folder_add).icon(2, R.drawable.flm_document_add).icon(3, R.drawable.flm_filmstrip).icon(4, R.drawable.flm_text_font)
+                .icon(5, R.drawable.flm_cube).icon(7, R.drawable.flm_image_edit).icon(8, R.drawable.flm_icons).icon(9, R.drawable.flm_window_new)
+                .icon(31, R.drawable.flm_code).icon(32, R.drawable.flm_arrow_import).icon(33, R.drawable.flm_apps_list);
         m.getMenu().add(0, 1, 0, Tr.t("folder", "Folder"));
         m.getMenu().add(0, 2, 1, Tr.t("file", "File"));
         m.getMenu().add(0, 3, 2, Tr.t("ui_animation", "Animation (in anims)"));

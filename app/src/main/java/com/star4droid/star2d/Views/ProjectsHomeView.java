@@ -759,7 +759,9 @@ public class ProjectsHomeView extends FrameLayout {
     }
 
     private void showProjectMenu(File project, View anchor) {
-        PopupMenu menu = new PopupMenu(activity, anchor);
+        com.star4droid.star2d.ui.IconPopupMenu menu = new com.star4droid.star2d.ui.IconPopupMenu(activity, anchor);
+        menu.icon(1, R.drawable.flm_open).icon(5, R.drawable.flm_document_edit).icon(6, R.drawable.flm_document_copy)
+                .icon(2, R.drawable.flm_phone_arrow_right).icon(3, R.drawable.flm_archive).icon(4, R.drawable.flm_delete, true);
         menu.getMenu().add(0, 1, 0, T("open", "Open"));
         menu.getMenu().add(0, 5, 1, T("home_edit_project", "Edit project"));
         menu.getMenu().add(0, 6, 2, T("ui_duplicate", "Duplicate"));

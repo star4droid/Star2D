@@ -46,6 +46,7 @@ public final class IconMenu {
     public void show(View anchor) {
         PopupWindow pw = build();
         pw.showAsDropDown(anchor, 0, Ui.dp(c, 4), Gravity.START);
+        Motion.popIn(pw.getContentView());
     }
 
     /** Show at a screen position (kept inside the screen). */

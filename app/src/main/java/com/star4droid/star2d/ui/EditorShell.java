@@ -462,7 +462,7 @@ public class EditorShell extends FrameLayout implements ControlLayer.NativeUi, T
                         Tr.t("editorRestartNote", "The scenes will be saved and reopened."), null,
                         () -> Bridge.gl(() -> Bridge.controls().actionToggleOrientation())));
         into.addView(rot);
-        into.addView(EdIcons.button(c, R.drawable.ic_s2_logs, Tr.t("ui_logs", "Logs"), v -> { files.openLogs(); panels.show(files); }));
+        into.addView(EdIcons.button(c, R.drawable.ic_s2_logs, Tr.t("ui_logs", "Logs"), v -> LogsDialog.show(activity)));
         ImageView set = EdIcons.button(c, R.drawable.ic_s2_settings, Tr.t("settings", "Settings"), v -> panels.show(settings));
         Tut.tag(set, "tool:settings");
         into.addView(set);

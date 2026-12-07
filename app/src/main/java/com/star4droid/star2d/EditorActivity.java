@@ -452,6 +452,10 @@ public class EditorActivity extends AppCompatActivity implements AndroidFragment
                 new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         com.star4droid.star2d.ads.AdsManager.init(this);
         attachEditorAd();
+        // the app closed with an error last time: offer to copy the details (once per error)
+        homeView.postDelayed(() -> {
+            if (!isFinishing() && !isDestroyed()) com.star4droid.star2d.ui.CrashReport.checkOnStart(this);
+        }, 1200);
         // Occasional (rare, snoozable) support dialog, only while the projects screen is showing
         homeView.postDelayed(() -> {
             if (!isFinishing() && !isDestroyed() && homeView.isShown())

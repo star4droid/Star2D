@@ -83,9 +83,11 @@ public class VariablesPanel implements PanelHost.Panel {
     private void render() {
         Context c = list.getContext();
         list.removeAllViews();
+        dragging = false; // the rows are new: an old drag (if any) is over
         TextView hint = Ui.text(c, Tr.t("ui_vars_hint", "Variables store values like score, lives or speed. Use them in blocks and code by name."), 12.5f, Ui.TEXT_3);
         hint.setPadding(Ui.dp(c, 6), Ui.dp(c, 4), Ui.dp(c, 6), Ui.dp(c, 8));
         list.addView(hint);
+        rows.clear();
         for (int i = 0; i < vars.size(); i++) {
             final int pos = i;
             VarModel m = vars.get(i);
@@ -95,9 +97,20 @@ public class VariablesPanel implements PanelHost.Panel {
             type.setBackground(Ui.rounded(Ui.ACCENT_SOFT, Ui.dp(c, 10)));
             LinearLayout row = PanelHost.listRow(c, R.drawable.ic_s2_variables, 0xFF9575CD, m.getName(),
                     (m.getAccessModifer().isEmpty() ? "" : m.getAccessModifer() + " · ") + "= " + (m.getValue().isEmpty() ? "—" : m.getValue()), type);
-            row.setOnClickListener(v -> edit(c, pos));
+            row.setOnClickListener(v -> { if (!dragging) edit(c, pos); });
+            // drag handle: hold it and move the variable up or down
+            android.widget.ImageView handle = Ui.smallIcon(c, R.drawable.ic_s2_drag, Ui.TEXT_3, 22);
+            LinearLayout.LayoutParams hlp = new LinearLayout.LayoutParams(Ui.dp(c, 36), Ui.dp(c, 40));
+            handle.setLayoutParams(hlp);
+            handle.setPadding(Ui.dp(c, 7), Ui.dp(c, 9), Ui.dp(c, 7), Ui.dp(c, 9));
+            handle.setContentDescription(Tr.t("ui_var_reorder", "Drag to reorder"));
+            row.addView(handle, 0);
+            row.setPadding(Ui.dp(c, 2), row.getPaddingTop(), row.getPaddingRight(), row.getPaddingBottom());
+            handle.setOnTouchListener(new DragHandler(row));
+            rows.add(row);
             com.star4droid.star2d.ui.tutorial.Tut.tag(row, "var:" + m.getName());
             row.setOnLongClickListener(v -> {
+                if (dragging) return true;
                 PopupMenu pm = new PopupMenu(c, v);
                 pm.getMenu().add(0, 1, 0, Tr.t("edit", "Edit"));
                 pm.getMenu().add(0, 2, 1, Tr.t("copy", "Copy name"));
@@ -120,6 +133,177 @@ public class VariablesPanel implements PanelHost.Panel {
         com.star4droid.star2d.ui.tutorial.Tut.tag(add, "vars:add");
         list.addView(add, Ui.margins(new LinearLayout.LayoutParams(-2, Ui.dp(c, 38)), c, 4, 10, 4, 0));
         com.star4droid.star2d.ui.behaviors.SceneScriptVars.add(list);
+    }
+
+    // ---------------------------------------------------------------- reordering
+
+    private final ArrayList<View> rows = new ArrayList<>();
+    private boolean dragging;
+
+    /**
+     * Drag a row by its handle. Each other row is split in three zones: the dragged row (its center) must pass the
+     * top third of the row above to go above it, or the bottom third of the row below to go below it; the middle
+     * third changes nothing, so the rows never flicker back and forth. The other rows slide to their new places,
+     * the list scrolls when the finger is near its top or bottom, and the order is saved when the finger lifts.
+     */
+    private final class DragHandler implements View.OnTouchListener {
+        private final View row;
+        private int from, cur, pointer = -1;
+        private float startRawY, lastRawY;
+        private int startScroll;
+        private int[] tops, heights; // layout positions at the start of the drag (row order as laid out)
+        private final Runnable autoScroll = new Runnable() {
+            @Override public void run() {
+                if (!dragging || root == null) return;
+                int step = edgeStep();
+                if (step != 0) {
+                    int before = root.getScrollY();
+                    root.scrollBy(0, step);
+                    if (root.getScrollY() != before) update();
+                    root.postOnAnimation(this);
+                }
+            }
+        };
+
+        DragHandler(View row) { this.row = row; }
+
+        @Override public boolean onTouch(View v, android.view.MotionEvent e) {
+            switch (e.getActionMasked()) {
+                case android.view.MotionEvent.ACTION_DOWN: {
+                    if (dragging) return false;
+                    from = rows.indexOf(row);
+                    if (from < 0 || rows.size() < 2) return false;
+                    dragging = true;
+                    pointer = e.getPointerId(0);
+                    cur = from;
+                    startRawY = lastRawY = e.getRawY();
+                    startScroll = root.getScrollY();
+                    tops = new int[rows.size()];
+                    heights = new int[rows.size()];
+                    for (int i = 0; i < rows.size(); i++) {
+                        View r = rows.get(i);
+                        r.animate().cancel();
+                        r.setTranslationY(0);
+                        tops[i] = r.getTop();
+                        heights[i] = r.getHeight();
+                    }
+                    v.getParent().requestDisallowInterceptTouchEvent(true);
+                    row.setPressed(false);
+                    row.setElevation(Ui.dp(v.getContext(), 8));
+                    row.setBackground(Ui.rounded(0xFF2A2F37, Ui.dp(v.getContext(), 8), Ui.ACCENT, Math.max(1, Ui.dp(v.getContext(), 1))));
+                    row.animate().scaleX(1.02f).scaleY(1.02f).setDuration(120).start();
+                    v.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS);
+                    return true;
+                }
+                case android.view.MotionEvent.ACTION_MOVE: {
+                    if (!dragging || pointer < 0) return false;
+                    int idx = e.findPointerIndex(pointer);
+                    if (idx < 0) return true;
+                    lastRawY = e.getRawY(idx);
+                    update();
+                    root.removeCallbacks(autoScroll);
+                    if (edgeStep() != 0) root.postOnAnimation(autoScroll);
+                    return true;
+                }
+                case android.view.MotionEvent.ACTION_UP:
+                case android.view.MotionEvent.ACTION_CANCEL:
+                    if (!dragging || pointer < 0) return false;
+                    finish();
+                    return true;
+            }
+            return true;
+        }
+
+        /** Scroll speed when the finger is near the top or bottom of the list (0 elsewhere). */
+        private int edgeStep() {
+            int[] loc = new int[2];
+            root.getLocationOnScreen(loc);
+            int edge = Ui.dp(root.getContext(), 44);
+            float y = lastRawY - loc[1];
+            if (y < edge) return -Math.max(2, (int) ((edge - y) / 4));
+            if (y > root.getHeight() - edge) return Math.max(2, (int) ((y - (root.getHeight() - edge)) / 4));
+            return 0;
+        }
+
+        /** Top of slot k when the dragged row sits at index {@code at} (the others keep their order). */
+        private int slotTop(int k, int at) {
+            int y = tops[0];
+            int n = rows.size();
+            for (int i = 0; i < k; i++) y += heights[orderAt(i, at)];
+            return y;
+        }
+
+        /** Which original row is shown at visual position i when the dragged row is at {@code at}. */
+        private int orderAt(int i, int at) {
+            if (i == at) return from;
+            int j = i;
+            if (from < at) { if (i >= from && i < at) j = i + 1; }
+            else if (from > at) { if (i > at && i <= from) j = i - 1; }
+            return j;
+        }
+
+        private void update() {
+            if (rows.size() != tops.length || !rows.contains(row)) return;
+            float dy = lastRawY - startRawY + (root.getScrollY() - startScroll);
+            // keep the row (almost) inside the list
+            float minT = tops[0] - tops[from], maxT = tops[rows.size() - 1] + heights[rows.size() - 1] - heights[from] - tops[from];
+            float over = heights[from] * 0.5f; // a little past the ends, so the first and last places can be reached
+            dy = Math.max(minT - over, Math.min(maxT + over, dy));
+            row.setTranslationY(dy);
+            float center = tops[from] + dy + heights[from] / 2f;
+            int target = cur;
+            // move down past rows while the center is in their bottom third
+            while (target < rows.size() - 1) {
+                int below = orderAt(target + 1, target);
+                float top = slotTop(target + 1, target);
+                if (center > top + heights[below] * 2f / 3f) target++; else break;
+            }
+            // move up past rows while the center is in their top third
+            while (target > 0) {
+                int above = orderAt(target - 1, target);
+                float top = slotTop(target - 1, target);
+                if (center < top + heights[above] / 3f) target--; else break;
+            }
+            if (target != cur) {
+                cur = target;
+                row.performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK);
+                for (int i = 0; i < rows.size(); i++) {
+                    if (i == cur) continue;
+                    int orig = orderAt(i, cur);
+                    rows.get(orig).animate().translationY(slotTop(i, cur) - tops[orig]).setDuration(160)
+                            .setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
+                }
+            }
+        }
+
+        private void finish() {
+            root.removeCallbacks(autoScroll);
+            pointer = -1;
+            final int to = cur;
+            float endT = slotTop(to, to) - tops[from];
+            row.animate().translationY(endT).scaleX(1f).scaleY(1f).setDuration(140).withEndAction(() -> {
+                row.setElevation(0);
+                if (rows.isEmpty() || !rows.contains(row) || rows.size() != tops.length) { row.setTranslationY(0); dragging = false; return; } // the list was rebuilt meanwhile
+                // put the views and the list in the new order in one frame, then save
+                int base = list.indexOfChild(rows.get(0));
+                for (View r : rows) { r.animate().cancel(); r.setTranslationY(0); }
+                row.setElevation(0);
+                row.setBackground(Ui.ripple(0, Ui.dp(row.getContext(), 8)));
+                if (to != from && base >= 0 && from < vars.size() && to < vars.size()) {
+                    View moved = rows.remove(from);
+                    rows.add(to, moved);
+                    VarModel m = vars.remove(from);
+                    vars.add(to, m);
+                    for (int i = 0; i < rows.size(); i++) {
+                        View r = rows.get(i);
+                        if (list.indexOfChild(r) != base + i) { list.removeView(r); list.addView(r, base + i); }
+                    }
+                    // taps stay off until the saved list is shown again (rows keep their old positions in their listeners)
+                    root.postDelayed(() -> dragging = false, 1500);
+                    save();
+                } else dragging = false;
+            }).start();
+        }
     }
 
     private void edit(Context c, int pos) {

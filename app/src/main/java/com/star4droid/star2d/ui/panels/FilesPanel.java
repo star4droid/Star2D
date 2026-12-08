@@ -85,10 +85,8 @@ public class FilesPanel implements PanelHost.Panel {
         });
         ImageView create = Ui.iconButton(c, R.drawable.ic_s2_add, Tr.t("create", "Create"), null);
         create.setOnClickListener(v -> createMenu(c, create));
-        ImageView imp = Ui.iconButton(c, R.drawable.ic_s2_upload, Tr.t("import", "Import"), v -> {
-            if (dir == null) return;
-            shell.host().importFiles(dir.getAbsolutePath(), this::reload);
-        });
+        ImageView imp = Ui.iconButton(c, R.drawable.ic_s2_upload, Tr.t("import", "Import"), null);
+        imp.setOnClickListener(v -> importMenu(c, imp));
         com.star4droid.star2d.ui.tutorial.Tut.tag(imp, "files:import");
         ImageView col = Ui.iconButton(c, R.drawable.ic_s2_collections, Tr.t("ui_collections", "Collections (free assets)"), v -> {
             if (projectPath != null) com.star4droid.star2d.ui.CollectionsDialog.show(shell.activity(), new File(projectPath), this::reload);
@@ -731,6 +729,28 @@ public class FilesPanel implements PanelHost.Panel {
         com.star4droid.star2d.ui.uimaker.UiFolders.newUiDialog(c, rootDir.getAbsolutePath(), Tr.t("ui_new_title", "New UI"), "", "",
                 full -> com.star4droid.star2d.ui.UiMakerLauncher.open(shell.activity(), rootDir.getAbsolutePath(), full, this::reload));
     }
+
+    /** Import: from the phone (the system picker) or from another project of the engine. */
+    private void importMenu(Context c, View anchor) {
+        if (dir == null) return;
+        com.star4droid.star2d.ui.IconPopupMenu m = new com.star4droid.star2d.ui.IconPopupMenu(c, anchor);
+        m.icon(1, R.drawable.flm_phone).icon(2, R.drawable.flm_folder_arrow_right);
+        m.getMenu().add(0, 1, 0, Tr.t("imp_from_phone", "Import from the phone"));
+        m.getMenu().add(0, 2, 1, Tr.t("imp_from_project", "Import from another project"));
+        m.setOnMenuItemClickListener(it -> {
+            if (dir == null) return true;
+            if (it.getItemId() == 1) shell.host().importFiles(dir.getAbsolutePath(), this::reload);
+            else if (projectPath != null)
+                com.star4droid.star2d.ui.ImportFromProjectDialog.show(shell.activity(), new File(projectPath), dir, this::reload);
+            return true;
+        });
+        m.show();
+    }
+
+    /** Icon and color of a file as in this panel (also used by the import dialog). */
+    public static int iconOf(File f) { return fileIcon(f); }
+
+    public static int colorOf(File f) { return fileColor(f); }
 
     private void createMenu(Context c, View anchor) {
         com.star4droid.star2d.ui.IconPopupMenu m = new com.star4droid.star2d.ui.IconPopupMenu(c, anchor);

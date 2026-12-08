@@ -10,6 +10,12 @@ Output: (all under app/src/main/assets, committed to the repo)
                               (versionCode, versionName, package, label, screenOrientation)
     java/game.zip             compiled runtime classes; the on-phone compiler uses it as class path
     java/template.version     hash of everything the template is made of (to detect a stale template)
+    files/template_ads.zip    ads1.dex... : the AdMob SDK and com.star4droid.template.ads.admob, moved out of the
+                              template's dexes by template/tools/SplitAdsDex.java; the editor adds them to a game
+                              (as more classesN.dex) only when its project has ads on
+
+In manifest.xml the parts only a game with ads needs (AdMob activities / providers, AD_ID, WorkManager...) sit
+between the lines <!--ADS--> and <!--/ADS-->; see apply_ads() (the editor does the same in ExportThread).
 
 Usage:
     python3 tools/make_template.py build [--apk PATH] [--assets DIR]
@@ -31,7 +37,10 @@ import zipfile
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 APP_JAVA = os.path.join(ROOT, "app", "src", "main", "java")
 TEMPLATE = os.path.join(ROOT, "template")
-DEFAULT_APK = os.path.join(TEMPLATE, "build", "outputs", "apk", "release", "template-release-unsigned.apk")
+DEFAULT_APK = os.path.join(TEMPLATE, "build", "outputs", "apk", "release", "template-release-split.apk")
+DEFAULT_ADS = os.path.join(TEMPLATE, "build", "ads", "ads.zip")
+ADS_BEGIN, ADS_END = "<!--ADS-->", "<!--/ADS-->"
+APP_ID_MARK = "ADMOB_APP_ID"
 DEFAULT_ASSETS = os.path.join(ROOT, "app", "src", "main", "assets")
 CLASSES_GLOB = os.path.join(TEMPLATE, "build", "intermediates", "javac", "release", "*", "classes")
 
@@ -219,6 +228,65 @@ def short(name):
     return "android:" + name[len(ANDROID_NS):] if name.startswith(ANDROID_NS) else name
 
 
+# ---------------------------------------------------------------- ads parts of the manifest
+
+ADS_PERMISSIONS = {
+    "com.google.android.gms.permission.AD_ID",
+    "android.permission.ACCESS_ADSERVICES_AD_ID",
+    "android.permission.ACCESS_ADSERVICES_ATTRIBUTION",
+    "android.permission.ACCESS_ADSERVICES_TOPICS",
+    "android.permission.WAKE_LOCK",            # WorkManager (pulled in by AdMob)
+    "android.permission.FOREGROUND_SERVICE",   # WorkManager
+    "android.permission.RECEIVE_BOOT_COMPLETED",
+}
+ADS_NAME_PREFIXES = (
+    "com.google.android.gms.ads.",
+    "com.google.android.gms.common.api.GoogleApiActivity",
+    "com.google.android.play.core.hsdp.",
+    "androidx.work.",
+    "androidx.room.",
+)
+ADS_NAMES = {"com.google.android.gms.version", "android.ext.adservices", "android.adservices.AD_SERVICES_CONFIG"}
+
+
+def node_name(node):
+    for qname, value in node.attrs:
+        if short(qname) == "android:name":
+            return value
+    return ""
+
+
+def is_ads(node, parent):
+    """True for the parts of the built manifest that only the ad network needs."""
+    name = node_name(node)
+    if node.name == "uses-permission":
+        return name in ADS_PERMISSIONS
+    if node.name == "queries":
+        return True  # the template itself has none: AdMob's (browser / custom tabs intents)
+    if parent is not None and parent.name in ("application", "provider"):
+        if node.name in ("activity", "provider", "service", "receiver", "meta-data", "uses-library", "property"):
+            return name in ADS_NAMES or name.startswith(ADS_NAME_PREFIXES)
+    return False
+
+
+def apply_ads(text, app_id):
+    """The manifest of one game: app_id None = no ads (the ads parts go), else they stay with that app id."""
+    out = []
+    inside = False
+    for line in text.split("\n"):
+        t = line.strip()
+        if t == ADS_BEGIN:
+            inside = True
+            continue
+        if t == ADS_END:
+            inside = False
+            continue
+        if inside and app_id is None:
+            continue
+        out.append(line.replace(APP_ID_MARK, app_id) if app_id else line)
+    return "\n".join(out)
+
+
 def template_manifest(root):
     """Walks the manifest tree and puts the placeholders in. Returns (text, set of placeholders used)."""
     used = set()
@@ -260,6 +328,24 @@ def template_manifest(root):
 
     def emit(node, depth, parent):
         pad = "    " * depth
+        if is_ads(node, parent):
+            lines.append(pad + ADS_BEGIN)
+            emit_node(node, depth, parent)
+            lines.append(pad + ADS_END)
+        else:
+            emit_node(node, depth, parent)
+        if node.name == "application":
+            # the app id of the user's AdMob account (an ads game crashes at start without it)
+            i = len(lines) - 1  # the line "</application>"
+            inner = pad + "    "
+            lines[i:i] = [inner + ADS_BEGIN,
+                          inner + "<meta-data",
+                          inner + '    android:name="com.google.android.gms.ads.APPLICATION_ID"',
+                          inner + '    android:value="' + APP_ID_MARK + '"/>',
+                          inner + ADS_END]
+
+    def emit_node(node, depth, parent):
+        pad = "    " * depth
         attrs = transform(node, parent)
         if node.name == "manifest":
             attrs = [("xmlns:android", "http://schemas.android.com/apk/res/android")] + attrs
@@ -281,19 +367,25 @@ def template_manifest(root):
 
 # ---------------------------------------------------------------- build
 
-def build(apk, assets):
+def build(apk, assets, ads_zip=DEFAULT_ADS):
     if not os.path.exists(apk):
-        sys.exit("APK not found: %s\nrun: ./gradlew :template:assembleRelease" % apk)
+        sys.exit("APK not found: %s\nrun (docs/TEMPLATE.md): ./gradlew :template:assembleRelease -PnoAds :template:keepNoAdsApk"
+                 " && ./gradlew :template:assembleRelease :template:splitAdsDex" % apk)
+    if not os.path.exists(ads_zip):
+        sys.exit("ads dex not found: %s (run :template:splitAdsDex)" % ads_zip)
     out_zip = os.path.join(assets, "files", "template.zip")
     out_manifest = os.path.join(assets, "java", "manifest.xml")
     out_game = os.path.join(assets, "java", "game.zip")
     out_version = os.path.join(assets, "java", "template.version")
+    out_ads = os.path.join(assets, "files", "template_ads.zip")
 
     # 1) manifest
     tree = parse_xmltree(aapt2("dump", "xmltree", "--file", "AndroidManifest.xml", apk))
     text, used = template_manifest(tree)
     if used != {1, 2, 3, 4, 5}:
         sys.exit("manifest placeholders found %s, expected 1..5" % sorted(used))
+    if ADS_BEGIN not in text or "com.google.android.gms.ads.MobileAdsInitProvider" not in text:
+        sys.exit("the built manifest has no AdMob parts: build the template with ads (without -PnoAds)")
     os.makedirs(os.path.dirname(out_manifest), exist_ok=True)
     with open(out_manifest, "w", encoding="utf-8", newline="\n") as f:
         f.write(text)
@@ -326,6 +418,8 @@ def build(apk, assets):
             stem = rel[:-6].split("$")[0]
             if stem.endswith("/R") or "/R$" in rel or rel.startswith("com/star4droid/star2d/evo/"):
                 continue
+            if rel.startswith("com/star4droid/template/ads/admob/"):
+                continue  # lives in the ads dex; scripts use com.star4droid.template.ads.Ads
             if matches(pats, stem + ".java") or stem == "com/star4droid/star2d/Helpers/Project":
                 names.append((rel, os.path.join(dp, fn)))
     names.sort()
@@ -354,13 +448,18 @@ def build(apk, assets):
                     z.writestr(zi, zj.read(info.filename))
                     names.append((info.filename, jar))
 
-    # 4) version
+    # 4) the ads dex (copied as it is: ads1.dex, ads2.dex...)
+    with open(ads_zip, "rb") as f, open(out_ads, "wb") as g:
+        g.write(f.read())
+
+    # 5) version
     with open(out_version, "w") as f:
         f.write(source_hash() + "\n")
 
     print("manifest.xml : %d bytes" % len(text.encode()))
     print("template.zip : %d entries, %d KB" % (kept, os.path.getsize(out_zip) // 1024))
     print("game.zip     : %d classes, %d KB" % (len(names), os.path.getsize(out_game) // 1024))
+    print("template_ads : %d KB" % (os.path.getsize(out_ads) // 1024))
     print("version      : " + open(out_version).read().strip())
 
 
@@ -380,13 +479,14 @@ def main():
     ap.add_argument("cmd", choices=["build", "hash", "check"])
     ap.add_argument("--apk", default=DEFAULT_APK)
     ap.add_argument("--assets", default=DEFAULT_ASSETS)
+    ap.add_argument("--ads", default=DEFAULT_ADS)
     a = ap.parse_args()
     if a.cmd == "hash":
         print(source_hash())
     elif a.cmd == "check":
         sys.exit(check(a.assets))
     else:
-        build(a.apk, a.assets)
+        build(a.apk, a.assets, a.ads)
 
 
 if __name__ == "__main__":

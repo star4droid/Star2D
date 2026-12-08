@@ -94,6 +94,7 @@ public final class BlockCatalog {
         } catch (Exception ignored) {}
         overrideOriginals();
         addExtras();
+        addAds();
         add3D();
         // user custom nodes / blocks (same files as the LibGDX node library)
         File base = c.getExternalFilesDir(null);
@@ -102,6 +103,7 @@ public final class BlockCatalog {
             loadCustomBlocks(new File(base, "Nodes/blocks.json"));
         }
         addReporters();
+        addAdsReporters();
         // 3D value blocks after the shared ones (the value groups keep their order)
         REPORTERS.addAll(PENDING_3D);
         PENDING_3D.clear();
@@ -428,6 +430,73 @@ public final class BlockCatalog {
         // Debug
         def("Debug", dbg, "toastValue", "value", "", false, "toast(String.valueOf(%1$s));\n%2$s");
         def("Debug", dbg, "logValue", "value", "score", false, "debug(String.valueOf(%1$s));\n%2$s");
+    }
+
+    // ------------------------------------------------------------------ ads (com.star4droid.template.ads.Ads)
+
+    private static void addAds() {
+        int col = 0xFFF57F17;
+        String A = "com.star4droid.template.ads.Ads";
+        String run = "new Runnable(){\n    public void run(){\n%s\n    }\n}";
+        BlockInfo.builtinCategory("Ads", "Ads", "الإعلانات");
+        CHOICES.put("adPosition", new String[]{"bottom", "top"});
+        BlockInfo.builtinField("position", "position", "المكان");
+        BlockInfo.builtinField("removed", "removed", "محذوفة");
+
+        def("Ads", col, "adShowBanner", "position(adPosition)", "bottom", false, A + ".showBanner(\"%1$s\");\n%2$s");
+        BlockInfo.builtinBlock("adShowBanner", "Show banner ad", "أظهر إعلان البانر",
+                "Shows the banner at the bottom or top of the screen until it is hidden. Ads settings: Settings > Ads.",
+                "يُظهر البانر أسفل الشاشة أو أعلاها حتى يُخفى. إعدادات الإعلانات: الإعدادات > الإعلانات.");
+        def("Ads", col, "adHideBanner", "", "", false, A + ".hideBanner();\n%1$s");
+        BlockInfo.builtinBlock("adHideBanner", "Hide banner ad", "أخفِ إعلان البانر", "Hides the banner (it can be shown again).", "يخفي البانر (يمكن إظهاره مرة أخرى).");
+        def("Ads", col, "adLoadInterstitial", "", "", false, A + ".loadInterstitial();\n%1$s");
+        BlockInfo.builtinBlock("adLoadInterstitial", "Load interstitial ad", "حمّل إعلاناً بملء الشاشة",
+                "Gets a full screen ad ready. The game loads one by itself at start and after each ad; use this only to load earlier.",
+                "يجهّز إعلاناً بملء الشاشة. اللعبة تحمّل واحداً وحدها عند البدء وبعد كل إعلان؛ استعمله فقط للتحميل مبكراً.");
+        def("Ads", col, "adShowInterstitial", "", "", true, A + ".showInterstitial(" + String.format(run, "%1$s") + ");\n%3$s");
+        BlockInfo.builtinBlock("adShowInterstitial", "Show interstitial ad, then", "أظهر إعلاناً بملء الشاشة، ثم",
+                "Shows a full screen ad (between levels, not during play). The blocks inside run after it closes, or at once when no ad is ready or the least interval has not passed.",
+                "يعرض إعلاناً بملء الشاشة (بين المراحل، لا أثناء اللعب). البلوكات بداخله تعمل بعد إغلاقه، أو فوراً إن لم يكن إعلان جاهزاً أو لم تمض المدة الدنيا.");
+        def("Ads", col, "adShowRewarded", "", "", true, A + ".showRewardedOr(" + String.format(run, "%1$s") + ", " + String.format(run, "%2$s") + ");\n%3$s");
+        BlockInfo.builtinBlock("adShowRewarded", "Show rewarded ad: when rewarded", "أظهر إعلاناً بمكافأة: عند المكافأة",
+                "Shows a rewarded ad. The first blocks run when the player earned the reward (give a life, coins...); the blocks under \"else\" run when the ad closed without a reward or none was ready.",
+                "يعرض إعلاناً بمكافأة. البلوكات الأولى تعمل عندما يكسب اللاعب المكافأة (حياة، عملات...)، والبلوكات تحت \"وإلا\" تعمل إذا أُغلق الإعلان بلا مكافأة أو لم يكن جاهزاً.");
+        def("Ads", col, "adShowRewardedInterstitial", "", "", true, A + ".showRewardedInterstitialOr(" + String.format(run, "%1$s") + ", " + String.format(run, "%2$s") + ");\n%3$s");
+        BlockInfo.builtinBlock("adShowRewardedInterstitial", "Show rewarded interstitial: when rewarded", "أظهر إعلاناً بملء الشاشة بمكافأة: عند المكافأة",
+                "Like the rewarded ad, but it may show at natural breaks without the player asking. Tell the player first that an ad with a reward comes.",
+                "مثل الإعلان بمكافأة، لكنه يمكن أن يظهر في الاستراحات دون أن يطلبه اللاعب. أخبر اللاعب أولاً أن إعلاناً بمكافأة سيظهر.");
+        def("Ads", col, "adShowAppOpen", "", "", false, A + ".showAppOpen();\n%1$s");
+        BlockInfo.builtinBlock("adShowAppOpen", "Show app open ad", "أظهر إعلان فتح التطبيق",
+                "Shows the app open ad when one is ready (for example on a loading screen).", "يعرض إعلان فتح التطبيق إن كان جاهزاً (مثلاً في شاشة تحميل).");
+        def("Ads", col, "adPrivacyOptions", "", "", false, A + ".showPrivacyOptions();\n%1$s");
+        BlockInfo.builtinBlock("adPrivacyOptions", "Show ads privacy options", "أظهر خيارات خصوصية الإعلانات",
+                "Opens the consent form again so the player can change their choice (put it behind a Privacy button in your settings screen). Nothing happens where it is not needed.",
+                "يفتح نموذج الموافقة مرة أخرى ليغيّر اللاعب اختياره (ضعه خلف زر خصوصية في شاشة الإعدادات). لا يحدث شيء حيث لا يلزم.");
+        def("Ads", col, "adSetRemoved", "removed(Boolean)", "true", false, A + ".setAdsRemoved(%1$s);\n%2$s");
+        BlockInfo.builtinBlock("adSetRemoved", "Remove ads", "أزل الإعلانات",
+                "true stops banner, interstitial and app open ads for good on this phone (for example after a purchase); rewarded ads still work. false brings them back.",
+                "true يوقف البانر والإعلانات بملء الشاشة وإعلان فتح التطبيق نهائياً على هذا الهاتف (مثلاً بعد شراء)؛ الإعلانات بمكافأة تبقى. false يعيدها.");
+
+        GROUP_COLOR.put("Ads", col);
+    }
+
+    /** Value blocks of the Ads group: after the shared ones, so the value groups keep their order. */
+    private static void addAdsReporters() {
+        String A = "com.star4droid.template.ads.Ads";
+        r("Ads", "interstitial ad is ready", A + ".isInterstitialReady()");
+        shape(A + ".isInterstitialReady()", 'b');
+        BlockInfo.builtinReporter("interstitial ad is ready", "الإعلان بملء الشاشة جاهز", "True when a full screen ad is loaded.", "صحيح عندما يكون إعلان بملء الشاشة محمّلاً.");
+        r("Ads", "rewarded ad is ready", A + ".isRewardedReady()");
+        shape(A + ".isRewardedReady()", 'b');
+        BlockInfo.builtinReporter("rewarded ad is ready", "الإعلان بمكافأة جاهز", "True when a rewarded ad is loaded: show a \"watch an ad\" button only then.", "صحيح عندما يكون إعلان بمكافأة محمّلاً: أظهر زر \"شاهد إعلاناً\" فقط عندها.");
+        r("Ads", "ads are removed", A + ".adsRemoved()");
+        shape(A + ".adsRemoved()", 'b');
+        BlockInfo.builtinReporter("ads are removed", "الإعلانات مُزالة", "True after Remove ads with true.", "صحيح بعد \"أزل الإعلانات\" بالقيمة true.");
+        r("Ads", "reward amount", A + ".rewardAmount()");
+        BlockInfo.builtinReporter("reward amount", "كمية المكافأة", "The amount of the last reward, as set in AdMob for the ad unit.", "كمية آخر مكافأة كما ضُبطت في AdMob لوحدة الإعلان.");
+        r("Ads", "last ad error", A + ".lastError()");
+        shape(A + ".lastError()", 't');
+        BlockInfo.builtinReporter("last ad error", "آخر خطأ في الإعلانات", "Why the last ad did not show (for testing).", "سبب عدم ظهور آخر إعلان (للتجربة).");
     }
 
     // ------------------------------------------------------------------ reporters

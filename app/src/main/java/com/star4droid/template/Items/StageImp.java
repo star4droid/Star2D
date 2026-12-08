@@ -1027,6 +1027,7 @@ public class StageImp extends ApplicationAdapter {
 	public static StageImp getFromDex(String path,String scene,ProjectAssetLoader projectAssetLoader,SpriteSheetLoader spriteSheetLoader){
 		try {
 			Project project = new Project(path);
+			com.star4droid.template.ads.Ads.setProject(path); // the project's ads settings (ads.json)
 			String read = Utils.readFile(project.getConfig(scene));
 			PropertySet<String,Object> set = PropertySet.getFrom(read);
 			if(set == null){

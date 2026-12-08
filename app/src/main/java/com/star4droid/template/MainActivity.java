@@ -12,6 +12,8 @@ public class MainActivity extends AndroidApplication {
 	@Override
 	protected void onCreate(Bundle bundle) {
 		super.onCreate(bundle);
+		com.star4droid.template.ads.Ads.setActivity(this);
+		com.star4droid.template.ads.Ads.setPreview(false);
 		if (Build.VERSION.SDK_INT >= 23) {
 			if (checkSelfPermission(Manifest.permission.READ_EXTERNAL_STORAGE) == PackageManager.PERMISSION_DENIED
 			||checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) == PackageManager.PERMISSION_DENIED) {
@@ -49,5 +51,6 @@ public class MainActivity extends AndroidApplication {
 	@Override
 	protected void onResume(){
 		super.onResume();
+		com.star4droid.template.ads.Ads.onResume();
 	}
 }

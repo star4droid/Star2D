@@ -5,7 +5,11 @@
     versionCode -> %1$s, versionName -> %2$s, package -> %3$s, application label -> %4$s, screenOrientation -> %5$s
   (the values below are just valid dummies). Component names stay com.star4droid.template.*.
 -->
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <!-- AdMob needs Android 7 (API 24); games still run on API 21: com.star4droid.template.ads.Ads keeps ads off below 24 -->
+    <uses-sdk tools:overrideLibrary="com.google.android.gms.ads.impl,com.google.android.gms.ads,com.google.android.ads.consent,com.google.android.gms.common,com.google.android.gms.base,com.google.android.gms.tasks,com.google.android.play.core.hsdp" />
 
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" />

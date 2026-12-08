@@ -9,8 +9,9 @@ editor's assets, adds the project, a manifest and an icon, and signs the result:
 | `java/manifest.xml` | the template's real manifest as text with placeholders `%1$s` versionCode, `%2$s` versionName, `%3$s` package, `%4$s` app name, `%5$s` orientation (0 landscape / 1 portrait) |
 | `java/game.zip` | compiled runtime classes; the on-phone compiler uses it as class path (`addition.jar`) |
 | `java/template.version` | hash of everything the template is made of; used to detect a stale template |
+| `files/template_ads.zip` | `ads1.dex`, `ads2.dex`...: the AdMob SDK and `com.star4droid.template.ads.admob`, added to a game only when its project has ads on (see *Ads* below) |
 
-**Nobody edits these four files by hand.** They are generated.
+**Nobody edits these files by hand.** They are generated.
 
 ## Where the template comes from
 
@@ -44,7 +45,8 @@ tools/verify_template.py                            → safety checks
 * **Manual (GitHub):** Actions → *Build game template* → *Run workflow* (tick *force* to rebuild anyway).
 * **Manual (local):**
   ```
-  ./gradlew :template:assembleRelease
+  ./gradlew :template:assembleRelease -PnoAds && ./gradlew :template:keepNoAdsApk
+  ./gradlew :template:assembleRelease && ./gradlew :template:splitAdsDex
   python3 tools/make_template.py build      # needs ANDROID_HOME for aapt2
   python3 tools/verify_template.py
   ```
@@ -76,3 +78,21 @@ is part of the editor build; an editor update brings the new template with it.
 ## Scenes inside the APK
 Export (and `tools/ci/make_game.py`) adds `dex/scenes.dex` to the APK as `classes<N+1>.dex` (N = the last `classes*.dex` of the template, so `classes3.dex`).
 `StageImp.getFromDex` first tries `Class.forName("com.star4droid.Game.<scene>")`; when the class is not in the APK (running from the editor) it falls back to the `DexClassLoader` over `dex/scenes.dex`.
+
+## Ads
+Games can show AdMob ads (`com.star4droid.template.ads.Ads`, blocks of the *Ads* category, settings in the project's `ads.json`).
+To keep games without ads small and free of ad permissions, the SDK is not in `template.zip`:
+
+1. The template is built twice: without AdMob (`-PnoAds`, the AdMob backend is left out of the sources) and with it.
+2. `template/tools/SplitAdsDex.java` (dexlib2) keeps in the template's dexes every class of the build without ads and
+   moves the rest into `ads*.dex`. A class that stays and names a moved class brings it back, again and again, so a game
+   without the ads dex never misses a class. Nothing outside `com.star4droid.template.ads.admob` may name that package:
+   `Ads` loads `AdMobBackend` with `Class.forName` (the split fails otherwise).
+3. `make_template.py` writes the parts of the manifest that only AdMob needs (its activities, providers, services,
+   `AD_ID` and AdServices permissions, WorkManager, `<queries>`) between `<!--ADS-->` and `<!--/ADS-->` lines, plus the
+   `APPLICATION_ID` meta-data with the value `ADMOB_APP_ID`.
+4. On export, `ExportThread` removes those parts when the project has ads off; with ads on it keeps them, puts the
+   project's app id in, and adds the `ads*.dex` as the next `classesN.dex` (before the scenes dex).
+
+AdMob needs Android 7 (API 24); games keep minSdk 21 (`tools:overrideLibrary` in the template manifest) and `Ads`
+stays off below API 24.

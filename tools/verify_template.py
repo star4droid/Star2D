@@ -11,6 +11,8 @@ What is checked
                    filled with sample values, encoded with the SAME AxmlUtil the editor uses, glued to template.zip
                    and read back with aapt2 (package, version, label, launcher, orientation, icon, theme)
   * game.zip     : classes of the runtime, class files readable by the on-phone compiler (major version <= 52)
+  * template_ads.zip: the AdMob SDK and com.star4droid.template.ads.admob are there and NOT in template.zip; the
+                   manifest is checked both without ads (the <!--ADS--> parts removed) and with them (+ an app id)
   * template.version matches the sources (unless --allow-stale)
 """
 import glob
@@ -145,9 +147,13 @@ def check_manifest(manifest_path, template_zip_path):
         if r.returncode:
             bad("could not compile the AXML encoder harness: " + r.stderr[-400:])
             return
-        for orient in ("0", "1"):
+        for orient, app_id in (("0", None), ("1", None), ("0", "ca-app-pub-1234567890123456~1234567890")):
             vals = ("7", "1.7.1", "com.test.game", "My Game", orient)
-            filled = re.sub(r"%(\d)\$s", lambda m: vals[int(m.group(1)) - 1], text)
+            filled = re.sub(r"%(\d)\$s", lambda m: vals[int(m.group(1)) - 1], mt.apply_ads(text, app_id))
+            if app_id is None and ("com.google.android.gms.ads" in filled or "AD_ID" in filled):
+                bad("the manifest without ads still names AdMob")
+            if app_id is not None and app_id not in filled:
+                bad("the manifest with ads has no APPLICATION_ID")
             mf = os.path.join(tmp, "manifest" + orient)
             out = os.path.join(tmp, "AndroidManifest%s.xml" % orient)
             open(mf, "w", encoding="utf-8").write(filled)
@@ -187,8 +193,28 @@ def check_manifest(manifest_path, template_zip_path):
                 bad("the icon id in the manifest is not drawable/icon in resources.arsc")
             if "com.test.game.androidx-startup" not in tree:
                 bad("provider authority was not made unique (%3$s)")
+            if app_id is not None and "com.google.android.gms.ads.APPLICATION_ID" not in tree:
+                bad("APPLICATION_ID was not encoded in the manifest with ads")
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
+
+
+def check_ads_zip(path, tz, dexes):
+    z = zipfile.ZipFile(path)
+    names = z.namelist()
+    if not names or not all(re.fullmatch(r"ads\d+\.dex", n) for n in names):
+        bad("template_ads.zip must hold ads1.dex, ads2.dex... (got %s)" % names[:5])
+        return
+    ads_bytes = b"".join(z.read(n) for n in names)
+    main_bytes = b"".join(tz.read(d) for d in dexes)
+    for cls in ("Lcom/google/android/gms/ads/MobileAds;", "Lcom/star4droid/template/ads/admob/AdMobBackend;"):
+        if cls.encode() not in ads_bytes:
+            bad("template_ads.zip lacks " + cls)
+    # defined in the main dex = a class_def; a reference only would also match, so look for the backend (never named outside)
+    if b"Lcom/star4droid/template/ads/admob/AdMobBackend;" in main_bytes:
+        bad("template.zip still has the AdMob backend (it must only be in template_ads.zip)")
+    if b"Lcom/star4droid/template/ads/Ads;" not in main_bytes:
+        bad("template.zip lacks com.star4droid.template.ads.Ads")
 
 
 def main():
@@ -197,6 +223,7 @@ def main():
         "manifest": os.path.join(ASSETS, "java", "manifest.xml"),
         "game": os.path.join(ASSETS, "java", "game.zip"),
         "version": os.path.join(ASSETS, "java", "template.version"),
+        "ads": os.path.join(ASSETS, "files", "template_ads.zip"),
     }
     for k, p in paths.items():
         if not os.path.exists(p):
@@ -205,6 +232,7 @@ def main():
         tz, dexes = check_template_zip(paths["zip"])
         n = check_game_zip(paths["game"], tz, dexes)
         check_manifest(paths["manifest"], paths["zip"])
+        check_ads_zip(paths["ads"], tz, dexes)
         if open(paths["version"]).read().strip() != mt.source_hash():
             if "--allow-stale" in sys.argv:
                 notes.append("template.version is older than the sources (allowed: it is rebuilt after the merge)")

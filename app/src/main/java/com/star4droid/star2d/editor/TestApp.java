@@ -800,6 +800,7 @@ public class TestApp implements ApplicationListener {
 					this.stageImp.UiStage.dispose();
 					this.stageImp.assetLoader.dispose();
 					com.badlogic.gdx.utils.Timer.instance().clear();
+					com.star4droid.template.ads.Ads.reset(); // the game's banner and loaded ads go with it
 				}
 				Thread.setDefaultUncaughtExceptionHandler(uncaughtExceptionHandler);
 				Gdx.input.setCatchKey(4,true);

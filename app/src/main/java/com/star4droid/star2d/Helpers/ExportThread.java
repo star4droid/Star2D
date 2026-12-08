@@ -112,6 +112,8 @@ public class ExportThread extends Thread {
                 zipFile.removeFile("log");
 			} catch(Exception exception){}
 			String manifest = String.format(Utils.readAssetFile("java/manifest.xml",context),(Object[])manifest_values);
+			// ads (project ads.json): AdMob's parts of the manifest stay only when the game shows ads
+			manifest = AdsExport.applyManifest(manifest, AdsExport.config(project));
 			// a network game (NETWORK element / Network blocks) may wake the Wi-Fi multicast to find the rooms of the other phones
 			if(NetExport.usesNetwork(project))
 				manifest = NetExport.addMulticastPermission(manifest);
@@ -164,18 +166,24 @@ public class ExportThread extends Thread {
 	 * Puts the compiled scenes (dex/scenes.dex) in the APK as classes(N+1).dex, N = the last classes*.dex of the template, so the game
 	 * loads its scene classes straight from the APK. Without a dex the game keeps using the one inside project.zip.
 	 */
-	private void addScenesDex(){
+	private void addScenesDex() throws Exception {
+		java.io.File[] old = new java.io.File(export_temp).listFiles();
+		if(old != null) for(java.io.File f : old) if(f.getName().matches("classes\\d*\\.dex")) f.delete();
+		int last = 1;
+		java.util.regex.Pattern pat = java.util.regex.Pattern.compile("classes(\\d*)\\.dex");
+		for(Object h : new ZipFile(dataDir+"/export.apk").getFileHeaders()){
+			java.util.regex.Matcher m = pat.matcher(((net.lingala.zip4j.model.FileHeader) h).getFileName());
+			if(m.matches()) last = Math.max(last, m.group(1).isEmpty() ? 1 : Integer.parseInt(m.group(1)));
+		}
+		// ads on: the AdMob dex files come right after the template's (a game with ads must have them: no try / catch)
+		if(AdsExport.enabled(project)){
+			int n = AdsExport.addDex(context, export_temp, last+1);
+			onProgress("Ads added as classes"+(last+1)+(n > 1 ? "-"+(last+n) : "")+".dex");
+			last += n;
+		}
 		try {
 			java.io.File dex = new java.io.File(project+"/dex/scenes.dex");
-			java.io.File[] old = new java.io.File(export_temp).listFiles();
-			if(old != null) for(java.io.File f : old) if(f.getName().matches("classes\\d*\\.dex")) f.delete();
 			if(!dex.isFile() || dex.length() == 0) return;
-			int last = 1;
-			java.util.regex.Pattern pat = java.util.regex.Pattern.compile("classes(\\d*)\\.dex");
-			for(Object h : new ZipFile(dataDir+"/export.apk").getFileHeaders()){
-				java.util.regex.Matcher m = pat.matcher(((net.lingala.zip4j.model.FileHeader) h).getFileName());
-				if(m.matches()) last = Math.max(last, m.group(1).isEmpty() ? 1 : Integer.parseInt(m.group(1)));
-			}
 			FileUtil.copyFile(dex.getAbsolutePath(), export_temp+"/classes"+(last+1)+".dex");
 			onProgress("Scenes added as classes"+(last+1)+".dex");
 		} catch(Throwable t){

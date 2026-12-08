@@ -177,6 +177,14 @@ public class SettingsPanel implements PanelHost.Panel {
             h.setHint(land ? "Height" : "Width");
         });
 
+        // ads of the game (the project's ads.json; same dialog as in Export)
+        col.addView(Ui.sectionLabel(c, Tr.t("ads_title", "Ads")));
+        col.addView(Ui.button(c, R.drawable.ic_s2_market, Tr.t("ads_settings", "Ads in this game"), false, v -> {
+            if (!com.star4droid.star2d.ui.Bridge.ready()) return;
+            com.star4droid.star2d.ui.Bridge.query(() -> com.star4droid.star2d.ui.Bridge.editor().getProject().getPath(),
+                    path -> com.star4droid.star2d.ui.export.AdsSettingsDialog.show(c, path, null));
+        }), Ui.margins(new LinearLayout.LayoutParams(-2, Ui.dp(c, 38)), c, 0, 4, 0, 0));
+
         // ---- AI
         col.addView(Ui.sectionLabel(c, Tr.t("ui_ai", "AI assistant")));
         LinearLayout ai = Ui.button(c, R.drawable.ic_s2_ai, Tr.t("ui_ai_settings", "AI providers & API keys"), false, v -> {

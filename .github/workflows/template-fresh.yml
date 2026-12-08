@@ -14,6 +14,7 @@ on:
       - "app/src/main/java/com/star4droid/star2d/Helpers/Pair.java"
       - "app/src/main/java/com/badlogic/**"
       - "app/src/main/assets/files/template.zip"
+      - "app/src/main/assets/files/template_ads.zip"
       - "app/src/main/assets/java/**"
       - "template/**"
       - "worldbuilder/core/**"

@@ -65,11 +65,14 @@ jobs:
           # the default list contains 'tools', which no longer exists in the SDK repository (sdkmanager fails)
           packages: 'platform-tools platforms;android-36 build-tools;37.0.0'
 
-      - name: Build the template APK
+      - name: Build the template APK (without ads, then with ads) and move the ad network into its own dex
         if: steps.fresh.outputs.fresh != 'true' || inputs.force
         run: |
           chmod +x gradlew
+          ./gradlew :template:assembleRelease -PnoAds --no-daemon --console=plain
+          ./gradlew :template:keepNoAdsApk --no-daemon --console=plain
           ./gradlew :template:assembleRelease --no-daemon --console=plain
+          ./gradlew :template:splitAdsDex --no-daemon --console=plain
 
       - name: Generate template.zip / manifest.xml / game.zip
         if: steps.fresh.outputs.fresh != 'true' || inputs.force
@@ -86,6 +89,7 @@ jobs:
           name: game-template
           path: |
             app/src/main/assets/files/template.zip
+            app/src/main/assets/files/template_ads.zip
             app/src/main/assets/java/manifest.xml
             app/src/main/assets/java/game.zip
             app/src/main/assets/java/template.version
@@ -96,7 +100,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add app/src/main/assets/files/template.zip app/src/main/assets/java/manifest.xml app/src/main/assets/java/game.zip app/src/main/assets/java/template.version
+          git add app/src/main/assets/files/template.zip app/src/main/assets/files/template_ads.zip app/src/main/assets/java/manifest.xml app/src/main/assets/java/game.zip app/src/main/assets/java/template.version
           if git diff --cached --quiet; then
             echo "Nothing changed."
             exit 0

@@ -69,6 +69,53 @@ def tool(name):
     sys.exit("missing tool: " + name)
 
 
+TEST_APP_ID = "ca-app-pub-3940256099942544~3347511713"
+
+
+def ads_config(project):
+    p = os.path.join(project, "ads.json")
+    try:
+        return json.load(open(p, encoding="utf-8")) if os.path.isfile(p) else {}
+    except Exception:
+        return {}
+
+
+def apply_ads(manifest, cfg):
+    """Like AdsExport.applyManifest: the <!--ADS--> parts stay (with the app id) only when the project has ads on."""
+    on = bool(cfg.get("enabled"))
+    app_id = (cfg.get("appId") or "").strip()
+    if cfg.get("testMode", True) or not app_id:
+        app_id = TEST_APP_ID
+    out, inside = [], False
+    for line in manifest.split("\n"):
+        t = line.strip()
+        if t == "<!--ADS-->":
+            inside = True
+            continue
+        if t == "<!--/ADS-->":
+            inside = False
+            continue
+        if inside and not on:
+            continue
+        out.append(line.replace("ADMOB_APP_ID", app_id) if on else line)
+    return "\n".join(out)
+
+
+def add_ads_dex(t):
+    """files/template_ads.zip (ads1.dex...) -> classes(N+1).dex... right after the template's dex files."""
+    last = 1
+    for f in os.listdir(t):
+        m = re.fullmatch(r"classes(\d*)\.dex", f)
+        if m:
+            last = max(last, int(m.group(1) or 1))
+    z = zipfile.ZipFile(os.path.join(ASSETS, "files/template_ads.zip"))
+    i = 1
+    while "ads%d.dex" % i in z.namelist():
+        open(os.path.join(t, "classes%d.dex" % (last + i)), "wb").write(z.read("ads%d.dex" % i))
+        i += 1
+    print("ads added as %d dex file(s)" % (i - 1))
+
+
 def add_scenes_dex(project, t):
     """dex/scenes.dex -> classes(N+1).dex in the APK (N = last classes*.dex of the template), like the phone export."""
     dex = os.path.join(project, "dex/scenes.dex")
@@ -95,6 +142,8 @@ def build_apk(a):
     m = open(os.path.join(ASSETS, "java/manifest.xml"), encoding="utf-8").read()
     for i, v in enumerate([a.version_code, a.version_name, pkg, name, orientation(project)], 1):
         m = m.replace("%%%d$s" % i, str(v))
+    cfg = ads_config(project)
+    m = apply_ads(m, cfg)
     open(os.path.join(work, "manifest.xml"), "w", encoding="utf-8").write(m)
     jar = os.path.join(work, "kxml2.jar")
     run("curl", "-sSfL", "-o", jar, KXML)
@@ -102,6 +151,8 @@ def build_apk(a):
         os.path.join(ROOT, "tools/ci/EncodeManifest.java"), os.path.join(work, "manifest.xml"), os.path.join(t, "AndroidManifest.xml"))
     os.makedirs(os.path.join(t, "assets"), exist_ok=True)
     project_zip(project, os.path.join(t, "assets/project.zip"))
+    if cfg.get("enabled"):
+        add_ads_dex(t)
     add_scenes_dex(project, t)
     open(os.path.join(t, "assets/version"), "w").write(str(abs(hash(pkg + str(os.times()))) % 9999999))
     for d in ("icon",):

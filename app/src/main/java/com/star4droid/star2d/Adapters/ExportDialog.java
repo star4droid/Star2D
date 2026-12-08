@@ -141,6 +141,14 @@ public class ExportDialog {
 			v->com.star4droid.star2d.ui.export.PermissionsDialog.show(context,project,perms->paintPerm.run()));
 		paintPerm.run();
 
+		// ads: a row that opens the project's ads settings (ads.json)
+		final TextView[] adsDesc = new TextView[1];
+		final Runnable paintAds = () -> adsDesc[0].setText(com.star4droid.star2d.ui.export.AdsSettingsDialog.summary(
+			com.star4droid.star2d.ui.export.AdsSettingsDialog.load(project)));
+		View adsRow = navOption(context,R.drawable.ic_s2_market,t("ads_title","Ads"),adsDesc,
+			v->com.star4droid.star2d.ui.export.AdsSettingsDialog.show(context,project,cfg->paintAds.run()));
+		paintAds.run();
+
 		LinearLayout form = Ui.column(context);
 		form.addView(label(context,t("export_game_name","Game name")));
 		form.addView(name,Ui.matchWrap());
@@ -162,6 +170,7 @@ public class ExportDialog {
 		form.addView(mergeRow,Ui.matchWrap());
 		form.addView(armRow,Ui.matchWrap());
 		form.addView(permRow,Ui.matchWrap());
+		form.addView(adsRow,Ui.matchWrap());
 
 		LinearLayout body = new LinearLayout(context);
 		body.setPadding(Ui.dp(context,16),Ui.dp(context,8),Ui.dp(context,16),Ui.dp(context,12));
@@ -192,6 +201,15 @@ public class ExportDialog {
 		LinearLayout go = Ui.button(context,R.drawable.ic_s2_export,t("export_start","Export"),true,v->{
 			String[] data = collect(context,project,portrait[0],version,versionName,pkg,name);
 			if(data==null) return;
+			// ads with wrong ids would export a game that shows no ads (or crashes at start without an app id)
+			com.star4droid.template.ads.AdsConfig ads = com.star4droid.star2d.ui.export.AdsSettingsDialog.load(project);
+			java.util.List<String> adsProblems = ads.problems();
+			if(!adsProblems.isEmpty()){
+				com.star4droid.star2d.ui.Dialogs.confirm(context,t("ads_title","Ads"),
+					com.star4droid.star2d.ui.export.AdsSettingsDialog.problemsText(adsProblems),t("ads_fix","Fix ads settings"),
+					()->com.star4droid.star2d.ui.export.AdsSettingsDialog.show(context,project,cfg->paintAds.run()));
+				return;
+			}
 			sh.edit().putBoolean(project+"-arm",arm.isChecked()).putBoolean(project+"-merge",merge.isChecked()).apply();
 			ExportThread.mergeTilesets = merge.isChecked();
 			ExportThread.armOnly = arm.isChecked();

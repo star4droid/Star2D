@@ -50,7 +50,7 @@ ext {
     gdxVersion = '1.14.2'
 }
 
-configurations { natives }
+configurations { natives; dexsplit }
 
 dependencies {
     implementation("com.badlogicgames.gdx:gdx:$gdxVersion")
@@ -70,6 +70,11 @@ dependencies {
     implementation("androidx.core:core:1.17.0")
     implementation("androidx.startup:startup-runtime:1.2.0")
     implementation("androidx.profileinstaller:profileinstaller:1.4.1")
+    // Ads in user games (com.star4droid.template.ads). The SDK is moved into a separate dex after the build
+    // (splitAdsDex below): a game only gets it when its project has ads on. Same version as the editor (:app).
+    if (!project.hasProperty('noAds')) implementation("com.google.android.gms:play-services-ads:25.5.0")
+    // tools/SplitAdsDex.java (run by the splitAdsDex task, not part of the APK)
+    dexsplit("com.android.tools.smali:smali-dexlib2:3.0.9")
 
     natives "com.badlogicgames.gdx:gdx-platform:$gdxVersion:natives-arm64-v8a"
     natives "com.badlogicgames.gdx:gdx-platform:$gdxVersion:natives-armeabi-v7a"
@@ -95,6 +100,8 @@ def runtimePatterns = file('runtime-sources.txt').readLines().collect { it.trim(
 def syncRuntime = tasks.register('syncRuntimeSources', Sync) {
     from(file('../app/src/main/java')) {
         include runtimePatterns
+        // the build without ads (see splitAdsDex) has no AdMob to compile the AdMob backend against
+        if (project.hasProperty('noAds')) exclude 'com/star4droid/template/ads/admob/**'
     }
     into layout.buildDirectory.dir('runtime-src')
 }
@@ -133,4 +140,31 @@ tasks.register('copyAndroidNatives') {
 
 tasks.matching { it.name.contains("merge") && it.name.contains("JniLibFolders") }.configureEach { packageTask ->
     packageTask.dependsOn 'copyAndroidNatives'
+}
+
+// ---- ads in a separate dex (docs/TEMPLATE.md, "Ads") ----
+// 1) ./gradlew :template:assembleRelease -PnoAds   then   ./gradlew :template:keepNoAdsApk
+// 2) ./gradlew :template:assembleRelease           then   ./gradlew :template:splitAdsDex
+// Every class of the build without ads stays in the game's dexes; what the ad network adds goes into
+// build/ads/ads.zip (classes of the AdMob SDK and its libraries), which the editor adds to a game only when its
+// project has ads on. A class that stays and refers to a moved one brings it back, so the game never misses a class.
+tasks.register('keepNoAdsApk', Copy) {
+    from(layout.buildDirectory.file('outputs/apk/release/template-release-unsigned.apk'))
+    into(layout.buildDirectory.dir('noads'))
+    rename { 'template-noads.apk' }
+}
+
+tasks.register('splitAdsDex', Exec) {
+    def noAds = layout.buildDirectory.file('noads/template-noads.apk').get().asFile
+    def full = layout.buildDirectory.file('outputs/apk/release/template-release-unsigned.apk').get().asFile
+    def outApk = layout.buildDirectory.file('outputs/apk/release/template-release-split.apk').get().asFile
+    def outAds = layout.buildDirectory.file('ads/ads.zip').get().asFile
+    inputs.files(noAds, full, file('tools/SplitAdsDex.java'))
+    outputs.files(outApk, outAds)
+    doFirst {
+        if (!noAds.exists()) throw new GradleException("missing ${noAds}: run assembleRelease -PnoAds and keepNoAdsApk first")
+        outAds.parentFile.mkdirs()
+        commandLine 'java', '-cp', configurations.dexsplit.asPath, file('tools/SplitAdsDex.java').absolutePath,
+                noAds.absolutePath, full.absolutePath, outApk.absolutePath, outAds.absolutePath
+    }
 }

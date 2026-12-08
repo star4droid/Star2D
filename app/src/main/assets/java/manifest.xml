@@ -24,15 +24,75 @@
     <uses-feature
         android:glEsVersion="0x00020000"
         android:required="true"/>
+    <!--ADS-->
+    <uses-permission
+        android:name="com.google.android.gms.permission.AD_ID"/>
+    <!--/ADS-->
+    <!--ADS-->
+    <uses-permission
+        android:name="android.permission.ACCESS_ADSERVICES_AD_ID"/>
+    <!--/ADS-->
+    <!--ADS-->
+    <uses-permission
+        android:name="android.permission.ACCESS_ADSERVICES_ATTRIBUTION"/>
+    <!--/ADS-->
+    <!--ADS-->
+    <uses-permission
+        android:name="android.permission.ACCESS_ADSERVICES_TOPICS"/>
+    <!--/ADS-->
+    <!--ADS-->
+    <queries>
+        <intent>
+            <action
+                android:name="android.intent.action.VIEW"/>
+            <category
+                android:name="android.intent.category.BROWSABLE"/>
+            <data
+                android:scheme="https"/>
+        </intent>
+        <intent>
+            <action
+                android:name="android.support.customtabs.action.CustomTabsService"/>
+        </intent>
+        <intent>
+            <action
+                android:name="android.intent.action.INSERT"/>
+            <data
+                android:mimeType="vnd.android.cursor.dir/event"/>
+        </intent>
+        <intent>
+            <action
+                android:name="android.intent.action.VIEW"/>
+            <data
+                android:scheme="sms"/>
+        </intent>
+        <intent>
+            <action
+                android:name="android.intent.action.DIAL"/>
+            <data
+                android:path="tel:"/>
+        </intent>
+        <package
+            android:name="com.android.vending"/>
+    </queries>
+    <!--/ADS-->
+    <!--ADS-->
+    <uses-permission
+        android:name="android.permission.WAKE_LOCK"/>
+    <!--/ADS-->
+    <!--ADS-->
+    <uses-permission
+        android:name="android.permission.FOREGROUND_SERVICE"/>
+    <!--/ADS-->
     <permission
         android:name="%3$s.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
         android:protectionLevel="0x00000002"/>
     <uses-permission
         android:name="%3$s.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"/>
     <application
-        android:theme="@7F090000"
+        android:theme="@7F0A0000"
         android:label="%4$s"
-        android:icon="@7F040008"
+        android:icon="@7F050021"
         android:name="com.star4droid.template.Star2dApp"
         android:allowBackup="true"
         android:supportsRtl="true"
@@ -57,14 +117,214 @@
             android:name="com.star4droid.template.DebugActivity"
             android:exported="true"
             android:screenOrientation="%5$s"/>
+        <!--ADS-->
+        <activity
+            android:theme="@0103000F"
+            android:name="com.google.android.gms.ads.AdActivity"
+            android:exported="false"
+            android:configChanges="0x00000fb0"
+            android:enableOnBackInvokedCallback="false"/>
+        <!--/ADS-->
+        <!--ADS-->
+        <provider
+            android:name="com.google.android.gms.ads.MobileAdsInitProvider"
+            android:exported="false"
+            android:authorities="%3$s.mobileadsinitprovider"
+            android:initOrder="100"/>
+        <!--/ADS-->
+        <!--ADS-->
+        <service
+            android:name="com.google.android.gms.ads.AdService"
+            android:enabled="true"
+            android:exported="false"/>
+        <!--/ADS-->
+        <!--ADS-->
+        <activity
+            android:name="com.google.android.gms.ads.OutOfContextTestingActivity"
+            android:exported="false"
+            android:configChanges="0x00000fb0"/>
+        <!--/ADS-->
+        <!--ADS-->
+        <activity
+            android:theme="@01030010"
+            android:name="com.google.android.gms.ads.NotificationHandlerActivity"
+            android:exported="false"
+            android:taskAffinity=""
+            android:excludeFromRecents="true"
+            android:launchMode="2"/>
+        <!--/ADS-->
+        <!--ADS-->
+        <meta-data
+            android:name="com.google.android.gms.ads.flag.OPTIMIZE_AD_LOADING"
+            android:value="true"/>
+        <!--/ADS-->
+        <!--ADS-->
+        <meta-data
+            android:name="com.google.android.gms.ads.flag.OPTIMIZE_INITIALIZATION"
+            android:value="true"/>
+        <!--/ADS-->
+        <!--ADS-->
+        <activity
+            android:theme="@01030010"
+            android:name="com.google.android.gms.common.api.GoogleApiActivity"
+            android:exported="false"/>
+        <!--/ADS-->
+        <!--ADS-->
+        <activity
+            android:theme="@7F0A0006"
+            android:name="com.google.android.play.core.hsdp.service.HsdpShimActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:launchMode="1"
+            android:configChanges="0x000005a0"/>
+        <!--/ADS-->
+        <!--ADS-->
+        <meta-data
+            android:name="com.google.android.gms.version"
+            android:value="@7F070000"/>
+        <!--/ADS-->
+        <!--ADS-->
+        <uses-library
+            android:name="android.ext.adservices"
+            android:required="false"/>
+        <!--/ADS-->
         <provider
             android:name="androidx.startup.InitializationProvider"
             android:exported="false"
             android:authorities="%3$s.androidx-startup">
+            <!--ADS-->
+            <meta-data
+                android:name="androidx.work.WorkManagerInitializer"
+                android:value="androidx.startup"/>
+            <!--/ADS-->
             <meta-data
                 android:name="androidx.profileinstaller.ProfileInstallerInitializer"
                 android:value="androidx.startup"/>
         </provider>
+        <!--ADS-->
+        <service
+            android:name="androidx.work.impl.background.systemalarm.SystemAlarmService"
+            android:enabled="@7F020000"
+            android:exported="false"
+            android:directBootAware="false"/>
+        <!--/ADS-->
+        <!--ADS-->
+        <service
+            android:name="androidx.work.impl.background.systemjob.SystemJobService"
+            android:permission="android.permission.BIND_JOB_SERVICE"
+            android:enabled="@7F020002"
+            android:exported="true"
+            android:directBootAware="false"/>
+        <!--/ADS-->
+        <!--ADS-->
+        <service
+            android:name="androidx.work.impl.foreground.SystemForegroundService"
+            android:enabled="@7F020001"
+            android:exported="false"
+            android:directBootAware="false"/>
+        <!--/ADS-->
+        <!--ADS-->
+        <receiver
+            android:name="androidx.work.impl.utils.ForceStopRunnable$BroadcastReceiver"
+            android:enabled="true"
+            android:exported="false"
+            android:directBootAware="false"/>
+        <!--/ADS-->
+        <!--ADS-->
+        <receiver
+            android:name="androidx.work.impl.background.systemalarm.ConstraintProxy$BatteryChargingProxy"
+            android:enabled="false"
+            android:exported="false"
+            android:directBootAware="false">
+            <intent-filter>
+                <action
+                    android:name="android.intent.action.ACTION_POWER_CONNECTED"/>
+                <action
+                    android:name="android.intent.action.ACTION_POWER_DISCONNECTED"/>
+            </intent-filter>
+        </receiver>
+        <!--/ADS-->
+        <!--ADS-->
+        <receiver
+            android:name="androidx.work.impl.background.systemalarm.ConstraintProxy$BatteryNotLowProxy"
+            android:enabled="false"
+            android:exported="false"
+            android:directBootAware="false">
+            <intent-filter>
+                <action
+                    android:name="android.intent.action.BATTERY_OKAY"/>
+                <action
+                    android:name="android.intent.action.BATTERY_LOW"/>
+            </intent-filter>
+        </receiver>
+        <!--/ADS-->
+        <!--ADS-->
+        <receiver
+            android:name="androidx.work.impl.background.systemalarm.ConstraintProxy$StorageNotLowProxy"
+            android:enabled="false"
+            android:exported="false"
+            android:directBootAware="false">
+            <intent-filter>
+                <action
+                    android:name="android.intent.action.DEVICE_STORAGE_LOW"/>
+                <action
+                    android:name="android.intent.action.DEVICE_STORAGE_OK"/>
+            </intent-filter>
+        </receiver>
+        <!--/ADS-->
+        <!--ADS-->
+        <receiver
+            android:name="androidx.work.impl.background.systemalarm.ConstraintProxy$NetworkStateProxy"
+            android:enabled="false"
+            android:exported="false"
+            android:directBootAware="false">
+            <intent-filter>
+                <action
+                    android:name="android.net.conn.CONNECTIVITY_CHANGE"/>
+            </intent-filter>
+        </receiver>
+        <!--/ADS-->
+        <!--ADS-->
+        <receiver
+            android:name="androidx.work.impl.background.systemalarm.RescheduleReceiver"
+            android:enabled="false"
+            android:exported="false"
+            android:directBootAware="false">
+            <intent-filter>
+                <action
+                    android:name="android.intent.action.BOOT_COMPLETED"/>
+                <action
+                    android:name="android.intent.action.TIME_SET"/>
+                <action
+                    android:name="android.intent.action.TIMEZONE_CHANGED"/>
+            </intent-filter>
+        </receiver>
+        <!--/ADS-->
+        <!--ADS-->
+        <receiver
+            android:name="androidx.work.impl.background.systemalarm.ConstraintProxyUpdateReceiver"
+            android:enabled="@7F020000"
+            android:exported="false"
+            android:directBootAware="false">
+            <intent-filter>
+                <action
+                    android:name="androidx.work.impl.background.systemalarm.UpdateProxies"/>
+            </intent-filter>
+        </receiver>
+        <!--/ADS-->
+        <!--ADS-->
+        <receiver
+            android:name="androidx.work.impl.diagnostics.DiagnosticsReceiver"
+            android:permission="android.permission.DUMP"
+            android:enabled="true"
+            android:exported="true"
+            android:directBootAware="false">
+            <intent-filter>
+                <action
+                    android:name="androidx.work.diagnostics.REQUEST_DIAGNOSTICS"/>
+            </intent-filter>
+        </receiver>
+        <!--/ADS-->
         <receiver
             android:name="androidx.profileinstaller.ProfileInstallReceiver"
             android:permission="android.permission.DUMP"
@@ -88,5 +348,16 @@
                     android:name="androidx.profileinstaller.action.BENCHMARK_OPERATION"/>
             </intent-filter>
         </receiver>
+        <!--ADS-->
+        <service
+            android:name="androidx.room.MultiInstanceInvalidationService"
+            android:exported="false"
+            android:directBootAware="true"/>
+        <!--/ADS-->
+        <!--ADS-->
+        <meta-data
+            android:name="com.google.android.gms.ads.APPLICATION_ID"
+            android:value="ADMOB_APP_ID"/>
+        <!--/ADS-->
     </application>
 </manifest>

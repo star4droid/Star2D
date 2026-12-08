@@ -758,7 +758,11 @@ public class PropertiesPanel implements PanelHost.Panel {
             case "float":
             case "string": {
                 box.addView(label(c, f));
-                EditText e = Ui.input(c, display(type, val), "");
+                // long texts (paths, points, data): the field shows only the start; the full value is edited in a dialog.
+                // A field holding tens of thousands of characters froze the editor while it was measured.
+                final boolean dialogText = type.equals("string") && !f.equals("name");
+                EditText e = Ui.input(c, dialogText ? preview(val) : display(type, val), "");
+                final String[] fromDialog = {null};
                 if (type.equals("float"))
                     e.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL | InputType.TYPE_NUMBER_FLAG_SIGNED);
                 else if (f.equals("Text")) {
@@ -769,7 +773,7 @@ public class PropertiesPanel implements PanelHost.Panel {
                 e.setImeOptions(EditorInfo.IME_ACTION_DONE);
                 final String ft = type;
                 Runnable apply = () -> {
-                    String nv = e.getText().toString();
+                    String nv = fromDialog[0] != null ? fromDialog[0] : e.getText().toString();
                     String old = values.get(f);
                     if (nv.equals(display(ft, old == null ? "" : old))) return;
                     if (ft.equals("float")) {
@@ -786,7 +790,7 @@ public class PropertiesPanel implements PanelHost.Panel {
                             if (err != null) {
                                 Ui.toast(c, err);
                                 values.put(f, old);
-                                e.setText(old);
+                                e.setText(dialogText ? preview(old) : old);
                             } else if (f.equals("name")) {
                                 selectedName = nv;
                                 shell.elements.refresh();
@@ -814,8 +818,9 @@ public class PropertiesPanel implements PanelHost.Panel {
                     e.setCompoundDrawablesRelativeWithIntrinsicBounds(0, 0, R.drawable.ic_s2_edit, 0);
                     e.setCompoundDrawableTintList(android.content.res.ColorStateList.valueOf(Ui.TEXT_3));
                     e.setOnClickListener(v -> com.star4droid.star2d.ui.TextDialog.show(c, Tr.t(f), "", values.get(f) == null ? "" : values.get(f), nv -> {
-                        e.setText(nv);
-                        apply.run();
+                        fromDialog[0] = nv;
+                        e.setText(preview(nv));
+                        try { apply.run(); } finally { fromDialog[0] = null; }
                     }));
                 }
                 box.addView(e, Ui.matchWrap());
@@ -1552,6 +1557,12 @@ public class PropertiesPanel implements PanelHost.Panel {
         });
     }
 
+    /** At most 300 characters of a value, for a field that shows it (the full value stays in {@code values}). */
+    static String preview(String v) {
+        if (v == null) return "";
+        return v.length() <= 300 ? v : v.substring(0, 300) + "…";
+    }
+
     private static String display(String type, String v) {
         if (!"float".equals(type)) return v;
         try {
@@ -1725,11 +1736,11 @@ public class PropertiesPanel implements PanelHost.Panel {
             if (ed == null) continue;
             String type = typeOf.get(f);
             if (ed instanceof EditText) {
-                if (!ed.hasFocus()) ((EditText) ed).setText(display(type, v));
+                if (!ed.hasFocus()) ((EditText) ed).setText("string".equals(type) && !"name".equals(f) ? preview(v) : display(type, v));
             } else if (ed instanceof SwitchCompat) {
                 ((SwitchCompat) ed).setChecked("true".equals(v));
             } else if (ed instanceof TextView && !"image".equals(type) && !"color".equals(type)) {
-                ((TextView) ed).setText(v.isEmpty() ? "—" : ("spinner".equals(type) ? Tr.t(v, v) : v));
+                ((TextView) ed).setText(v.isEmpty() ? "—" : ("spinner".equals(type) ? Tr.t(v, v) : preview(v)));
             } else {
                 // complex rows: rebuild on next selection refresh
                 fieldsSignature = "";

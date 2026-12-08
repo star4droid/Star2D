@@ -200,11 +200,16 @@ final class UIWidgets {
             text = label(v, n, n.str("text", ""), UIArt.buttonTextColor(n, v.theme(n)));
             addActor(text);
             click = new ClickListener() {
+                // ClickListener.isPressed() turns false as soon as the finger slides off the button, so it cannot
+                // tell touchUp that this button was pressed: the button stayed small. Our own flag can.
+                boolean down;
+
                 @Override
                 public boolean touchDown(InputEvent e, float x, float y, int pointer, int button) {
-                    if (isOff()) return false;
+                    if (isOff() || down) return false;
                     boolean r = super.touchDown(e, x, y, pointer, button);
                     if (r) {
+                        down = true;
                         setPressed(true);
                         view.fireTouchStart(ButtonW.this);
                     }
@@ -212,10 +217,18 @@ final class UIWidgets {
                 }
 
                 @Override
+                public void touchDragged(InputEvent e, float x, float y, int pointer) {
+                    super.touchDragged(e, x, y, pointer);
+                    // pressed look only while the finger is on the button (a release outside does not click)
+                    if (down && pressed != isPressed()) setPressed(isPressed());
+                }
+
+                @Override
                 public void touchUp(InputEvent e, float x, float y, int pointer, int button) {
-                    boolean was = isPressed();
+                    boolean was = down && pointer == getPressedPointer();
                     super.touchUp(e, x, y, pointer, button);
                     if (was) {
+                        down = false;
                         setPressed(false);
                         view.fireTouchEnd(ButtonW.this);
                     }
@@ -232,6 +245,18 @@ final class UIWidgets {
         @Override
         protected boolean wantsTransform() {
             return node.bool("pressScale", true);
+        }
+
+        @Override
+        protected void setStage(com.badlogic.gdx.scenes.scene2d.Stage stage) {
+            super.setStage(stage);
+            if (stage == null && pressed) { // removed while held: no touchUp will come
+                clearActions();
+                pressed = false;
+                float base = node.num("scale", 1f);
+                setScale(base);
+                updateVisual();
+            }
         }
 
         void setPressed(boolean p) {

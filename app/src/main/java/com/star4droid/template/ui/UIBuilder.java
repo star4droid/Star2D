@@ -33,6 +33,8 @@ final class UIBuilder {
     /** Panels, labels, images... can be clicked too (when touchable): onClick / onTouchStart / onTouchEnd of the node. */
     private static void addGenericClick(final UIView view, final UIActor a) {
         a.addListener(new ClickListener() {
+            boolean down; // isPressed() is false once the finger slid off: it cannot tell touchUp
+
             boolean mine(InputEvent e) {
                 return UIActor.owner(e.getTarget()) == a;
             }
@@ -40,16 +42,23 @@ final class UIBuilder {
             @Override
             public boolean touchDown(InputEvent e, float x, float y, int pointer, int button) {
                 if (!mine(e) || a.isOff()) return false;
+                if (down) return false;
                 boolean r = super.touchDown(e, x, y, pointer, button);
-                if (r) view.fireTouchStart(a);
+                if (r) {
+                    down = true;
+                    view.fireTouchStart(a);
+                }
                 return r;
             }
 
             @Override
             public void touchUp(InputEvent e, float x, float y, int pointer, int button) {
-                boolean was = isPressed();
+                boolean was = down && pointer == getPressedPointer();
                 super.touchUp(e, x, y, pointer, button);
-                if (was) view.fireTouchEnd(a);
+                if (was) {
+                    down = false;
+                    view.fireTouchEnd(a);
+                }
             }
 
             @Override

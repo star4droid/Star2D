@@ -43,6 +43,7 @@ public class ProjectsListAdapter extends BaseAdapter {
 	String type="";
 	String ex_project;
 	ActivityResultLauncher saveFile;
+	java.util.function.Consumer<Uri> exportPicked;
 	public ProjectsListAdapter(AppCompatActivity ctx,ArrayList<String> array){
 		this.arrayList= array;
 		this.context= ctx;
@@ -52,7 +53,9 @@ public class ProjectsListAdapter extends BaseAdapter {
 				if(result==null||result.getData()==null) return;
 				if(type.equals("export")){
 					Uri target = result.getData().getData();
-					ExportDialog.showFor(context,ex_project,target);
+					java.util.function.Consumer<Uri> cb = exportPicked;
+					exportPicked = null;
+					if(cb != null) cb.accept(target);
 					return;
 				}
 				Uri uri = result.getData().getData();
@@ -114,7 +117,12 @@ public class ProjectsListAdapter extends BaseAdapter {
 				return;
 			}
 			ex_project=arrayList.get(position);
-			Utils.saveFile(Uri.parse(arrayList.get(position)).getLastPathSegment()+".apk",saveFile);
+			// the dialog first; the place of the APK is chosen when its Export button is pressed
+			ExportDialog.showFor(context,ex_project,null,(fileName,onPicked)->{
+				type = "export";
+				exportPicked = onPicked;
+				Utils.saveFile(fileName,saveFile);
+			});
 		});
 		delete.setOnClickListener(new View.OnClickListener(){
 			@Override

@@ -119,6 +119,7 @@ public class EditorActivity extends AppCompatActivity implements AndroidFragment
         super.onCreate(bundle);
         com.star4droid.template.ads.Ads.setActivity(this); // the game's ads in the preview: test ads only
         com.star4droid.template.ads.Ads.setPreview(true);
+        com.star4droid.template.ads.Ads.setPreviewRewarded(new com.star4droid.star2d.ads.PreviewRewards(this)); // optional real rewarded ads that support the engine
         com.star4droid.star2d.ui.SystemBars.install(this);
         try {
             Utils.extractAssetFile(this, "cp.zip", FileUtil.getPackageDataDir(this) + "/bin/cp.jar");
@@ -194,8 +195,11 @@ public class EditorActivity extends AppCompatActivity implements AndroidFragment
 			public void onActivityResult(ActivityResult result) {
 				if(result==null||result.getData()==null) return;
 				if(saveType.equals("export")){
+					// the export dialog asked where to save (after its Export button)
 					Uri target = result.getData().getData();
-					ExportDialog.showFor(EditorActivity.this,exported_project,target);
+					java.util.function.Consumer<Uri> cb = exportPicked;
+					exportPicked = null;
+					if(cb != null) cb.accept(target);
 					return;
 				}
 				Uri uri = result.getData().getData();
@@ -332,9 +336,15 @@ public class EditorActivity extends AppCompatActivity implements AndroidFragment
 	@Override
 	public void exportProject(java.io.File projectDir) {
 		exported_project = projectDir.getAbsolutePath();
-		saveType = "export";
-		Utils.saveFile(projectDir.getName()+".apk",saveFile);
+		// the dialog first; the place of the APK is chosen when its Export button is pressed
+		ExportDialog.showFor(this, exported_project, null, (fileName, onPicked) -> {
+			saveType = "export";
+			exportPicked = onPicked;
+			Utils.saveFile(fileName, saveFile);
+		});
 	}
+
+	private java.util.function.Consumer<Uri> exportPicked;
 
 	@Override
 	public void backupProject(java.io.File projectDir) {

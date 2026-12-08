@@ -184,6 +184,14 @@ public class SettingsPanel implements PanelHost.Panel {
             com.star4droid.star2d.ui.Bridge.query(() -> com.star4droid.star2d.ui.Bridge.editor().getProject().getPath(),
                     path -> com.star4droid.star2d.ui.export.AdsSettingsDialog.show(c, path, null));
         }), Ui.margins(new LinearLayout.LayoutParams(-2, Ui.dp(c, 38)), c, 0, 4, 0, 0));
+        androidx.appcompat.widget.SwitchCompat pr = new androidx.appcompat.widget.SwitchCompat(c);
+        pr.setText(Tr.t("pr_setting", "Offer real rewarded ads while testing (support Star3D)"));
+        pr.setTextColor(Ui.TEXT);
+        pr.setChecked(com.star4droid.star2d.ads.PreviewRewards.enabled(c));
+        pr.setOnCheckedChangeListener((b, on) -> com.star4droid.star2d.ads.PreviewRewards.setEnabled(c, on));
+        col.addView(pr, Ui.margins(Ui.matchWrap(), c, 0, 8, 0, 0));
+        TextView prh = Ui.text(c, Tr.t("pr_setting_hint", "When a game you test shows a rewarded ad, you choose: a real ad that supports the engine, or Google's test ad. Banners and full screen ads stay test ads."), 12, Ui.TEXT_3);
+        col.addView(prh);
 
         // ---- AI
         col.addView(Ui.sectionLabel(c, Tr.t("ui_ai", "AI assistant")));

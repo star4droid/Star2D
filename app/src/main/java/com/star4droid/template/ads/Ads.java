@@ -156,8 +156,41 @@ public final class Ads {
 		return backend != null && backend.isRewardedReady();
 	}
 
+	/**
+	 * The editor's preview may offer one of the engine's own rewarded ads instead of the test ad (the user chooses
+	 * in a dialog of the editor). Not used in exported games.
+	 */
+	public interface PreviewRewarded {
+		/** True when the editor can offer its own ad now. */
+		boolean available();
+
+		/** UI thread. Exactly one of: onReward + onClosed, onClosed, or useTestAd. */
+		void show(Runnable onReward, Runnable onClosed, Runnable useTestAd);
+	}
+
+	private static PreviewRewarded previewRewarded;
+
+	public static void setPreviewRewarded(PreviewRewarded p) {
+		previewRewarded = p;
+	}
+
 	/** {@code onReward} runs when the player earned the reward; {@code onClosed} when the ad closes or cannot show. */
-	public static void showRewarded(Runnable onReward, Runnable onClosed) {
+	public static void showRewarded(final Runnable onReward, final Runnable onClosed) {
+		final PreviewRewarded pr = previewRewarded;
+		if (preview && config.enabled && pr != null && pr.available()) {
+			UI.post(() -> {
+				try {
+					pr.show(() -> game(onReward), () -> game(onClosed), () -> showRewardedTest(onReward, onClosed));
+				} catch (Throwable t) {
+					showRewardedTest(onReward, onClosed);
+				}
+			});
+			return;
+		}
+		showRewardedTest(onReward, onClosed);
+	}
+
+	private static void showRewardedTest(Runnable onReward, Runnable onClosed) {
 		if (!usable() || !backend.isRewardedReady()) {
 			if (usable()) loadRewarded();
 			lastError = usable() ? "not ready" : lastError;

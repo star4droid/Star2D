@@ -23,7 +23,8 @@ public class ExportThread extends Thread {
 	String dataDir;
 	String export_temp;
 	String[] manifest_values;
-	AlertDialog dialog;
+	com.star4droid.star2d.ui.export.ExportProgressDialog progress;
+	long apkSize;
 	String img;
 	String state_prefix="";
 	/** Export option: pack the small images into a few tileset pages (see TilesetPacker). */
@@ -33,7 +34,9 @@ public class ExportThread extends Thread {
 	public static String TEMPLATE_NOT_FOUND="Template apk not found!";
 	public ExportThread(Context ctx,String p,Uri savePath,String imgPath,String[] manifestV){
 		context = ctx;
-		dialog = new AlertDialog.Builder(context).create();
+		// the waiting dialog (steps, progress, then the result); made here, on the UI thread
+		progress = new com.star4droid.star2d.ui.export.ExportProgressDialog(ctx, manifestV != null && manifestV.length > 3 ? manifestV[3] : "");
+		progress.show();
 		//temp2 = FileUtil.getPackageDataDir(context)+export_path;
 		apk_path = FileUtil.getPackageDataDir(context)+apk_path;
 		project = p;
@@ -155,8 +158,12 @@ public class ExportThread extends Thread {
 			// an existing file chosen to overwrite is emptied first and cut to the new size (no broken APK)
 			UriUtils.copyUriToUriChecked(context,Uri.fromFile(new java.io.File(dataDir+"/export.sign.apk")),export_path);
 			//FileUtil.deleteFile(dataDir+"/export.apk");
+			apkSize = new java.io.File(dataDir+"/export.sign.apk").length();
 			FileUtil.deleteFile(dataDir+"/export.sign.apk");
-			onSuccess(com.star4droid.star2d.ui.Tr.t("export_p_done","Done")+"\n"+com.star4droid.star2d.ui.Tr.t("export_p_path","Path")+" : "+FileUtil.convertUriToFilePath(context,export_path));
+			String where = null;
+			try { where = FileUtil.convertUriToFilePath(context,export_path); } catch(Throwable ignored){}
+			if(where == null || where.isEmpty()) where = String.valueOf(export_path.getLastPathSegment());
+			onSuccess(where);
 		} catch(Exception ex){
 			onError(Log.getStackTraceString(ex));
 		}
@@ -215,33 +222,17 @@ public class ExportThread extends Thread {
 		}
 	}
 
-	public void onSuccess(final String message){
-		post(()->{
-			if(dialog!=null&&dialog.isShowing()) dialog.dismiss();
-			MaterialAlertDialogBuilder alertD=new MaterialAlertDialogBuilder(context);
-			alertD.setMessage(message);
-			alertD.setCancelable(false);
-			alertD.setNegativeButton(com.star4droid.star2d.ui.Tr.t("export_cancel","Cancel"),(dl,which)->{
-				
-			});
-			alertD.setPositiveButton(com.star4droid.star2d.ui.Tr.t("export_install","Install"),(dl,which)->{
-			    android.os.StrictMode.setVmPolicy(new
-			android.os.StrictMode.VmPolicy.Builder().build());
+	public void onSuccess(final String where){
+		post(()->progress.success(where, apkSize, ()->{
+			android.os.StrictMode.setVmPolicy(new android.os.StrictMode.VmPolicy.Builder().build());
 			if(android.os.Build.VERSION.SDK_INT>=24){
-							try{
-											java.lang.reflect.Method
-											m=android.os.StrictMode.class.getMethod(
-											"disableDeathOnFileUriExposure");
-											m.invoke(null);
-							}
-							catch(Exception e) {
-											//showMessage(e.toString());
-							}
+				try{
+					java.lang.reflect.Method m=android.os.StrictMode.class.getMethod("disableDeathOnFileUriExposure");
+					m.invoke(null);
+				} catch(Exception e) {}
 			}
-				ApkInstaller.installApplication(context,export_path);
-			});
-			alertD.create().show();
-		});
+			ApkInstaller.installApplication(context,export_path);
+		}));
 	}
 	
 	/** "There are errors. Open the project and fix them." + the first error + "+N" for the others. */
@@ -262,16 +253,11 @@ public class ExportThread extends Thread {
 	}
 
 	public void onError(final String message){
-		post(()->{
-			dialog = Utils.updateMessage(dialog,message,true);
-		});
+		post(()->progress.error(message));
 	}
 	
 	public void onProgress(final String status){
-		state_prefix+=">";
-		post(()->{
-			dialog = Utils.updateMessage(dialog,state_prefix+" "+status,false);
-		});
+		post(()->progress.progress(status));
 	}
 	
 	public String getApkPath(){

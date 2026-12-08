@@ -322,6 +322,28 @@ public final class AdsManager {
         });
     }
 
+    /**
+     * The engine's rewarded ad for a game tested in the editor (see PreviewRewards): the reward is the game's, not an
+     * hour without ads. False when no ad is ready.
+     */
+    public static boolean showRewardedForGame(Activity a, Runnable onRewarded, Runnable onClosed) {
+        RewardedAd ad = rewarded;
+        if (ad == null) { loadRewarded(a, null); return false; }
+        rewarded = null;
+        final boolean[] closed = {false};
+        final Runnable close = () -> { if (closed[0]) return; closed[0] = true; loadRewarded(a, null); if (onClosed != null) onClosed.run(); };
+        ad.setFullScreenContentCallback(new FullScreenContentCallback() {
+            @Override public void onAdDismissedFullScreenContent() { close.run(); }
+            @Override public void onAdFailedToShowFullScreenContent(AdError e) { lastError = "preview rewarded: " + e.getMessage(); close.run(); }
+        });
+        try {
+            ad.show(a, item -> { if (onRewarded != null) onRewarded.run(); });
+        } catch (Throwable t) {
+            close.run();
+        }
+        return true;
+    }
+
     /** Shows the rewarded video the user asked for; the reward is one hour without ads. */
     public static void showRewarded(Activity a, Runnable onRewarded, Runnable onChange) {
         RewardedAd ad = rewarded;

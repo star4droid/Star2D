@@ -39,7 +39,7 @@ public final class ExportProgressDialog {
 			{"export_p_manifest", "Writing the manifest..."},
 			{"export_p_build", "Building the APK..."},
 			{"export_p_sign", "Signing..."},
-			{"export_p_move", "Saving to the chosen place..."},
+			{"export_p_finish", "Finishing..."},
 	};
 
 	private final Context c;
@@ -192,8 +192,16 @@ public final class ExportProgressDialog {
 		percent.setText(String.format(Locale.ROOT, "%d%%   %d:%02d", (finished ? 1000 : p) / 10, s / 60, s % 60));
 	}
 
-	/** Done: where the APK is, its size, Install / Close. */
-	public void success(String where, long bytes, Runnable install) {
+	/** Saves the APK where the user picks; {@code done} gets where it went, or null (cancelled / failed). */
+	public interface Saver {
+		void save(java.util.function.Consumer<String> done);
+	}
+
+	/**
+	 * Done: the APK's name and size, then "Save to phone" (the picker; the dialog stays, so Install still works after)
+	 * and "Install" (straight from the app's folder).
+	 */
+	public void success(String fileName, long bytes, Runnable install, Saver saver) {
 		finished = true;
 		for (int k = 0; k < STEPS.length; k++) {
 			icons.get(k).setVisibility(View.VISIBLE);
@@ -201,17 +209,36 @@ public final class ExportProgressDialog {
 			labels.get(k).setTextColor(Ui.TEXT_2);
 			labels.get(k).setTypeface(Typeface.DEFAULT);
 		}
+		// the last step was "save to the chosen place": now it is the user's choice below
+		stepsBox.getChildAt(STEPS.length - 1).setVisibility(View.GONE);
 		paintPercent();
 		headIcon.setImageResource(R.drawable.ic_s2_check);
 		headIcon.setImageTintList(ColorStateList.valueOf(0xFF4CAF50));
 		((View) headIcon.getParent()).setBackground(Ui.rounded(0x334CAF50, Ui.dp(c, 14)));
 		title.setText(Tr.t("export_ready", "Your game is ready"));
 		String size = bytes > 0 ? String.format(Locale.ROOT, "%.1f MB", bytes / (1024f * 1024f)) : "";
+		final String info = (fileName == null ? "" : fileName) + (size.isEmpty() ? "" : "  ·  " + size);
 		detail.setSingleLine(false);
 		detail.setTextColor(Ui.TEXT_2);
-		detail.setText((where == null ? "" : where) + (size.isEmpty() ? "" : "\n" + Tr.t("export_size", "Size") + ": " + size));
-		buttons(Ui.button(c, 0, Tr.t("close", "Close"), false, v -> dialog.dismiss()),
-				Ui.button(c, R.drawable.ic_s2_export, Tr.t("export_install", "Install"), true, v -> { dialog.dismiss(); if (install != null) install.run(); }));
+		detail.setText(info);
+
+		final LinearLayout save = Ui.button(c, R.drawable.ic_s2_save, Tr.t("export_save_phone", "Save to phone"), false, null);
+		save.setOnClickListener(v -> {
+			if (saver == null) return;
+			save.setEnabled(false);
+			save.setAlpha(0.6f);
+			saver.save(where -> {
+				save.setEnabled(true);
+				save.setAlpha(1f);
+				if (where != null) {
+					detail.setText(info + "\n" + Tr.t("export_saved_to", "Saved to") + ": " + where);
+					Ui.toast(c, Tr.t("saved", "Saved"));
+				}
+			});
+		});
+		if (saver == null) save.setVisibility(View.GONE);
+		buttons(save, Ui.button(c, R.drawable.ic_s2_export, Tr.t("export_install", "Install"), true, v -> { if (install != null) install.run(); }));
+		dialog.setCanceledOnTouchOutside(false); // a stray tap must not lose the result: Back closes it
 	}
 
 	/** Failed: the message in a scrolling box, Copy / Close. */

@@ -193,7 +193,11 @@ public class EditorActivity extends AppCompatActivity implements AndroidFragment
 		saveFile = registerForActivityResult(new ActivityResultContracts.StartActivityForResult(),new ActivityResultCallback<ActivityResult>(){
 			@Override
 			public void onActivityResult(ActivityResult result) {
-				if(result==null||result.getData()==null) return;
+				if(result==null||result.getData()==null){
+					// picker cancelled: the export result's "Save to phone" button works again
+					if(saveType.equals("export") && exportPicked != null){ java.util.function.Consumer<Uri> cb = exportPicked; exportPicked = null; cb.accept(null); }
+					return;
+				}
 				if(saveType.equals("export")){
 					// the export dialog asked where to save (after its Export button)
 					Uri target = result.getData().getData();

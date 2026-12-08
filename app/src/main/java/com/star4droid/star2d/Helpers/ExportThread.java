@@ -25,6 +25,14 @@ public class ExportThread extends Thread {
 	String[] manifest_values;
 	com.star4droid.star2d.ui.export.ExportProgressDialog progress;
 	long apkSize;
+	com.star4droid.star2d.Adapters.ExportDialog.TargetPicker picker;
+	/** The finished APK in the app's folder (exports/), installable from there. */
+	java.io.File result;
+
+	public ExportThread setPicker(com.star4droid.star2d.Adapters.ExportDialog.TargetPicker p){
+		picker = p;
+		return this;
+	}
 	String img;
 	String state_prefix="";
 	/** Export option: pack the small images into a few tileset pages (see TilesetPacker). */
@@ -153,17 +161,25 @@ public class ExportThread extends Thread {
 			
 			FileUtil.writeFile(dataDir+"/export.sign.apk","");
 			SignUtil.sign(context,dataDir+"/export.apk",dataDir+"/export.sign.apk");
-			onProgress(com.star4droid.star2d.ui.Tr.t("export_p_move","Saving to the chosen place..."));
-			//UriUtils.deleteUri(context,export_path);
-			// an existing file chosen to overwrite is emptied first and cut to the new size (no broken APK)
-			UriUtils.copyUriToUriChecked(context,Uri.fromFile(new java.io.File(dataDir+"/export.sign.apk")),export_path);
-			//FileUtil.deleteFile(dataDir+"/export.apk");
-			apkSize = new java.io.File(dataDir+"/export.sign.apk").length();
-			FileUtil.deleteFile(dataDir+"/export.sign.apk");
-			String where = null;
-			try { where = FileUtil.convertUriToFilePath(context,export_path); } catch(Throwable ignored){}
-			if(where == null || where.isEmpty()) where = String.valueOf(export_path.getLastPathSegment());
-			onSuccess(where);
+			onProgress(com.star4droid.star2d.ui.Tr.t("export_p_finish","Finishing..."));
+			// the APK stays in the app's folder (exports/, only the last one is kept): Install works from there,
+			// "Save to phone" copies it where the user picks
+			java.io.File outDir = new java.io.File(dataDir, "exports");
+			outDir.mkdirs();
+			java.io.File[] olds = outDir.listFiles();
+			if(olds != null) for(java.io.File f : olds) f.delete();
+			String fileName = (manifest_values[3] == null || manifest_values[3].trim().isEmpty() ? new java.io.File(project).getName() : manifest_values[3].trim())
+				.replaceAll("[\\\\/:*?\"<>|]", "_") + "-" + String.valueOf(manifest_values[1]).replaceAll("[\\\\/:*?\"<>|]", "_") + ".apk";
+			result = new java.io.File(outDir, fileName);
+			if(!new java.io.File(dataDir+"/export.sign.apk").renameTo(result)){
+				FileUtil.copyFile(dataDir+"/export.sign.apk", result.getAbsolutePath());
+				FileUtil.deleteFile(dataDir+"/export.sign.apk");
+			}
+			apkSize = result.length();
+			// an old caller that chose the place first (Android 10 and older): copy it there too
+			if(export_path != null)
+				UriUtils.copyUriToUriChecked(context,Uri.fromFile(result),export_path);
+			onSuccess(fileName);
 		} catch(Exception ex){
 			onError(Log.getStackTraceString(ex));
 		}
@@ -222,17 +238,25 @@ public class ExportThread extends Thread {
 		}
 	}
 
-	public void onSuccess(final String where){
-		post(()->progress.success(where, apkSize, ()->{
+	public void onSuccess(final String fileName){
+		final java.io.File apk = result;
+		post(()->progress.success(fileName, apkSize, ()->{
 			android.os.StrictMode.setVmPolicy(new android.os.StrictMode.VmPolicy.Builder().build());
-			if(android.os.Build.VERSION.SDK_INT>=24){
-				try{
-					java.lang.reflect.Method m=android.os.StrictMode.class.getMethod("disableDeathOnFileUriExposure");
-					m.invoke(null);
-				} catch(Exception e) {}
-			}
-			ApkInstaller.installApplication(context,export_path);
-		}));
+			ApkInstaller.installApplication(context, Uri.fromFile(apk));
+		}, picker == null ? null : done -> picker.pick(fileName, target -> {
+			if(target == null){ done.accept(null); return; }
+			new Thread(() -> {
+				String err = null;
+				try { UriUtils.copyUriToUriChecked(context, Uri.fromFile(apk), target); } catch(Throwable t){ err = String.valueOf(t); }
+				String where = null;
+				if(err == null){
+					try { where = FileUtil.convertUriToFilePath(context, target); } catch(Throwable ignored){}
+					if(where == null || where.isEmpty()) where = String.valueOf(target.getLastPathSegment());
+				}
+				final String w = err == null ? where : null, e = err;
+				post(() -> { if(e != null) com.star4droid.star2d.ui.Ui.toast(context, e); done.accept(w); });
+			}).start();
+		})));
 	}
 	
 	/** "There are errors. Open the project and fix them." + the first error + "+N" for the others. */

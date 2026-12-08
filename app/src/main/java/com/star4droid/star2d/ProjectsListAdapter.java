@@ -50,7 +50,11 @@ public class ProjectsListAdapter extends BaseAdapter {
 		saveFile = ctx.registerForActivityResult(new ActivityResultContracts.StartActivityForResult(),new ActivityResultCallback<ActivityResult>(){
 			@Override
 			public void onActivityResult(ActivityResult result) {
-				if(result==null||result.getData()==null) return;
+				if(result==null||result.getData()==null){
+					// picker cancelled: the export result's "Save to phone" button works again
+					if(type.equals("export") && exportPicked != null){ java.util.function.Consumer<Uri> cb = exportPicked; exportPicked = null; cb.accept(null); }
+					return;
+				}
 				if(type.equals("export")){
 					Uri target = result.getData().getData();
 					java.util.function.Consumer<Uri> cb = exportPicked;

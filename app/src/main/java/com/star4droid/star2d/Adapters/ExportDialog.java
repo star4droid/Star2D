@@ -34,7 +34,7 @@ public class ExportDialog {
 
 	private static String t(String k, String d){ return Tr.t(k, d); }
 
-	/** Asks where to save the APK (the system file picker) after Export is pressed; null = cancelled. */
+	/** Asks where to save the APK (the system file picker), from the result of the export; null = cancelled. */
 	public interface TargetPicker {
 		void pick(String fileName, java.util.function.Consumer<Uri> onPicked);
 	}
@@ -43,7 +43,7 @@ public class ExportDialog {
 		showFor(context,project,savePath,null);
 	}
 
-	/** savePath null: the place is chosen with {@code picker} when Export is pressed. */
+	/** savePath null: the APK stays in the app's folder; the result offers Install and Save to phone ({@code picker}). */
 	public static void showFor(final Context context,final String project,final Uri savePath,final TargetPicker picker){
 		Tr.init(context);
 		final SharedPreferences sh = context.getSharedPreferences("export",Context.MODE_PRIVATE);
@@ -225,17 +225,14 @@ public class ExportDialog {
 			ExportThread.armOnly = arm.isChecked();
 			final String iconPath = imgPath;
 			final java.util.function.Consumer<Uri> start = target -> {
-				final Runnable export = () -> new ExportThread(context,project,target,iconPath,data).start();
+				final Runnable export = () -> new ExportThread(context,project,target,iconPath,data).setPicker(picker).start();
 				dialog.dismiss();
 				// a short ad first (5 s countdown, never blocking: see ExportAdGate)
 				if(context instanceof android.app.Activity) com.star4droid.star2d.ads.ExportAdGate.run((android.app.Activity)context,export);
 				else export.run();
 			};
-			if(savePath != null || picker == null){ start.accept(savePath); return; }
-			// where to save: asked now (the dialog stays open if the picker is cancelled)
-			String file = data[3] == null || data[3].trim().isEmpty() ? new File(project).getName() : data[3].trim();
-			file = file.replaceAll("[\\\\/:*?\"<>|]", "_") + (data[1] == null || data[1].isEmpty() ? "" : "-" + data[1].replaceAll("[\\\\/:*?\"<>|]", "_")) + ".apk";
-			picker.pick(file, uri -> { if(uri != null) start.accept(uri); });
+			// the APK is made in the app's folder: Install right away, or "Save to phone" (the picker) from the result
+			start.accept(savePath);
 		});
 		LinearLayout.LayoutParams gp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,Ui.dp(context,42));
 		gp.setMarginStart(Ui.dp(context,10));

@@ -514,9 +514,14 @@ public class ControlLayer extends Table {
 			app.toast("editor returns null!!");
 			return;
 		}
-		app.getEditor().getProject().save(app.getEditor());
-		CodeGenerator.generateFor(app.getEditor(), cd -> {
-			app.getEditor().getProject().writeCode(app.getEditor().getScene(),cd);
+		// the code is made on another thread; the editor may be closed (scene left, project exited) before it is
+		// ready, so the project and scene are taken now, not when the code comes back
+		final com.star4droid.star2d.editor.LibgdxEditor ed = app.getEditor();
+		final com.star4droid.star2d.Helpers.editor.Project project = ed.getProject();
+		final String scene = ed.getScene();
+		project.save(ed);
+		CodeGenerator.generateFor(ed, cd -> {
+			if(project != null && scene != null) project.writeCode(scene, cd);
 		});
 		if(nativeUi == null) app.toast(getTrans("saved"));
 	}
@@ -1052,8 +1057,11 @@ public class ControlLayer extends Table {
 	}
 	
 	private void openScene(String name){
+		if(app.getEditor()==null) return;
+		final com.star4droid.star2d.Helpers.editor.Project project = app.getEditor().getProject();
+		final String scene = app.getEditor().getScene();
 		CodeGenerator.generateFor(app.getEditor(), cd -> {
-			app.getEditor().getProject().writeCode(app.getEditor().getScene(),cd);
+			if(project != null && scene != null) project.writeCode(scene, cd);
 			app.openSceneInNewEditor(name);
 			if(nativeUi != null) nativeUi.onScenesChanged();
 		});

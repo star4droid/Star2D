@@ -166,6 +166,7 @@ public final class Ui {
     public static TextView title(Context c, CharSequence s) {
         TextView t = text(c, s, 17, TEXT);
         t.setTypeface(Typeface.DEFAULT_BOLD);
+        androidx.core.view.ViewCompat.setAccessibilityHeading(t, true);
         return t;
     }
 
@@ -174,6 +175,9 @@ public final class Ui {
         t.setTypeface(Typeface.DEFAULT_BOLD);
         t.setLetterSpacing(0.06f);
         t.setPadding(dp(c, 4), dp(c, 14), dp(c, 4), dp(c, 6));
+        // screen readers: a heading (jump between sections), read in normal case rather than letter by letter
+        androidx.core.view.ViewCompat.setAccessibilityHeading(t, true);
+        t.setContentDescription(s);
         return t;
     }
 
@@ -196,6 +200,7 @@ public final class Ui {
             b.setOnLongClickListener(v -> { toast(c, tooltip.toString()); return true; });
         }
         b.setOnClickListener(l);
+        com.star4droid.star2d.ui.a11y.A11y.button(b);
         Motion.press(b, 0.86f);
         return b;
     }
@@ -262,6 +267,7 @@ public final class Ui {
         b.addView(t);
         b.setClickable(true);
         b.setOnClickListener(l);
+        com.star4droid.star2d.ui.a11y.A11y.button(b);
         Motion.press(b, 0.95f);
         b.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, h));
         return b;

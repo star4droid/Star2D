@@ -705,6 +705,58 @@ final class GameTools {
         return o;
     }
 
+    /**
+     * The running game in words, for the TalkBack help bubble (call from a worker thread): how many elements, the
+     * texts and bars on screen, where the main elements are, and the scene's variables. Null when no game is running.
+     */
+    public static String spokenState() throws Exception {
+        if (com.badlogic.gdx.Gdx.app == null) return null;
+        boolean playing = Gl.run(() -> Bridge.app() != null && Bridge.app().isPlaying() && Bridge.app().getPlayingStage() != null);
+        if (!playing) return null;
+        JsonObject args = new JsonObject();
+        args.addProperty("logs", false);
+        JsonObject o = stateObject(args);
+        float[] size = Gl.run(() -> {
+            StageImp st = active();
+            return new float[]{st.getUiStage().getViewport().getWorldWidth(), st.getUiStage().getViewport().getWorldHeight()};
+        });
+        com.star4droid.star2d.ui.Tr.init(com.star4droid.star2d.evo.star2dApp.getContext());
+        StringBuilder b = new StringBuilder();
+        int count = o.has("element_count") ? o.get("element_count").getAsInt() : 0;
+        b.append(String.format(com.star4droid.star2d.ui.Tr.t("a11y_game_n", "The game is running, %d elements."), count)).append(' ');
+        ArrayList<String> texts = new ArrayList<>(), places = new ArrayList<>();
+        for (JsonElement e : o.getAsJsonArray("elements")) {
+            JsonObject it = e.getAsJsonObject();
+            if (!it.get("visible").getAsBoolean()) continue;
+            String name = it.get("name").getAsString();
+            if (it.has("text") && !it.get("text").getAsString().trim().isEmpty() && texts.size() < 10) texts.add(it.get("text").getAsString().trim());
+            else if (it.has("progress") && texts.size() < 10) texts.add(name + " " + Math.round(it.get("progress").getAsDouble()) + "%");
+            else if (places.size() < 8 && !name.startsWith("__")) {
+                double cx = it.get("x").getAsDouble() + it.get("width").getAsDouble() / 2, cy = it.get("y").getAsDouble() + it.get("height").getAsDouble() / 2;
+                places.add(name + " " + where(cx / Math.max(1, size[0]), cy / Math.max(1, size[1])));
+            }
+        }
+        if (!texts.isEmpty()) b.append(com.star4droid.star2d.ui.Tr.t("a11y_game_texts", "On screen:")).append(' ').append(android.text.TextUtils.join(", ", texts)).append(". ");
+        if (!places.isEmpty()) b.append(com.star4droid.star2d.ui.Tr.t("a11y_game_places", "Elements:")).append(' ').append(android.text.TextUtils.join(", ", places)).append(". ");
+        if (o.has("variables")) {
+            ArrayList<String> vs = new ArrayList<>();
+            for (java.util.Map.Entry<String, JsonElement> e : o.getAsJsonObject("variables").entrySet()) {
+                if (vs.size() >= 12) break;
+                vs.add(e.getKey() + " " + e.getValue().getAsString());
+            }
+            if (!vs.isEmpty()) b.append(com.star4droid.star2d.ui.Tr.t("a11y_game_vars", "Variables:")).append(' ').append(android.text.TextUtils.join(", ", vs)).append('.');
+        }
+        return b.toString().trim();
+    }
+
+    /** "top left", "center", "bottom right"... from a position as a fraction of the screen (y up). */
+    private static String where(double fx, double fy) {
+        String v = fy > 0.66 ? com.star4droid.star2d.ui.Tr.t("a11y_top", "top") : fy < 0.33 ? com.star4droid.star2d.ui.Tr.t("a11y_bottom", "bottom") : "";
+        String h = fx < 0.33 ? com.star4droid.star2d.ui.Tr.t("a11y_left", "left") : fx > 0.66 ? com.star4droid.star2d.ui.Tr.t("a11y_right", "right") : "";
+        if (v.isEmpty() && h.isEmpty()) return com.star4droid.star2d.ui.Tr.t("a11y_center", "center");
+        return (v + " " + h).trim();
+    }
+
     static ToolResult gameState(JsonObject a) throws Exception {
         return ToolResult.text(stateObject(a).toString());
     }

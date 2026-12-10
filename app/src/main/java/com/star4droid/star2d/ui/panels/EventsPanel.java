@@ -373,7 +373,10 @@ public class EventsPanel implements PanelHost.Panel {
             if (last != null) pin(c, (String) last[7], java.util.Collections.singleton(it.key));
             if (it.open != null) it.open.onClick(v);
         });
-        if (it.longClick != null) r.setOnLongClickListener(it.longClick);
+        if (it.longClick != null) {
+            r.setOnLongClickListener(it.longClick);
+            com.star4droid.star2d.ui.a11y.A11y.action(r, Tr.t("delete", "Delete"), () -> it.longClick.onLongClick(r));
+        }
         if (it.tutTag != null) com.star4droid.star2d.ui.tutorial.Tut.tag(r, it.tutTag);
         return r;
     }
@@ -507,6 +510,7 @@ public class EventsPanel implements PanelHost.Panel {
     private View row(Context c, int icon, int color, String title, String sub, boolean hasCode, View.OnClickListener l) {
         TextView dot = Ui.text(c, hasCode ? "●" : "", 12, Ui.SUCCESS);
         dot.setPadding(Ui.dp(c, 6), 0, Ui.dp(c, 6), 0);
+        if (hasCode) dot.setContentDescription(Tr.t("a11y_has_blocks", "has blocks"));
         ImageView open = Ui.smallIcon(c, R.drawable.ic_s2_chevron_right, Ui.TEXT_3, 20);
         open.setScaleX(Ui.isRtl(c) ? -1 : 1);
         LinearLayout r = PanelHost.listRow(c, icon, color, title, sub, dot, open);

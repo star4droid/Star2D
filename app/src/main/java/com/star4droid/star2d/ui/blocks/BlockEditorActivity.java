@@ -756,6 +756,7 @@ public class BlockEditorActivity extends AppCompatActivity implements BlockCanva
                 BlockCatalog.Reporter r = (BlockCatalog.Reporter) o;
                 block.setBlock(preview(r), false);
                 block.setContentDescription(reporterText(r));
+                info.setContentDescription(Tr.t("blk_info", "Info") + ": " + reporterText(r));
                 info.setOnClickListener(v -> showReporterInfo(r));
                 block.setOnClickListener(v -> putReporter(r));
                 block.setOnTouchListener(new PaletteDrag(null, r));
@@ -764,7 +765,8 @@ public class BlockEditorActivity extends AppCompatActivity implements BlockCanva
             }
             BlockCatalog.Def d = (BlockCatalog.Def) o;
             block.setBlock(preview(d), mirror);
-            block.setContentDescription(BlockInfo.label(d.title, rtl));
+            block.setContentDescription(BlockInfo.label(d.title, rtl) + ". " + Tr.t("a11y_blk_add_tip", "Double-tap to add it after the selected block."));
+            info.setContentDescription(Tr.t("blk_info", "Info") + ": " + BlockInfo.label(d.title, rtl));
             info.setOnClickListener(v -> showInfo(d.title, d));
             block.setOnClickListener(v -> addBlock(d));
             block.setOnTouchListener(new PaletteDrag(d, null));

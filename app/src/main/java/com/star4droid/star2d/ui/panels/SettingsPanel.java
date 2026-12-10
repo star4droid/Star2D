@@ -205,6 +205,19 @@ public class SettingsPanel implements PanelHost.Panel {
         col.addView(Ui.button(c, R.drawable.ic_s2_wand, Tr.t("bc_open", "Make your own blocks"), false, v -> com.star4droid.star2d.ui.blocks.BlockCreatorActivity.open(shell.activity())),
                 new LinearLayout.LayoutParams(-2, Ui.dp(c, 38)));
         col.addView(Ui.sectionLabel(c, Tr.t("ui_help", "Help")));
+        {
+            // help bubble for TalkBack users (blind / low vision): on top of every screen
+            SwitchCompat hb = new SwitchCompat(c);
+            hb.setText(Tr.t("a11y_setting", "Help bubble (for TalkBack)"));
+            hb.setTextColor(Ui.TEXT);
+            hb.setTextSize(14.5f);
+            hb.setMinHeight(Ui.dp(c, 48));
+            hb.setChecked(com.star4droid.star2d.ui.a11y.A11y.bubbleEnabled(c));
+            hb.setOnCheckedChangeListener((b, v) -> com.star4droid.star2d.ui.a11y.A11y.setBubble(c, v));
+            col.addView(hb);
+            TextView hn = Ui.text(c, Tr.t("a11y_setting_note", "Shows only while TalkBack is on: describes the screen, lists its buttons, finds things, reads the game state."), 12, Ui.TEXT_3);
+            col.addView(hn);
+        }
         col.addView(Ui.button(c, R.drawable.ic_s2_help, Tr.t("ui_quick_guide", "Quick guide"), false, v -> com.star4droid.star2d.ui.Help.show(c)),
                 new LinearLayout.LayoutParams(-2, Ui.dp(c, 38)));
 

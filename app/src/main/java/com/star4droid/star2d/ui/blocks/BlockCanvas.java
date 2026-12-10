@@ -206,6 +206,7 @@ public class BlockCanvas extends View {
         });
         tx = 12 * d;
         ty = 12 * d;
+        installA11y();
     }
 
     public void setModel(BlockModel m, String rootLabel) {
@@ -309,6 +310,7 @@ public class BlockCanvas extends View {
         }
         for (Box b : boxes) finalizeBox(b);
         dirty = false;
+        if (a11y != null) post(a11y::invalidateRoot);
     }
 
     /** Lays out a chain (left to right); returns bottom y. */
@@ -1492,6 +1494,289 @@ public class BlockCanvas extends View {
             tx += dx;
             ty += dy;
             invalidate();
+        }
+    }
+
+    // ================================================================ TalkBack
+    // Only when TalkBack is on (nothing changes for anyone else): every block, and every field of a block, is an item
+    // TalkBack can read and move through in script order. Double-tap a block: select it; a field: edit it.
+    // Actions menu of a block: move up / down, duplicate, delete, info. The script area: read the whole script.
+
+    private BlocksA11y a11y;
+
+    private void installA11y() {
+        if (!com.star4droid.star2d.ui.a11y.A11y.on(getContext())) return;
+        a11y = new BlocksA11y();
+        androidx.core.view.ViewCompat.setAccessibilityDelegate(this, a11y);
+        setContentDescription(com.star4droid.star2d.ui.Tr.t("a11y_blk_area", "Script area"));
+        androidx.core.view.ViewCompat.addAccessibilityAction(this, com.star4droid.star2d.ui.Tr.t("a11y_blk_read", "Read the whole script"), (v, a) -> {
+            announceForAccessibility(scriptText());
+            return true;
+        });
+    }
+
+    @Override
+    protected boolean dispatchHoverEvent(MotionEvent e) {
+        if (a11y != null && a11y.dispatchHoverEvent(e)) return true;
+        return super.dispatchHoverEvent(e);
+    }
+
+    /** The whole script in words, top to bottom, saying where blocks are inside others. */
+    public String scriptText() {
+        if (dirty) doLayout();
+        StringBuilder b = new StringBuilder();
+        int n = 0;
+        for (Box x : boxes) {
+            int depth = depthOf(x.node);
+            if (b.length() > 0) b.append(". ");
+            n++;
+            if (depth > 0) b.append(com.star4droid.star2d.ui.Tr.t("a11y_blk_level", "level")).append(' ').append(depth + 1).append(", ");
+            b.append(nodeText(x.node));
+        }
+        if (n == 0) return com.star4droid.star2d.ui.Tr.t("a11y_blk_empty", "The script is empty.");
+        return String.format(com.star4droid.star2d.ui.Tr.t("a11y_blk_count", "%d blocks"), n) + ". " + b;
+    }
+
+    private int depthOf(BlockModel.Node n) {
+        int depth = 0;
+        java.util.Set<BlockModel.Node> seen = java.util.Collections.newSetFromMap(new IdentityHashMap<>());
+        BlockModel.Node cur = n;
+        while (cur != null && seen.add(cur)) {
+            Object[] p = parentOf.get(cur);
+            if (p == null) break;
+            if ((Integer) p[1] != 0) depth++;
+            cur = (BlockModel.Node) p[0];
+        }
+        return depth;
+    }
+
+    /** The block that holds n inside it (an "if" / loop), or null. */
+    private BlockModel.Node containerOf(BlockModel.Node n) {
+        java.util.Set<BlockModel.Node> seen = java.util.Collections.newSetFromMap(new IdentityHashMap<>());
+        BlockModel.Node cur = n;
+        while (cur != null && seen.add(cur)) {
+            Object[] p = parentOf.get(cur);
+            if (p == null) return null;
+            if ((Integer) p[1] != 0) return (BlockModel.Node) p[0];
+            cur = (BlockModel.Node) p[0];
+        }
+        return null;
+    }
+
+    private String titleOf(BlockModel.Node n) {
+        if (n.isRoot()) return rootLabel == null || rootLabel.isEmpty() ? com.star4droid.star2d.ui.Tr.t("a11y_blk_start", "Start") : rootLabel;
+        return BlockInfo.label(n.title, rtl);
+    }
+
+    private static String fieldValue(BlockModel.Field f) {
+        if (f.block != null) return f.block.text();
+        return f.value.isEmpty() ? com.star4droid.star2d.ui.Tr.t("a11y_blk_empty_field", "empty") : f.value;
+    }
+
+    private String nodeText(BlockModel.Node n) {
+        StringBuilder b = new StringBuilder(titleOf(n));
+        for (BlockModel.Field f : n.fields) b.append(", ").append(f.label()).append(' ').append(fieldValue(f));
+        return b.toString();
+    }
+
+    private String describe(Box x, int index, int total) {
+        BlockModel.Node n = x.node;
+        StringBuilder b = new StringBuilder();
+        b.append(nodeText(n));
+        BlockModel.Node in = containerOf(n);
+        if (in != null) b.append(". ").append(com.star4droid.star2d.ui.Tr.t("a11y_blk_inside", "Inside")).append(": ").append(titleOf(in));
+        if (n.isIf) {
+            int yes = n.yes == null ? 0 : chainLen(n.yes);
+            b.append(". ").append(String.format(com.star4droid.star2d.ui.Tr.t("a11y_blk_contains", "Contains %d blocks"), yes));
+            if (n.hasElse()) b.append(", ").append(String.format(com.star4droid.star2d.ui.Tr.t("a11y_blk_else", "otherwise %d blocks"), n.no == null ? 0 : chainLen(n.no)));
+        }
+        String err = errors.get(n);
+        if (err != null) b.append(". ").append(com.star4droid.star2d.ui.Tr.t("a11y_blk_error", "Error")).append(": ").append(err);
+        b.append(". ").append(String.format(com.star4droid.star2d.ui.Tr.t("a11y_blk_pos", "Block %1$d of %2$d"), index, total));
+        return b.toString();
+    }
+
+    private static int chainLen(BlockModel.Node n) {
+        int c = 0;
+        while (n != null && c < 10000) { c++; n = n.next; }
+        return c;
+    }
+
+    /** Swap a block with the one after it in the same list. */
+    public boolean moveDown(BlockModel.Node n) {
+        if (n == null || n.isRoot() || n.next == null || n.next.isRoot()) return false;
+        if (dirty) doLayout();
+        listener.beforeChange();
+        BlockModel.Node m = n.next;
+        Object[] p = parentOf.get(n);
+        if (p != null) {
+            BlockModel.Node par = (BlockModel.Node) p[0];
+            int slot = (Integer) p[1];
+            if (slot == 0) par.next = m; else if (slot == 1) par.yes = m; else par.no = m;
+        } else {
+            int idx = model.heads.indexOf(n);
+            if (idx < 0) return false;
+            m.x = n.x;
+            m.y = n.y;
+            model.heads.set(idx, m);
+        }
+        n.next = m.next;
+        m.next = n;
+        selected = n;
+        dirty = true;
+        invalidate();
+        listener.afterChange();
+        return true;
+    }
+
+    /** Swap a block with the one before it in the same list. */
+    public boolean moveUp(BlockModel.Node n) {
+        if (n == null || n.isRoot()) return false;
+        if (dirty) doLayout();
+        Object[] p = parentOf.get(n);
+        if (p == null || (Integer) p[1] != 0) return false;
+        BlockModel.Node prev = (BlockModel.Node) p[0];
+        if (prev.isRoot()) return false;
+        boolean ok = moveDown(prev);
+        selected = n;
+        return ok;
+    }
+
+    private final class BlocksA11y extends androidx.customview.widget.ExploreByTouchHelper {
+        /** {box index, slot index or -1 for the block itself} by virtual id */
+        private final ArrayList<int[]> items = new ArrayList<>();
+
+        BlocksA11y() { super(BlockCanvas.this); }
+
+        private void rebuild() {
+            if (dirty) doLayout();
+            items.clear();
+            for (int i = 0; i < boxes.size(); i++) {
+                items.add(new int[]{i, -1});
+                Box b = boxes.get(i);
+                for (int j = 0; j < b.slots.size(); j++) items.add(new int[]{i, j});
+            }
+        }
+
+        @Override
+        protected int getVirtualViewAt(float x, float y) {
+            rebuild();
+            float wxp = wx(x), wyp = wy(y);
+            Box b = boxAt(wxp, wyp);
+            if (b == null) return INVALID_ID;
+            int bi = boxes.indexOf(b);
+            Slot s = slotAt(b, wxp, wyp);
+            int si = s == null ? -1 : b.slots.indexOf(s);
+            for (int k = 0; k < items.size(); k++) if (items.get(k)[0] == bi && items.get(k)[1] == si) return k;
+            return INVALID_ID;
+        }
+
+        @Override
+        protected void getVisibleVirtualViews(java.util.List<Integer> ids) {
+            rebuild();
+            for (int k = 0; k < items.size(); k++) ids.add(k);
+        }
+
+        private RectF rectOf(int[] it) {
+            Box b = boxes.get(it[0]);
+            return toView(it[1] < 0 ? b.header : b.slots.get(it[1]).r);
+        }
+
+        @Override
+        protected void onPopulateNodeForVirtualView(int id, androidx.core.view.accessibility.AccessibilityNodeInfoCompat node) {
+            if (id < 0 || id >= items.size()) { node.setContentDescription(""); node.setBoundsInParent(new android.graphics.Rect(0, 0, 1, 1)); return; }
+            int[] it = items.get(id);
+            Box b = boxes.get(it[0]);
+            if (it[1] < 0) {
+                node.setContentDescription(describe(b, it[0] + 1, boxes.size()));
+                node.setClassName("android.widget.Button");
+                node.setSelected(selected == b.node);
+                node.addAction(androidx.core.view.accessibility.AccessibilityNodeInfoCompat.AccessibilityActionCompat.ACTION_CLICK);
+                node.addAction(new androidx.core.view.accessibility.AccessibilityNodeInfoCompat.AccessibilityActionCompat(
+                        android.view.accessibility.AccessibilityNodeInfo.ACTION_LONG_CLICK, com.star4droid.star2d.ui.Tr.t("a11y_blk_options", "options")));
+                node.addAction(act(R.id.a11y_act_info, com.star4droid.star2d.ui.Tr.t("blk_info", "Info")));
+                if (!b.node.isRoot()) {
+                    node.addAction(act(R.id.a11y_act_up, com.star4droid.star2d.ui.Tr.t("a11y_blk_up", "Move up")));
+                    node.addAction(act(R.id.a11y_act_down, com.star4droid.star2d.ui.Tr.t("a11y_blk_down", "Move down")));
+                    node.addAction(act(R.id.a11y_act_dup, com.star4droid.star2d.ui.Tr.t("ui_duplicate", "Duplicate")));
+                    node.addAction(act(R.id.a11y_act_del, com.star4droid.star2d.ui.Tr.t("delete", "Delete")));
+                }
+            } else {
+                Slot s = b.slots.get(it[1]);
+                String v = s.field == null ? s.text : s.field.label() + ": " + fieldValue(s.field);
+                node.setContentDescription(v + ", " + com.star4droid.star2d.ui.Tr.t("a11y_blk_field_of", "value of") + " " + titleOf(b.node)
+                        + ". " + com.star4droid.star2d.ui.Tr.t("a11y_blk_field_tip", "Double-tap to change it."));
+                node.setClassName("android.widget.Button");
+                node.addAction(androidx.core.view.accessibility.AccessibilityNodeInfoCompat.AccessibilityActionCompat.ACTION_CLICK);
+            }
+            RectF r = rectOf(it);
+            android.graphics.Rect ri = new android.graphics.Rect((int) r.left, (int) r.top, (int) r.right, (int) r.bottom);
+            // off the visible area: kept at the edge, so TalkBack still moves to it in order (it is then scrolled into view)
+            int w = Math.max(2, getWidth()), h = Math.max(2, getHeight());
+            if (!ri.intersect(0, 0, w, h)) {
+                int left = Math.max(0, Math.min(w - 2, (int) r.left)), right = Math.max(left + 2, Math.min(w, (int) r.right));
+                ri.set(left, r.top < 0 ? 0 : h - 2, right, r.top < 0 ? 2 : h);
+            }
+            if (ri.isEmpty()) ri.set(0, 0, 2, 2);
+            node.setBoundsInParent(ri);
+        }
+
+        @Override
+        protected void onPopulateEventForVirtualView(int id, android.view.accessibility.AccessibilityEvent event) {
+            if (id < 0 || id >= items.size()) return;
+            event.setContentDescription(boxes.isEmpty() ? "" : describe(boxes.get(items.get(id)[0]), items.get(id)[0] + 1, boxes.size()));
+            if (event.getEventType() == android.view.accessibility.AccessibilityEvent.TYPE_VIEW_ACCESSIBILITY_FOCUSED) {
+                final int[] it = items.get(id);
+                post(() -> {
+                    if (it[0] < boxes.size()) { reveal(rectOf(it)); invalidateVirtualView(id); }
+                });
+            }
+        }
+
+        private androidx.core.view.accessibility.AccessibilityNodeInfoCompat.AccessibilityActionCompat act(int id, String label) {
+            return new androidx.core.view.accessibility.AccessibilityNodeInfoCompat.AccessibilityActionCompat(id, label);
+        }
+
+        @Override
+        protected boolean onPerformActionForVirtualView(int id, int action, android.os.Bundle args) {
+            if (id < 0 || id >= items.size()) return false;
+            int[] it = items.get(id);
+            Box b = boxes.get(it[0]);
+            BlockModel.Node n = b.node;
+            reveal(rectOf(it));
+            if (action == android.view.accessibility.AccessibilityNodeInfo.ACTION_CLICK) {
+                if (it[1] >= 0) {
+                    Slot s = b.slots.get(it[1]);
+                    selected = n;
+                    activeField = s.field;
+                    invalidate();
+                    listener.onFieldTap(n, s.field);
+                } else {
+                    selected = n;
+                    invalidate();
+                    listener.onSelect(n);
+                    announceForAccessibility(com.star4droid.star2d.ui.Tr.t("a11y_blk_selected", "Selected") + ": " + titleOf(n));
+                }
+                invalidateVirtualView(id);
+                return true;
+            }
+            if (action == android.view.accessibility.AccessibilityNodeInfo.ACTION_LONG_CLICK) {
+                int[] loc = new int[2];
+                getLocationOnScreen(loc);
+                RectF r = toView(b.header);
+                listener.onLongPress(n, loc[0] + r.centerX(), loc[1] + r.centerY());
+                return true;
+            }
+            String done = null;
+            if (action == R.id.a11y_act_info) { listener.onInfo(n); return true; }
+            if (action == R.id.a11y_act_up) done = moveUp(n) ? com.star4droid.star2d.ui.Tr.t("a11y_blk_moved_up", "Moved up") : com.star4droid.star2d.ui.Tr.t("a11y_blk_first", "It is already the first block here");
+            else if (action == R.id.a11y_act_down) done = moveDown(n) ? com.star4droid.star2d.ui.Tr.t("a11y_blk_moved_down", "Moved down") : com.star4droid.star2d.ui.Tr.t("a11y_blk_last", "It is already the last block here");
+            else if (action == R.id.a11y_act_dup) { duplicate(n); done = com.star4droid.star2d.ui.Tr.t("a11y_blk_duplicated", "Duplicated"); }
+            else if (action == R.id.a11y_act_del) { deleteSingle(n); listener.onSelect(null); done = com.star4droid.star2d.ui.Tr.t("a11y_blk_deleted", "Deleted") + ": " + titleOf(n); }
+            if (done == null) return false;
+            announceForAccessibility(done);
+            invalidateRoot();
+            return true;
         }
     }
 

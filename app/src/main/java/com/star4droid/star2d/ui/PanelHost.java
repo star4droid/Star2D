@@ -440,7 +440,7 @@ public class PanelHost extends LinearLayout {
         EdIcons.set(x, R.drawable.ic_s2_close, Ui.TEXT_3);
         x.setPadding(Ui.dp(c, 5), Ui.dp(c, 5), Ui.dp(c, 5), Ui.dp(c, 5));
         x.setBackground(Ui.ripple(0, Ui.dp(c, 5)));
-        x.setContentDescription(Tr.t("close", "Close"));
+        x.setContentDescription(Tr.t("close", "Close") + " " + p.title());
         x.setOnClickListener(v -> close(p));
         if (on) Tut.tag(x, "panel:close");
         t.addView(x, new LinearLayout.LayoutParams(Ui.dp(c, 22), Ui.dp(c, 22)));
@@ -449,6 +449,14 @@ public class PanelHost extends LinearLayout {
             else if (min) setMin(false);
         });
         t.setOnLongClickListener(v -> { Ui.toast(c, p.title()); return true; });
+        // TalkBack: read as a tab, "selected" for the open one (no change to how it looks)
+        androidx.core.view.ViewCompat.setAccessibilityDelegate(t, new androidx.core.view.AccessibilityDelegateCompat() {
+            @Override public void onInitializeAccessibilityNodeInfo(View host, androidx.core.view.accessibility.AccessibilityNodeInfoCompat info) {
+                super.onInitializeAccessibilityNodeInfo(host, info);
+                info.setRoleDescription(Tr.t("a11y_tab", "tab"));
+                info.setSelected(on);
+            }
+        });
         Tut.tag(t, "rail:" + p.getClass().getSimpleName().replace("Panel", "").toLowerCase());
         Motion.press(t, 0.96f);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, Ui.dp(c, 32));

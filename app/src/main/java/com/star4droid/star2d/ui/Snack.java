@@ -129,6 +129,9 @@ public final class Snack {
         lp.bottomMargin = Ui.dp(a, 18);
         content.addView(bar, lp);
         shown = new WeakReference<>(bar);
+        // TalkBack users hear it (others see it as before); kept for the help bubble's "What just happened?"
+        com.star4droid.star2d.ui.a11y.A11y.log(text);
+        if (com.star4droid.star2d.ui.a11y.A11y.on(a)) bar.post(() -> bar.announceForAccessibility(text));
 
         // swipe sideways to dismiss
         bar.setOnTouchListener(new View.OnTouchListener() {

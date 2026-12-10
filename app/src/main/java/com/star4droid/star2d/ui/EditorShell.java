@@ -300,6 +300,8 @@ public class EditorShell extends FrameLayout implements ControlLayer.NativeUi, T
     void fitCanvas() {
         try {
             View gl = activity.findViewById(R.id.editor);
+            if (gl != null && gl.getContentDescription() == null)
+                gl.setContentDescription(Tr.t("a11y_canvas", "Scene canvas. To work on an element, choose it in the Elements list, then use the Properties and Events panels."));
             if (gl == null || !(gl.getLayoutParams() instanceof ViewGroup.MarginLayoutParams)) return;
             int l = 0, t = 0, r = 0, b = 0;
             if (canvasRect.left == l && canvasRect.top == t && canvasRect.right == r && canvasRect.bottom == b) return;

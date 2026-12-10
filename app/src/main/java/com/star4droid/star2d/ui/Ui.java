@@ -177,7 +177,7 @@ public final class Ui {
         t.setPadding(dp(c, 4), dp(c, 14), dp(c, 4), dp(c, 6));
         // screen readers: a heading (jump between sections), read in normal case rather than letter by letter
         androidx.core.view.ViewCompat.setAccessibilityHeading(t, true);
-        t.setContentDescription(s);
+        if (s != null && s.length() > 0) t.setContentDescription(s);
         return t;
     }
 

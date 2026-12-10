@@ -1,3 +1,43 @@
+## Star3D 0.6.4 Beta
+
+### What's new
+
+**Accessibility (TalkBack)**
+- When the app opens with TalkBack on, it asks once whether to turn on the help and navigation bubble. The bubble stays on top of every screen and opens: Describe this screen, Where am I?, Important buttons (press any button of the screen from a list), Go back, Find something, Ask the assistant, What just happened?, Game state (texts, element positions and variables of the running game) and Bubble settings. Settings > Help bubble turns it on or off.
+- Blocks editor with TalkBack: every block and every value is read in script order (with "inside", "contains" and errors); double-tap a value to change it; actions move a block up or down, duplicate, delete or show its info; "Read the whole script" reads it all.
+- Section titles are headings, tabs say which one is open, messages are spoken, unlabeled buttons get their names. Nothing changes when TalkBack is off.
+
+**Ads in your games (AdMob)**
+- Banner, interstitial, rewarded, rewarded interstitial and app open ads, with blocks to show them. Games without ads do not carry the ads code.
+
+**Export**
+- The export dialog comes first, the file picker after Export, with a new waiting dialog. The APK is made in the app's folder; the result offers Save to phone and Install.
+
+**Events panel**
+- Only the events that have blocks or code are listed. "Add event" opens a list of the other events, in sections with icons and descriptions, to add one or several. Custom scripts keep their own title and Add script button.
+
+**Touch in games**
+- A touch goes to what is drawn on top first, then to what is behind it. New property Intercept Touch (on by default) on elements and on the inner elements of UI holders: the element keeps the touch, nothing behind it gets it (the 3D world neither).
+
+**Market**
+- New cards: the picture on top with the kind on it, the author, and icons for downloads, stars, comments and size; the details screen shows them as tiles. Texts never get cut or squeezed.
+
+**Crash reports**
+- After a crash, the dialog has a Send button: the error goes to the developer with the time, app version, device, Android version, language, screen and memory (not your projects), with an optional note. Without internet it is sent later.
+
+**Editor**
+- Files panel: Import offers "from the phone" or "from another project".
+- Variables: drag a variable by its handle to reorder it.
+- Logs open as an organized dialog; menus open above the item when there is more room there.
+- Button Maker works in landscape.
+
+**Fixes**
+- Saving no longer crashes when the editor closes while the scene's code is being made.
+- Image and sound pickers in custom scripts show the project's files again.
+- UI holder buttons no longer stay small when the finger slides off them.
+- An element added later no longer catches touches over an element drawn on top of it.
+- The Properties panel no longer freezes on very long values.
+
 ## Star3D 0.6.1 Beta
 
 ### What's new

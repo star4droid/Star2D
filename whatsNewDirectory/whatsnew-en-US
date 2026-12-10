@@ -1,8 +1,8 @@
-New: Blocks Store in the Market: share custom blocks and whole sections.
-New: World Builder in the editor and the 3D "World" element.
-Shader library (57 shaders), Anchor (pivot) editor, 3D animation preview and .animf files.
-Skybox image picker. Create from prefab blocks.
-Camera Zoom: 1 = normal view, bigger = farther.
-Dialogs scroll and always show their buttons.
-No ads button in the editor.
-Fix: OnBodyCreated of custom bodies and first scene.
+New: TalkBack help bubble (describe screen, buttons list, find, game state) and accessible blocks.
+New: ads in your games (AdMob).
+Events panel: only used events, with an Add event list.
+Touch goes to the top element first; Intercept Touch option.
+New Market cards with icons.
+Crash dialog can send the error to the developer.
+Import from another project; export saves in the app first.
+Fixes: crash on save, pickers in custom scripts, UI holder buttons.

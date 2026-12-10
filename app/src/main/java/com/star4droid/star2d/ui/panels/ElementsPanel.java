@@ -101,7 +101,13 @@ public class ElementsPanel implements PanelHost.Panel {
         anim.setMoveDuration(ANIM_MS);
         anim.setChangeDuration(0);
         list.setItemAnimator(anim);
-        col.addView(list, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
+        // the list scrolls sideways when the panel is narrow or the tree is deep: rows keep their full width and are never squeezed
+        hscroll = new android.widget.HorizontalScrollView(c);
+        hscroll.setFillViewport(true);
+        hscroll.setHorizontalScrollBarEnabled(true);
+        hscroll.addView(list, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        hscroll.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> { if (r - l != or - ol) v.post(this::fitWidth); });
+        col.addView(hscroll, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
         root = col;
         return root;
     }
@@ -139,6 +145,25 @@ public class ElementsPanel implements PanelHost.Panel {
         empty.setVisibility(all.isEmpty() ? View.VISIBLE : View.GONE);
     }
 
+    private android.widget.HorizontalScrollView hscroll;
+
+    /** Width a row needs at the deepest shown level (indent, arrow, icon, a readable name, eye, lock, menu). */
+    private void fitWidth() {
+        if (hscroll == null || list == null) return;
+        Context c = list.getContext();
+        int maxDepth = 0;
+        for (Bridge.ItemInfo i : shown) maxDepth = Math.max(maxDepth, Math.min(i.depth, 30));
+        int need = Ui.dp(c, 8) + maxDepth * Ui.dp(c, 18) + Ui.dp(c, 26 + 32 + 14 + 170 + 38 * 3);
+        int view = hscroll.getWidth();
+        if (view <= 0) return;
+        int w = Math.max(view, need);
+        ViewGroup.LayoutParams lp = list.getLayoutParams();
+        if (lp.width != w) {
+            lp.width = w;
+            list.setLayoutParams(lp);
+        }
+    }
+
     private boolean searching() {
         return search != null && !search.getText().toString().trim().isEmpty();
     }
@@ -160,6 +185,7 @@ public class ElementsPanel implements PanelHost.Panel {
                 if ((i.part != null ? i.label + " " + i.part : i.name).toLowerCase(Locale.ROOT).contains(q)) shown.add(i);
         }
         computeTree(q.isEmpty());
+        if (hscroll != null) hscroll.post(this::fitWidth);
     }
 
     /** Expand / collapse one parent with an animation: only the rows below it are inserted or removed. */
@@ -173,7 +199,7 @@ public class ElementsPanel implements PanelHost.Panel {
         if (info.parts > 0 || info.part != null) {
             // rows of a model's parts are made when their parent row opens: ask the editor for the list again
             h.chevron.animate().cancel();
-            h.chevron.animate().rotation(chevronRotation(!open)).setDuration(ANIM_MS).start();
+            h.chevron.animate().rotation(chevronRotation(h.chevron, !open)).setDuration(ANIM_MS).start();
             refresh();
             return;
         }
@@ -181,16 +207,18 @@ public class ElementsPanel implements PanelHost.Panel {
         buildShown();
         int diff = shown.size() - before;
         h.chevron.animate().cancel();
-        h.chevron.animate().rotation(chevronRotation(!open)).setDuration(ANIM_MS)
+        h.chevron.animate().rotation(chevronRotation(h.chevron, !open)).setDuration(ANIM_MS)
                 .setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
         if (diff > 0) adapter.notifyItemRangeInserted(pos + 1, diff);
         else if (diff < 0) adapter.notifyItemRangeRemoved(pos + 1, -diff);
     }
 
     /** Down arrow when open; turned toward the reading direction when closed (mirrored for Arabic). */
-    private float chevronRotation(boolean open) {
+    private float chevronRotation(View chevron, boolean open) {
         if (open) return 0f;
-        return Ui.isRtl(root != null ? root.getContext() : list.getContext()) ? 90f : -90f;
+        // closed: points toward the element's name, from the row's real direction (the row may be left-to-right in Arabic)
+        View ref = list != null && list.isAttachedToWindow() ? list : chevron;
+        return ref.getLayoutDirection() == View.LAYOUT_DIRECTION_RTL ? 90f : -90f;
     }
 
     /** A new selection inside collapsed parents opens them (true when the selection changed and is now reachable). */
@@ -442,7 +470,7 @@ public class ElementsPanel implements PanelHost.Panel {
         if (i.children > 0 && !searching()) {
             h.chevron.setVisibility(View.VISIBLE);
             h.chevron.setImageResource(R.drawable.ic_s2_expand_more);
-            h.chevron.setRotation(chevronRotation(!isCollapsed(i)));
+            h.chevron.setRotation(chevronRotation(h.chevron, !isCollapsed(i)));
             h.chevron.setOnClickListener(v -> toggle(i, h));
         } else {
             h.chevron.setVisibility(View.INVISIBLE);
@@ -577,6 +605,7 @@ public class ElementsPanel implements PanelHost.Panel {
             TreeLines indent = new TreeLines(c);
             row.addView(indent, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT));
             ImageView chevron = Ui.smallIcon(c, R.drawable.ic_s2_expand_more, Ui.TEXT_2, 18);
+            chevron.setScaleX(1f); // turned by rotation only, never mirrored
             chevron.setLayoutParams(new LinearLayout.LayoutParams(Ui.dp(c, 26), Ui.dp(c, 38)));
             chevron.setPadding(Ui.dp(c, 4), Ui.dp(c, 10), Ui.dp(c, 4), Ui.dp(c, 10));
             chevron.setBackground(Ui.ripple(0, Ui.dp(c, 10)));
@@ -640,7 +669,7 @@ public class ElementsPanel implements PanelHost.Panel {
             if (i.children > 0 && !searching) {
                 h.chevron.setVisibility(View.VISIBLE);
                 h.chevron.setImageResource(R.drawable.ic_s2_expand_more);
-                h.chevron.setRotation(chevronRotation(!isCollapsed(i)));
+                h.chevron.setRotation(chevronRotation(h.chevron, !isCollapsed(i)));
                 h.chevron.setOnClickListener(v -> toggle(i, h));
             } else {
                 h.chevron.setVisibility(View.INVISIBLE);

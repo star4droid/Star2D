@@ -104,20 +104,13 @@ public final class Social {
     public static LinearLayout countsRow(Context c, int stars, int comments, boolean center, float sp) {
         LinearLayout r = Ui.row(c);
         r.setGravity(center ? Gravity.CENTER : Gravity.START | Gravity.CENTER_VERTICAL);
-        int sz = Ui.dp(c, sp + 3);
-        ImageView st = new ImageView(c);
-        st.setImageResource(R.drawable.ic_s2_star);
-        r.addView(st, new LinearLayout.LayoutParams(sz, sz));
-        TextView a = Ui.text(c, String.valueOf(stars), sp, 0xFFFFC107);
-        a.setPadding(Ui.dp(c, 4), 0, Ui.dp(c, 14), 0);
-        r.addView(a);
-        ImageView cm = new ImageView(c);
-        cm.setImageResource(R.drawable.ic_s2_comment);
-        cm.setImageTintList(android.content.res.ColorStateList.valueOf(Ui.TEXT_2));
-        r.addView(cm, new LinearLayout.LayoutParams(sz, sz));
-        TextView b = Ui.text(c, String.valueOf(comments), sp, Ui.TEXT_2);
-        b.setPadding(Ui.dp(c, 4), 0, 0, 0);
-        r.addView(b);
+        // one line with the icons inside the text: never squeezed, "…" if there is no room
+        android.text.SpannableStringBuilder sb = new android.text.SpannableStringBuilder();
+        MarketUi.add(c, sb, R.drawable.flm_star_filled, MarketUi.C_STAR, MarketUi.compact(stars), 0xFFFFC107);
+        MarketUi.add(c, sb, R.drawable.flm_comment_filled, MarketUi.C_COMMENT, MarketUi.compact(comments), Ui.TEXT_2);
+        TextView t = MarketUi.line(c, sb, sp, Ui.TEXT_2);
+        t.setContentDescription(stars + " " + Tr.t("mk_stars", "stars") + ", " + comments + " " + Tr.t("mk_comments", "comments"));
+        r.addView(t);
         return r;
     }
 

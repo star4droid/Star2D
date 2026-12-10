@@ -112,10 +112,10 @@ public class ProfileActivity extends Activity implements PostView.Host {
 
         // numbers
         LinearLayout stats = Ui.row(this);
-        stats.addView(stat((int) Suda3D.num(prof, "projects", 0), Tr.t("sc_projects", "Projects")), Ui.weight(1));
-        stats.addView(stat((int) Suda3D.num(prof, "games", 0), Tr.t("sc_games", "Games")), Ui.weight(1));
-        stats.addView(stat((int) Suda3D.num(prof, "posts", 0), Tr.t("sc_posts", "Posts")), Ui.weight(1));
-        stats.addView(stat((int) Suda3D.num(prof, "stars", 0), Tr.t("sc_stars", "Stars")), Ui.weight(1));
+        stats.addView(stat(R.drawable.flm_folder_filled, 0xFF42A5F5, (int) Suda3D.num(prof, "projects", 0), Tr.t("sc_projects", "Projects")), statLp(false));
+        stats.addView(stat(R.drawable.flm_games_filled, 0xFF66BB6A, (int) Suda3D.num(prof, "games", 0), Tr.t("sc_games", "Games")), statLp(true));
+        stats.addView(stat(R.drawable.flm_comment_filled, 0xFF4FC3F7, (int) Suda3D.num(prof, "posts", 0), Tr.t("sc_posts", "Posts")), statLp(true));
+        stats.addView(stat(R.drawable.flm_star_filled, 0xFFFFC107, (int) Suda3D.num(prof, "stars", 0), Tr.t("sc_stars", "Stars")), statLp(true));
         holder.addView(stats, Ui.margins(Ui.matchWrap(), this, 0, 12, 0, 0));
 
         // badges
@@ -167,15 +167,30 @@ public class ProfileActivity extends Activity implements PostView.Host {
         return t;
     }
 
-    private View stat(int n, String label) {
+    private LinearLayout.LayoutParams statLp(boolean gap) {
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, 1);
+        if (gap) lp.setMarginStart(Ui.dp(this, 6));
+        return lp;
+    }
+
+    /** A number of the profile: its icon, the number, the caption, on a small rounded tile. */
+    private View stat(int icon, int color, int n, String label) {
         LinearLayout c = Ui.column(this);
         c.setGravity(Gravity.CENTER);
-        TextView a = Ui.text(this, String.valueOf(n), 18, Ui.TEXT);
+        c.setPadding(Ui.dp(this, 4), Ui.dp(this, 10), Ui.dp(this, 4), Ui.dp(this, 8));
+        c.setBackground(Ui.rounded(Ui.SURFACE, Ui.dp(this, 14), Ui.BORDER, Ui.dp(this, 1)));
+        ImageView ic = new ImageView(this);
+        ic.setImageResource(icon);
+        ic.setImageTintList(android.content.res.ColorStateList.valueOf(color));
+        c.addView(ic, new LinearLayout.LayoutParams(Ui.dp(this, 20), Ui.dp(this, 20)));
+        TextView a = MarketUi.line(this, MarketUi.compact(n), 17, Ui.TEXT);
         a.setTypeface(Typeface.DEFAULT_BOLD);
+        a.setPadding(0, Ui.dp(this, 3), 0, 0);
         c.addView(a);
-        TextView b = Ui.text(this, label, 11.5f, Ui.TEXT_3);
-        b.setSingleLine(true);
+        TextView b = MarketUi.line(this, label, 11.5f, Ui.TEXT_3);
         c.addView(b);
+        c.setContentDescription(n + " " + label);
+        c.setFocusable(true);
         return c;
     }
 

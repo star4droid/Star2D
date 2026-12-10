@@ -90,11 +90,18 @@ public final class CameraPreview3D {
 		}
 		int rx = x, ry = y, rw = w, rh = h, sw = Gdx.graphics.getWidth(), sh = Gdx.graphics.getHeight();
 		if (rw <= 8 || rh <= 8) return;
+		// the picture keeps the shape of the game screen (the scene's width / height), whatever the window's shape:
+		// it is fitted inside the window and the rest of the window is black
+		float aspect = sceneAspect(rw / (float) rh);
+		int dw = rw, dh = rh;
+		if (rw / (float) rh > aspect) dw = Math.max(8, Math.round(rh * aspect));
+		else dh = Math.max(8, Math.round(rw / aspect));
+		int dx = rx + (rw - dw) / 2, dy = ry + (rh - dh) / 2;
 		boolean drawn = false;
 		Editor3DItem it = pick(e);
 		if (it != null && !failed) {
 			try {
-				drawn = draw(e, it, rw, rh);
+				drawn = draw(e, it, dw, dh);
 			} catch (Throwable t) {
 				Gdx.app.error("Star2D-3D", "camera preview: " + t);
 				drawn = false;
@@ -104,6 +111,12 @@ public final class CameraPreview3D {
 		Gdx.gl.glDisable(GL20.GL_DEPTH_TEST);
 		Gdx.gl.glDisable(GL20.GL_CULL_FACE);
 		proj.setToOrtho2D(0, 0, sw, sh);
+		if (shapes == null) shapes = new ShapeRenderer();
+		shapes.setProjectionMatrix(proj);
+		shapes.begin(ShapeRenderer.ShapeType.Filled);
+		shapes.setColor(0, 0, 0, 1);
+		shapes.rect(rx, ry, rw, rh);
+		shapes.end();
 		if (drawn) {
 			if (batch == null) batch = new SpriteBatch(4);
 			batch.setProjectionMatrix(proj);
@@ -112,18 +125,23 @@ public final class CameraPreview3D {
 			batch.setColor(1, 1, 1, 1);
 			Texture t = fbo.getColorBufferTexture();
 			// a frame buffer is upside down
-			batch.draw(t, rx, ry, rw, rh, 0, 0, t.getWidth(), t.getHeight(), false, true);
+			batch.draw(t, dx, dy, dw, dh, 0, 0, t.getWidth(), t.getHeight(), false, true);
 			batch.end();
 			batch.enableBlending();
-		} else {
-			if (shapes == null) shapes = new ShapeRenderer();
-			shapes.setProjectionMatrix(proj);
-			shapes.begin(ShapeRenderer.ShapeType.Filled);
-			shapes.setColor(0, 0, 0, 1);
-			shapes.rect(rx, ry, rw, rh);
-			shapes.end();
 		}
 		Gdx.gl.glEnable(GL20.GL_BLEND);
+	}
+
+	/** width / height of the game screen of the open scene (its orientation and logic size); {@code fallback} if unknown. */
+	private static float sceneAspect(float fallback) {
+		try {
+			com.star4droid.star2d.editor.LibgdxEditor ed = com.star4droid.star2d.ui.Bridge.editor();
+			if (ed != null) {
+				float w = ed.getLogicWidth(), h = ed.getLogicHeight();
+				if (w > 0 && h > 0) return w / h;
+			}
+		} catch (Throwable ignored) {}
+		return fallback;
 	}
 
 	private static boolean draw(Editor3D e, Editor3DItem it, int rw, int rh) {

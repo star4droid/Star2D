@@ -1,8 +1,9 @@
-New: TalkBack help bubble (describe screen, buttons list, find, game state) and accessible blocks.
+New: TalkBack help bubble and accessible blocks.
 New: ads in your games (AdMob).
+Drag icons to change x, y, rotation and collider values.
 Events panel: only used events, with an Add event list.
 Touch goes to the top element first; Intercept Touch option.
-New Market cards with icons.
+New Market and Community look, rounded stars.
 Crash dialog can send the error to the developer.
-Import from another project; export saves in the app first.
-Fixes: crash on save, pickers in custom scripts, UI holder buttons.
+Block fields translated; camera preview keeps the scene shape.
+Fixes: crash on save, pickers in custom scripts.

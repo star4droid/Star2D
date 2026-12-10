@@ -25,7 +25,15 @@
 **Crash reports**
 - After a crash, the dialog has a Send button: the error goes to the developer with the time, app version, device, Android version, language, screen and memory (not your projects), with an optional note. Without internet it is sent later.
 
+**Drag to change values**
+- A drag icon beside x, y, rotation and the collider values in the Properties panel: drag it to change the value while the scene follows live; lifting the finger makes one undo step. Settings > Drag to change values: on / off, and up-down or left-right for portrait and for landscape (up-down by default).
+
+**Community**
+- Fresh look without changing the layout: rounded stars everywhere (stars of posts and games, profile, badges), Fluent icons for time and comments, the profile numbers as small tiles with icons.
+
 **Editor**
+- Block fields are translated in every language (frequency, ratio, text, velocity... and the fields of behavior blocks); in Arabic x / y / z read س / ص / ع.
+- 3D camera preview: shows exactly what the camera will show, with the shape of the scene's screen; when the window is wider or taller, the sides are black.
 - Files panel: Import offers "from the phone" or "from another project".
 - Variables: drag a variable by its handle to reorder it.
 - Logs open as an organized dialog; menus open above the item when there is more room there.

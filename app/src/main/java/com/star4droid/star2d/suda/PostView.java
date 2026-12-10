@@ -36,7 +36,8 @@ public final class PostView {
     public static View build(Activity a, JsonObject p, boolean compact, boolean detail, Host host) {
         long id = (long) Suda3D.num(p, "id", 0);
         LinearLayout card = Ui.column(a);
-        card.setBackground(Ui.rounded(Ui.SURFACE, Ui.dp(a, 14), Suda3D.bool(p, "pinned") ? 0x66FFB300 : Ui.BORDER, Ui.dp(a, 1)));
+        card.setBackground(new android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(0x22FFFFFF),
+                Ui.rounded(Ui.SURFACE, Ui.dp(a, 16), Suda3D.bool(p, "pinned") ? 0x66FFB300 : Ui.BORDER, Ui.dp(a, 1)), null));
         card.setPadding(Ui.dp(a, 12), Ui.dp(a, 10), Ui.dp(a, 12), Ui.dp(a, 8));
 
         // header
@@ -49,9 +50,10 @@ public final class PostView {
         LinearLayout who = Ui.column(a);
         who.setPadding(Ui.dp(a, 10), 0, Ui.dp(a, 6), 0);
         who.addView(Social.nameRow(a, u, 14.5f));
-        StringBuilder sub = new StringBuilder(Social.timeAgo(Suda3D.str(p, "created_at")));
-        if (Suda3D.bool(p, "edited")) sub.append(" · ").append(Tr.t("sc_edited", "(edited)"));
-        who.addView(Ui.text(a, sub, 11.5f, Ui.TEXT_3));
+        android.text.SpannableStringBuilder sub = new android.text.SpannableStringBuilder();
+        MarketUi.add(a, sub, R.drawable.flm_clock_filled, Ui.TEXT_3, Social.timeAgo(Suda3D.str(p, "created_at")), Ui.TEXT_3);
+        if (Suda3D.bool(p, "edited")) sub.append("  ·  ").append(Tr.t("sc_edited", "(edited)"));
+        who.addView(MarketUi.line(a, sub, 11.5f, Ui.TEXT_3));
         head.addView(who, Ui.weight(1));
         if (Suda3D.bool(p, "pending")) {
             TextView t = Ui.text(a, Tr.t("sc_pending", "Awaiting approval"), 10.5f, 0xFF1B1300);
@@ -137,12 +139,13 @@ public final class PostView {
         cm.setTypeface(Typeface.DEFAULT_BOLD);
         cm.setGravity(Gravity.CENTER_VERTICAL);
         cm.setCompoundDrawablePadding(Ui.dp(a, 6));
-        android.graphics.drawable.Drawable d = a.getDrawable(R.drawable.ic_s2_comment).mutate();
+        android.graphics.drawable.Drawable d = a.getDrawable(R.drawable.flm_comment_filled).mutate();
         d.setTint(Ui.TEXT_2);
         d.setBounds(0, 0, Ui.dp(a, 20), Ui.dp(a, 20));
         cm.setCompoundDrawablesRelative(d, null, null, null);
         cm.setPadding(Ui.dp(a, 12), Ui.dp(a, 6), Ui.dp(a, 14), Ui.dp(a, 6));
-        cm.setBackground(Ui.rounded(Ui.SURFACE_2, Ui.dp(a, 18)));
+        cm.setBackground(new android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(0x33FFFFFF), Ui.rounded(Ui.SURFACE_2, Ui.dp(a, 18)), null));
+        cm.setContentDescription(Tr.t("mk_comments", "comments") + " " + (int) Suda3D.num(p, "comments", 0));
         cm.setOnClickListener(v -> CommentsSheet.show(a, "post", id, (int) Suda3D.num(p, "comments", 0), n -> cm.setText(String.valueOf(n))));
         act.addView(cm, Ui.margins(new LinearLayout.LayoutParams(-2, -2), a, 8, 0, 0, 0));
         card.addView(act, Ui.matchWrap());

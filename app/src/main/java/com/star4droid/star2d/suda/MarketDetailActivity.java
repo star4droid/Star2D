@@ -73,17 +73,20 @@ public class MarketDetailActivity extends Activity {
         TextView name = Ui.title(this, Suda3D.str(m, "name"));
         name.setTextSize(20);
         hs.addView(name, Ui.matchWrap());
-        hs.addView(Ui.text(this, (game ? Tr.t("mk_game_only", "Game only (play only)") : blocks ? Tr.t("bs_pack", "Custom blocks") : Tr.t("mk_full_project", "Full project")), 13, SudaUi.ORANGE), Ui.matchWrap());
+        hs.addView(MarketUi.pill(this, MarketUi.kindIcon(m), MarketUi.kindColor(m), game ? Tr.t("mk_game_only", "Game only (play only)") : blocks ? Tr.t("bs_pack", "Custom blocks") : Tr.t("mk_full_project", "Full project"), false),
+                Ui.margins(new LinearLayout.LayoutParams(-2, -2), this, 0, 4, 0, 2));
         String author = Suda3D.str(m, "author");
         if (!author.isEmpty()) {
-            TextView au = Ui.text(this, Tr.t("sc_by", "by") + " " + author, 13.5f, 0xFF64B5F6);
+            android.text.SpannableStringBuilder ab = new android.text.SpannableStringBuilder();
+            MarketUi.add(this, ab, R.drawable.flm_person_filled, 0xFF64B5F6, author, 0xFF64B5F6);
+            TextView au = MarketUi.line(this, ab, 13.5f, 0xFF64B5F6);
+            au.setContentDescription(Tr.t("sc_by", "by") + " " + author);
             au.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
             long aid = (long) Suda3D.num(m, "author_id", 0);
             if (aid > 0) au.setOnClickListener(v -> Social.openProfile(this, aid));
             au.setPadding(0, Ui.dp(this, 2), 0, Ui.dp(this, 2));
             hs.addView(au, Ui.matchWrap());
         }
-        hs.addView(Ui.text(this, meta(), 12.5f, Ui.TEXT_3), Ui.matchWrap());
         if (Suda3D.bool(m, "editor_choice")) {
             LinearLayout ec = Ui.row(this);
             ec.setBackground(Ui.rounded(0xFF332A14, Ui.dp(this, 12), 0xFF9A7418, Ui.dp(this, 1)));
@@ -96,6 +99,14 @@ public class MarketDetailActivity extends Activity {
         }
         head.addView(hs, Ui.weight(1));
         col.addView(head, Ui.matchWrap());
+        // numbers as tiles (downloads, size, engine version); they scroll sideways on a narrow screen
+        java.util.List<LinearLayout> ts = new java.util.ArrayList<>();
+        ts.add(MarketUi.tile(this, R.drawable.flm_arrow_download_filled, MarketUi.C_DOWNLOAD, MarketUi.compact((long) Suda3D.num(m, "downloads", 0)), Tr.t("mk_downloads", "downloads")));
+        ts.add(MarketUi.tile(this, R.drawable.flm_star_filled, MarketUi.C_STAR, MarketUi.compact((long) Suda3D.num(m, "stars", 0)), Tr.t("mk_stars", "stars")));
+        ts.add(MarketUi.tile(this, R.drawable.flm_document_filled, MarketUi.C_SIZE, MarketActivity.sizeText(Suda3D.num(m, "size_bytes", 0)), Tr.t("mk_size", "size")));
+        String ev = Suda3D.str(m, "engine_version");
+        if (!ev.isEmpty()) ts.add(MarketUi.tile(this, R.drawable.flm_clock_filled, 0xFF80CBC4, ev, Tr.t("mk_made_with", "Star3D")));
+        col.addView(MarketUi.tiles(this, ts.toArray(new LinearLayout[0])), Ui.margins(Ui.matchWrap(), this, 0, 14, 0, 0));
 
         String d = Suda3D.str(m, "description");
         if (!d.isEmpty()) {
@@ -160,12 +171,6 @@ public class MarketDetailActivity extends Activity {
 
     private static LinearLayout.LayoutParams fullW() {
         return new LinearLayout.LayoutParams(-1, -2);
-    }
-
-    private String meta() {
-        String v = Suda3D.str(m, "engine_version");
-        return "↓ " + (int) Suda3D.num(m, "downloads", 0) + "  •  " + MarketActivity.sizeText(Suda3D.num(m, "size_bytes", 0))
-                + (v.isEmpty() ? "" : "  •  " + Tr.t("mk_made_with", "Star3D") + " " + v);
     }
 
     /** The list row may be old: fetch the current data (version, description) quietly. */

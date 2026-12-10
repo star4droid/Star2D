@@ -216,7 +216,7 @@ public class MarketActivity extends Activity {
     private int spans() {
         if (!grid) return 1;
         float w = getResources().getDisplayMetrics().widthPixels / getResources().getDisplayMetrics().density;
-        return Math.max(2, (int) (w / 165));
+        return Math.max(2, (int) (w / 170));
     }
 
     private void toggleView() {
@@ -355,91 +355,126 @@ public class MarketActivity extends Activity {
         return col;
     }
 
-    /** One store card. Editor's Choice cards have their own colour and a small outlined-star badge in the corner (never over the icon). */
+    /** Cover of a grid card: as wide as the card, a fixed shape whatever the picture. */
+    private static final class Cover extends FrameLayout {
+        Cover(android.content.Context c) { super(c); }
+        @Override protected void onMeasure(int w, int h) {
+            int width = MeasureSpec.getSize(w);
+            super.onMeasure(w, MeasureSpec.makeMeasureSpec((int) (width * 0.70f), MeasureSpec.EXACTLY));
+        }
+    }
+
+    /**
+     * One store card. Grid: the picture fills the top with the kind on it, then name, author and a line of icons with
+     * numbers. List: the picture on the side, the description under the name. Every line is one line (… when long),
+     * so names and numbers are never squeezed. Editor's Choice: warm card colour and a star badge on the picture.
+     */
     private View card(JsonObject m, boolean gridMode, boolean inStrip) {
         boolean ed = Suda3D.bool(m, "editor_choice");
         FrameLayout wrap = new FrameLayout(this);
         int mg = Ui.dp(this, 5);
         wrap.setLayoutParams(new RecyclerView.LayoutParams(-1, -2));
         LinearLayout card = Ui.column(this);
-        int pad = Ui.dp(this, 10);
         card.setOrientation(gridMode ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL);
-        card.setGravity(gridMode ? Gravity.CENTER_HORIZONTAL : Gravity.CENTER_VERTICAL);
-        card.setPadding(pad, pad, pad, pad);
+        card.setGravity(gridMode ? Gravity.START : Gravity.CENTER_VERTICAL);
+        int pad = Ui.dp(this, gridMode ? 6 : 10);
+        card.setPadding(pad, pad, pad, gridMode ? Ui.dp(this, 10) : pad);
         card.setBackground(new android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(0x33FFFFFF),
-                ed ? Ui.rounded(0xFF332A14, Ui.dp(this, 12), 0xFF9A7418, Ui.dp(this, 1)) : Ui.rounded(Ui.SURFACE_2, Ui.dp(this, 12), Ui.BORDER, 1), null));
+                ed ? Ui.rounded(0xFF2E2614, Ui.dp(this, 16), 0xFF9A7418, Ui.dp(this, 1)) : Ui.rounded(Ui.SURFACE_2, Ui.dp(this, 16), Ui.BORDER, 1), null));
         FrameLayout.LayoutParams clp = new FrameLayout.LayoutParams(-1, -2);
-        clp.setMargins(mg, mg + Ui.dp(this, ed ? 6 : 0), mg + Ui.dp(this, ed ? 4 : 0), mg);
+        clp.setMargins(mg, mg, mg, mg);
         wrap.addView(card, clp);
 
+        // ---- picture (with the kind on it in the grid)
+        FrameLayout cover = gridMode ? new Cover(this) : new FrameLayout(this);
+        cover.setBackground(Ui.rounded(Ui.SURFACE_3, Ui.dp(this, 12)));
+        cover.setClipToOutline(true);
+        cover.setOutlineProvider(android.view.ViewOutlineProvider.BACKGROUND);
         ImageView icon = new ImageView(this);
         icon.setScaleType(ImageView.ScaleType.CENTER_CROP);
-        icon.setBackground(Ui.rounded(Ui.SURFACE_3, Ui.dp(this, 12)));
-        icon.setClipToOutline(true);
-        icon.setOutlineProvider(android.view.ViewOutlineProvider.BACKGROUND);
-        int isz = Ui.dp(this, gridMode ? 88 : 60);
         long id = (long) Suda3D.num(m, "id", 0);
         if (m.has("has_icon") && m.get("has_icon").getAsBoolean())
             Glide.with(this).load(MarketApi.iconUrl(this, id, Suda3D.str(m, "updated_at"))).centerCrop().into(icon);
-        else { icon.setImageResource(BlocksPack.KIND.equals(Suda3D.str(m, "kind")) ? R.drawable.ic_s2_blocks : R.drawable.ic_s2_gamepad); icon.setScaleType(ImageView.ScaleType.CENTER_INSIDE); icon.setPadding(isz / 4, isz / 4, isz / 4, isz / 4); icon.setImageTintList(android.content.res.ColorStateList.valueOf(Ui.TEXT_3)); }
-        card.addView(icon, new LinearLayout.LayoutParams(isz, isz));
+        else {
+            // no picture: the kind's icon on a soft tint of its colour
+            int kc = MarketUi.kindColor(m);
+            cover.setBackground(Ui.rounded((kc & 0x00FFFFFF) | 0x22000000, Ui.dp(this, 12)));
+            icon.setImageResource(MarketUi.kindIcon(m));
+            icon.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            icon.setImageTintList(android.content.res.ColorStateList.valueOf((kc & 0x00FFFFFF) | 0xAA000000));
+            int ip = Ui.dp(this, gridMode ? 30 : 16);
+            icon.setPadding(ip, ip, ip, ip);
+        }
+        cover.addView(icon, new FrameLayout.LayoutParams(-1, -1));
+        if (gridMode) {
+            TextView kp = MarketUi.pill(this, MarketUi.kindIcon(m), MarketUi.kindColor(m), MarketUi.kindLabel(m), true);
+            FrameLayout.LayoutParams kl = new FrameLayout.LayoutParams(-2, -2, Gravity.TOP | Gravity.START);
+            kl.setMargins(Ui.dp(this, 6), Ui.dp(this, 6), Ui.dp(this, 6), 0);
+            cover.addView(kp, kl);
+        }
+        if (ed) {
+            ImageView badge = new ImageView(this);
+            badge.setImageResource(R.drawable.ic_s2_star_badge);
+            badge.setBackgroundResource(R.drawable.editor_badge_bg);
+            int p2 = Ui.dp(this, 4);
+            badge.setPadding(p2, p2, p2, p2);
+            FrameLayout.LayoutParams bl = new FrameLayout.LayoutParams(Ui.dp(this, 26), Ui.dp(this, 26), Gravity.TOP | Gravity.END);
+            bl.setMargins(0, Ui.dp(this, 6), Ui.dp(this, 6), 0);
+            cover.addView(badge, bl);
+        }
+        int lsz = Ui.dp(this, 76);
+        card.addView(cover, gridMode ? new LinearLayout.LayoutParams(-1, -2) : new LinearLayout.LayoutParams(lsz, lsz));
 
+        // ---- texts
         LinearLayout texts = Ui.column(this);
-        texts.setGravity(gridMode ? Gravity.CENTER_HORIZONTAL : Gravity.START);
-        TextView name = Ui.text(this, Suda3D.str(m, "name"), 14.5f, Ui.TEXT);
+        TextView name = MarketUi.line(this, Suda3D.str(m, "name"), 15, Ui.TEXT);
         name.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
-        name.setMaxLines(1);
-        name.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        name.setGravity(gridMode ? Gravity.CENTER : Gravity.START);
         texts.addView(name, Ui.matchWrap());
         String author = Suda3D.str(m, "author");
         if (!author.isEmpty()) {
-            TextView au = Ui.text(this, Tr.t("sc_by", "by") + " " + author, 11.5f, 0xFF64B5F6);
-            au.setMaxLines(1);
-            au.setEllipsize(android.text.TextUtils.TruncateAt.END);
-            au.setGravity(gridMode ? Gravity.CENTER : Gravity.START);
+            android.text.SpannableStringBuilder ab = new android.text.SpannableStringBuilder();
+            MarketUi.add(this, ab, R.drawable.flm_person_filled, 0xFF64B5F6, author, 0xFF64B5F6);
+            TextView au = MarketUi.line(this, ab, 12, 0xFF64B5F6);
+            au.setPadding(0, Ui.dp(this, 2), 0, 0);
             long aid = (long) Suda3D.num(m, "author_id", 0);
             if (aid > 0) au.setOnClickListener(v -> Social.openProfile(this, aid));
-            texts.addView(au, Ui.matchWrap());
+            au.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+            texts.addView(au, new LinearLayout.LayoutParams(-2, -2));
         }
-        boolean game = "game".equals(Suda3D.str(m, "kind"));
-        String meta = (game ? Tr.t("mk_game", "Game") : BlocksPack.KIND.equals(Suda3D.str(m, "kind")) ? Tr.t("mk_blocks", "Blocks") : Tr.t("mk_project", "Project")) + "  •  ↓ " + (int) Suda3D.num(m, "downloads", 0) + "  •  " + sizeText(Suda3D.num(m, "size_bytes", 0));
-        TextView mt = Ui.text(this, meta, 11.5f, Ui.TEXT_3);
-        mt.setMaxLines(1);
-        mt.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        mt.setGravity(gridMode ? Gravity.CENTER : Gravity.START);
-        texts.addView(mt, Ui.matchWrap());
-        texts.addView(Social.countsRow(this, (int) Suda3D.num(m, "stars", 0), (int) Suda3D.num(m, "comments", 0), gridMode, 11.5f), Ui.matchWrap());
         if (!gridMode) {
             String d = Suda3D.str(m, "description");
             if (!d.isEmpty()) {
                 TextView dt = Ui.text(this, d, 12.5f, Ui.TEXT_2);
                 dt.setMaxLines(2);
                 dt.setEllipsize(android.text.TextUtils.TruncateAt.END);
+                dt.setPadding(0, Ui.dp(this, 3), 0, 0);
                 texts.addView(dt, Ui.matchWrap());
             }
         }
+        TextView st = MarketUi.line(this, MarketUi.stats(this, m, !gridMode), 12, Ui.TEXT_2);
+        st.setPadding(0, Ui.dp(this, 6), 0, 0);
+        texts.addView(st, Ui.matchWrap());
+        LinearLayout tags = Ui.row(this);
+        if (!gridMode) tags.addView(MarketUi.pill(this, MarketUi.kindIcon(m), MarketUi.kindColor(m), MarketUi.kindLabel(m), false));
         boolean mine = m.has("mine") && m.get("mine").getAsBoolean();
-        if (mine || "hidden".equals(Suda3D.str(m, "status"))) {
-            TextView tag = Ui.text(this, "hidden".equals(Suda3D.str(m, "status")) ? Tr.t("mk_hidden", "Hidden by admin") : Tr.t("mk_yours", "Yours"), 11, SudaUi.ORANGE);
-            tag.setGravity(gridMode ? Gravity.CENTER : Gravity.START);
-            texts.addView(tag, Ui.matchWrap());
+        boolean hidden = "hidden".equals(Suda3D.str(m, "status"));
+        if (mine || hidden) {
+            TextView tag = MarketUi.line(this, hidden ? Tr.t("mk_hidden", "Hidden by admin") : Tr.t("mk_yours", "Yours"), 11, hidden ? 0xFFFF8A65 : SudaUi.ORANGE);
+            tag.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+            tag.setPadding(Ui.dp(this, 8), Ui.dp(this, 3), Ui.dp(this, 8), Ui.dp(this, 3));
+            tag.setBackground(Ui.rounded(0x26FF9800, Ui.dp(this, 10)));
+            LinearLayout.LayoutParams tl2 = new LinearLayout.LayoutParams(-2, -2);
+            if (tags.getChildCount() > 0) tl2.setMarginStart(Ui.dp(this, 6));
+            tags.addView(tag, tl2);
         }
+        if (tags.getChildCount() > 0) texts.addView(tags, Ui.margins(new LinearLayout.LayoutParams(-2, -2), this, 0, 6, 0, 0));
         LinearLayout.LayoutParams tl = gridMode ? new LinearLayout.LayoutParams(-1, -2) : new LinearLayout.LayoutParams(0, -2, 1);
-        tl.topMargin = gridMode ? Ui.dp(this, 8) : 0;
-        tl.setMarginStart(gridMode ? 0 : Ui.dp(this, 12));
+        if (gridMode) { tl.topMargin = Ui.dp(this, 8); tl.setMarginStart(Ui.dp(this, 4)); tl.setMarginEnd(Ui.dp(this, 4)); }
+        else tl.setMarginStart(Ui.dp(this, 12));
         card.addView(texts, tl);
         card.setOnClickListener(v -> startActivity(new Intent(this, MarketDetailActivity.class).putExtra("json", m.toString())));
+        card.setContentDescription(MarketUi.spoken(m) + (mine ? ", " + Tr.t("mk_yours", "Yours") : "") + (hidden ? ", " + Tr.t("mk_hidden", "Hidden by admin") : ""));
         com.star4droid.star2d.ui.Motion.press(card, 0.97f);
-        if (ed) {
-            // the badge sits on the card's corner, away from the icon
-            ImageView badge = new ImageView(this);
-            badge.setImageResource(R.drawable.ic_s2_star_badge);
-            badge.setBackgroundResource(R.drawable.editor_badge_bg);
-            int p2 = Ui.dp(this, 4);
-            badge.setPadding(p2, p2, p2, p2);
-            wrap.addView(badge, new FrameLayout.LayoutParams(Ui.dp(this, 26), Ui.dp(this, 26), Gravity.TOP | Gravity.END));
-        }
         return wrap;
     }
 }

@@ -36,6 +36,7 @@ public class star2dApp extends Application {
 		Utils.setLanguage(this);
 		com.star4droid.star2d.ui.Snack.install(this);
 		com.star4droid.star2d.ui.tutorial.Tutorial.install(this);
+		com.star4droid.star2d.ui.CrashReport.install(this);
 		
 		new com.github.anrwatchdog.ANRWatchDog(7000).setANRListener(new ANRWatchDog.ANRListener() {
     		@Override

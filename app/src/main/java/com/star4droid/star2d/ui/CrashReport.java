@@ -29,7 +29,26 @@ public final class CrashReport {
 	private CrashReport() {}
 
 	private static boolean checked;
-	private static final String PREFS = "star2d_crash_report", SEEN = "seen_mtime", IGNORED = "ignored";
+	private static final String PREFS = "star2d_crash_report", SEEN = "seen_mtime", IGNORED = "ignored", LAST_SCREEN = "last_screen", INSTALL = "install_id";
+	/** The screen that was open when the app last stopped (read before this run overwrites it). */
+	private static String prevScreen = "";
+
+	/** From the Application: remembers the open screen, so a report says where the crash happened. */
+	public static void install(android.app.Application app) {
+		final SharedPreferences p = app.getSharedPreferences(PREFS, Activity.MODE_PRIVATE);
+		prevScreen = p.getString(LAST_SCREEN, "");
+		app.registerActivityLifecycleCallbacks(new android.app.Application.ActivityLifecycleCallbacks() {
+			@Override public void onActivityResumed(Activity a) { p.edit().putString(LAST_SCREEN, a.getClass().getSimpleName()).apply(); }
+			@Override public void onActivityCreated(Activity a, android.os.Bundle b) {}
+			@Override public void onActivityStarted(Activity a) {}
+			@Override public void onActivityPaused(Activity a) {}
+			@Override public void onActivityStopped(Activity a) {}
+			@Override public void onActivitySaveInstanceState(Activity a, android.os.Bundle b) {}
+			@Override public void onActivityDestroyed(Activity a) {}
+		});
+		// reports that could not be sent (no internet) go now
+		flushOutbox(app);
+	}
 
 	/** Called when the home screen is up; runs once per app process. */
 	public static void checkOnStart(Activity a) {
@@ -79,6 +98,81 @@ public final class CrashReport {
 		p.edit().putLong(SEEN, Math.max(p.getLong(SEEN, 0), f.lastModified())).apply();
 	}
 
+	private static final class JsonObjectHolder { final com.google.gson.JsonObject o; JsonObjectHolder(com.google.gson.JsonObject o) { this.o = o; } }
+
+	/** The error plus what helps to find it: time, app version, device, Android, language, screen, memory, last screen. */
+	private static com.google.gson.JsonObject report(Activity a, File file, String text, String sig, String note) {
+		com.google.gson.JsonObject o = new com.google.gson.JsonObject();
+		o.addProperty("trace", text.length() > 58000 ? text.substring(0, 58000) : text);
+		o.addProperty("signature", sig);
+		try {
+			android.content.pm.PackageInfo pi = a.getPackageManager().getPackageInfo(a.getPackageName(), 0);
+			o.addProperty("app_version", pi.versionName);
+			o.addProperty("version_code", (int) (android.os.Build.VERSION.SDK_INT >= 28 ? pi.getLongVersionCode() : pi.versionCode));
+		} catch (Exception ignored) {}
+		o.addProperty("device", (android.os.Build.MANUFACTURER + " " + android.os.Build.MODEL).trim());
+		o.addProperty("android", android.os.Build.VERSION.RELEASE + " (SDK " + android.os.Build.VERSION.SDK_INT + ")");
+		o.addProperty("locale", java.util.Locale.getDefault().toLanguageTag() + " / app " + Tr.lang());
+		android.util.DisplayMetrics dm = a.getResources().getDisplayMetrics();
+		o.addProperty("screen", dm.widthPixels + "x" + dm.heightPixels + " @" + dm.densityDpi + "dpi");
+		try {
+			android.app.ActivityManager am = (android.app.ActivityManager) a.getSystemService(android.content.Context.ACTIVITY_SERVICE);
+			android.app.ActivityManager.MemoryInfo mi = new android.app.ActivityManager.MemoryInfo();
+			am.getMemoryInfo(mi);
+			o.addProperty("memory", (mi.availMem >> 20) + " MB free / " + (mi.totalMem >> 20) + " MB");
+		} catch (Exception ignored) {}
+		if (!prevScreen.isEmpty()) o.addProperty("last_screen", prevScreen);
+		if (!note.isEmpty()) o.addProperty("note", note);
+		o.addProperty("crashed_at", file.lastModified());
+		SharedPreferences p = a.getSharedPreferences(PREFS, Activity.MODE_PRIVATE);
+		String id = p.getString(INSTALL, "");
+		if (id.isEmpty()) { id = java.util.UUID.randomUUID().toString(); p.edit().putString(INSTALL, id).apply(); }
+		o.addProperty("install_id", id); // a random id of this installation, to count devices (not linked to the phone)
+		return o;
+	}
+
+	private static boolean post(android.content.Context c, com.google.gson.JsonObject body) {
+		try {
+			com.star4droid.star2d.suda.Suda3D.sendCrash(c, body);
+			return true;
+		} catch (com.star4droid.star2d.suda.Suda3D.ApiException e) {
+			return e.status >= 400 && e.status < 500 && e.status != 429; // refused for good (bad data): do not keep it
+		} catch (Throwable t) {
+			return false;
+		}
+	}
+
+	private static File outbox(android.content.Context c) {
+		File d = new File(c.getFilesDir(), "crash_outbox");
+		d.mkdirs();
+		return d;
+	}
+
+	private static void saveOutbox(android.content.Context c, com.google.gson.JsonObject body) {
+		try {
+			File[] old = outbox(c).listFiles();
+			if (old != null && old.length >= 10) return; // keep at most 10 waiting reports
+			java.nio.file.Files.write(new File(outbox(c), System.currentTimeMillis() + ".json").toPath(), body.toString().getBytes("UTF-8"));
+		} catch (Throwable ignored) {}
+	}
+
+	private static void flushOutbox(android.content.Context app) {
+		final android.content.Context c = app.getApplicationContext();
+		com.star4droid.star2d.suda.Suda3D.IO.execute(() -> {
+			File[] fs = outbox(c).listFiles();
+			if (fs == null) return;
+			for (File f : fs) {
+				try {
+					String t = new String(java.nio.file.Files.readAllBytes(f.toPath()), "UTF-8");
+					if (post(c, com.google.gson.JsonParser.parseString(t).getAsJsonObject())) f.delete();
+					else return; // still offline
+				} catch (Throwable e) {
+					f.delete();
+				}
+			}
+		});
+	}
+
 	private static void show(Activity a, SharedPreferences p, File file, String text, String sig) {
 		Dialog d = new Dialog(a);
 		d.requestWindowFeature(Window.FEATURE_NO_TITLE);
@@ -95,7 +189,7 @@ public final class CrashReport {
 		head.addView(title, Ui.weight(1));
 		root.addView(head, Ui.matchWrap());
 
-		TextView msg = Ui.text(a, Tr.t("crash_prev_msg", "Please send the error details to help us improve the engine."), 14, Ui.TEXT_2);
+		TextView msg = Ui.text(a, Tr.t("crash_prev_msg2", "Send the error to the developer so it gets fixed. Only the error and the device details are sent, not your projects."), 14, Ui.TEXT_2);
 		msg.setPadding(0, Ui.dp(a, 10), 0, Ui.dp(a, 12));
 		root.addView(msg, Ui.matchWrap());
 
@@ -113,6 +207,14 @@ public final class CrashReport {
 		android.util.DisplayMetrics dm = a.getResources().getDisplayMetrics();
 		int boxH = Math.max(Ui.dp(a, 70), Math.min(Ui.dp(a, 260), (int) (dm.heightPixels * 0.30f)));
 		root.addView(box, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, boxH));
+		box.setContentDescription(Tr.t("crash_details", "Error details"));
+
+		android.widget.EditText note = Ui.input(a, "", Tr.t("crash_note", "What were you doing? (optional)"));
+		note.setMaxLines(3);
+		note.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(900)});
+		LinearLayout.LayoutParams nlp = Ui.matchWrap();
+		nlp.topMargin = Ui.dp(a, 10);
+		root.addView(note, nlp);
 
 		LinearLayout btns = Ui.row(a);
 		btns.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
@@ -129,11 +231,35 @@ public final class CrashReport {
 			markSeen(p, file);
 			d.dismiss();
 		});
+		LinearLayout send = Ui.button(a, R.drawable.ic_s2_send, Tr.t("crash_send", "Send"), true, null);
+		send.setOnClickListener(v -> {
+			send.setEnabled(false);
+			send.setAlpha(0.5f);
+			JsonObjectHolder body = new JsonObjectHolder(report(a, file, text, sig, note.getText().toString().trim()));
+			final android.content.Context app = a.getApplicationContext();
+			com.star4droid.star2d.suda.Suda3D.IO.execute(() -> {
+				boolean ok = post(app, body.o);
+				if (!ok) saveOutbox(app, body.o); // sent later, when there is internet
+				a.runOnUiThread(() -> {
+					Snack.show(ok ? Tr.t("crash_sent", "Sent. Thank you!") : Tr.t("crash_sent_later", "No connection: it will be sent later."));
+					if (!a.isFinishing()) d.dismiss();
+				});
+			});
+			markSeen(p, file);
+		});
 		btns.addView(ignore);
 		LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
 		clp.setMarginStart(Ui.dp(a, 10));
 		btns.addView(copy, clp);
-		root.addView(btns, Ui.matchWrap());
+		LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+		slp.setMarginStart(Ui.dp(a, 10));
+		btns.addView(send, slp);
+		// narrow screen: the three buttons wrap instead of squeezing their text
+		HorizontalScrollView bs = new HorizontalScrollView(a);
+		bs.setHorizontalScrollBarEnabled(false);
+		bs.setFillViewport(true);
+		bs.addView(btns, new HorizontalScrollView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+		root.addView(bs, Ui.matchWrap());
 
 		ScrollView outer = new ScrollView(a); // a very short screen: the whole card scrolls, the buttons stay reachable
 		outer.addView(root);

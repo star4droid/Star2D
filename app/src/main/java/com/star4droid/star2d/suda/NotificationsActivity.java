@@ -100,6 +100,7 @@ public class NotificationsActivity extends Activity {
             case "star_project": def = count > 1 ? "{name} and {n} others starred {project}" : "{name} starred {project}"; break;
             case "editor_choice": def = "{project} was picked as Editor's Choice"; break;
             case "badge": def = "You earned a new badge: {badge}"; break;
+            case "crash": def = "New error report: {project}"; break;
             case "renamed": def = reason.isEmpty() ? "A moderator changed your name to {project}" : "A moderator changed your name to {project}. Reason: {reason}"; break;
             default: def = "{name}"; break;
         }
@@ -121,6 +122,7 @@ public class NotificationsActivity extends Activity {
             case "badge": icon = R.drawable.bdg_champion; tone = 0xFF7E57C2; break;
             case "renamed": icon = R.drawable.ic_s2_edit; tone = 0xFF78909C; break;
             case "reply": icon = R.drawable.ic_s2_reply; tone = 0xFF26A69A; break;
+            case "crash": icon = R.drawable.ic_s2_bug; tone = 0xFFEF5350; break;
             default: icon = R.drawable.ic_s2_comment; tone = 0xFF1E88E5;
         }
         FrameLayout disc = new FrameLayout(this);
@@ -157,6 +159,31 @@ public class NotificationsActivity extends Activity {
         return r;
     }
 
+    /** An error report sent from someone's crash dialog (admins only get these): the details, with Copy. */
+    private void showCrash(JsonObject data) {
+        if (data == null) return;
+        StringBuilder sb = new StringBuilder();
+        String snip = Suda3D.str(data, "snippet"), note = Suda3D.str(data, "note");
+        if (!snip.isEmpty()) sb.append(snip).append("\n");
+        long count = (long) Suda3D.num(data, "count", 1);
+        if (count > 1) sb.append(Tr.t("nt_crash_count", "Reported times")).append(": ").append(count).append("\n");
+        if (!note.isEmpty()) sb.append(Tr.t("crash_note_label", "User note")).append(": ").append(note).append("\n");
+        sb.append("\n").append(Suda3D.str(data, "trace"));
+        String all = sb.toString();
+        TextView t = Ui.text(this, all, 11.5f, Ui.TEXT_2);
+        t.setTypeface(Typeface.MONOSPACE);
+        t.setTextIsSelectable(true);
+        t.setPadding(Ui.dp(this, 16), Ui.dp(this, 8), Ui.dp(this, 16), Ui.dp(this, 8));
+        android.widget.ScrollView sv = new android.widget.ScrollView(this);
+        sv.addView(t);
+        new androidx.appcompat.app.AlertDialog.Builder(this)
+                .setTitle(Suda3D.str(data, "name"))
+                .setView(sv)
+                .setPositiveButton(Tr.t("crash_copy", "Copy details"), (d, w) -> com.star4droid.star2d.ui.Dialogs.copy(this, all))
+                .setNegativeButton(Tr.t("close", "Close"), null)
+                .show();
+    }
+
     private void open(JsonObject n) {
         String type = Suda3D.str(n, "type");
         long tid = (long) Suda3D.num(n, "target_id", 0);
@@ -171,6 +198,7 @@ public class NotificationsActivity extends Activity {
                 break;
             }
             case "comment_project": case "star_project": case "editor_choice": Social.openProject(this, tid); break;
+            case "crash": showCrash(data); break;
             default: Social.openProfile(this, Suda3D.userId(this));
         }
     }

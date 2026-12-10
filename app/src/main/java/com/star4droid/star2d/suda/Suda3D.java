@@ -256,6 +256,13 @@ public final class Suda3D {
         return b;
     }
 
+    /** Crash dialog "Send": public endpoint (a crash can come before login); the key, if any, links the report to the account. */
+    public static JsonObject sendCrash(Context c, JsonObject body) throws Exception {
+        Request.Builder b = base(c, "/crash", false);
+        if (loggedIn(c)) b.header("Authorization", "Bearer " + key(c));
+        return exec(b.post(RequestBody.create(body.toString(), JSON)).build());
+    }
+
     static JsonObject call(Context c, String method, String path, JsonObject body, boolean auth) throws Exception {
         Request.Builder b = base(c, path, auth);
         if ("GET".equals(method)) b.get();

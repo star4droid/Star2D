@@ -97,6 +97,18 @@ public class CodeGenerator {
         "\t%1$s = (%3$s)(this.world.createJoint(%1$s_Def));\n"+
         "\taddJoint(\"%1$s\",%1$s);";
     
+    /** Rope, mouse and gear definitions have no initialize(...) in libGDX: a helper sets them up from the same inputs. */
+    private static String jointInit(String type) {
+        String setup;
+        switch (type.replace("Def", "")) {
+            case "RopeJoint": setup = "\n\t\t\tcom.star4droid.template.Utils.JointSetup.rope(%1$s_Def, %2$s);\n"; break;
+            case "MouseJoint": setup = "\n\t\t\tcom.star4droid.template.Utils.JointSetup.mouse(this.world, %1$s_Def, %2$s);\n"; break;
+            case "GearJoint": setup = "\n\t\t\tcom.star4droid.template.Utils.JointSetup.gear(%1$s_Def, %2$s);\n"; break;
+            default: return JointInit;
+        }
+        return setup + "\t%1$s = (%3$s)(this.world.createJoint(%1$s_Def));\n" + "\taddJoint(\"%1$s\",%1$s);";
+    }
+
     private static final String fixZIndexDefault =
         "\n\t\t %1$s.getActor().setZIndex((int)(%1$s_def.z));\n";
 
@@ -307,19 +319,22 @@ public class CodeGenerator {
                         
                         init.append(fieldsInit);
                         
+                        String jType = p.split("-")[1], jName = p.split("-")[0];
                         init.append(String.format(
-                            JointInit,
-                            p.split("-")[0],
+                            jointInit(jType),
+                            jName,
                             initilaizer,
-                            p.split("-")[1]
+                            jType
                         ));
                         
-                        joint.append(String.format(
+                        // a joint that cannot be made (an element without a body...) is reported in the console; the game goes on
+                        joint.append("\n\t\ttry {").append(String.format(
                             defualtJointCode,
-                            p.split("-")[1],
-                            p.split("-")[0],
+                            jType,
+                            jName,
                             init.toString()
-                        ));
+                        )).append("\n\t\t} catch (Throwable jointError) { com.star4droid.template.Utils.JointSetup.failed(\"")
+                          .append(jName).append("\", jointError); }\n");
                         
                     }
                 }

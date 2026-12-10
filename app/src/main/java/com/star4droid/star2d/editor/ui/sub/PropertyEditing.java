@@ -152,6 +152,37 @@ public final class PropertyEditing {
     }
 
     /** type "float". */
+    /**
+     * Shows a value while a drag handle moves (properties panel), with no undo step: the item (and what is inside it,
+     * for x / y / rotation) follows live. When the finger lifts the panel puts the start value back with this, then
+     * calls {@link #applyFloat} once, so the whole drag is one undo step.
+     */
+    public static void previewFloat(TestApp app, String field, float f) {
+        try {
+            LibgdxEditor editor = app.getEditor();
+            if (editor.getSelectedActor() == null) return;
+            PropertySet<String, Object> propertySet = ps(editor);
+            float oldF = 0;
+            try { oldF = Float.parseFloat(propertySet.getString(field)); } catch (Exception ignored) {}
+            float d = f - oldF;
+            if (d == 0) return;
+            propertySet.put(field, f);
+            if (field.equals("x") || field.equals("y") || field.equals("rotation")) {
+                java.util.ArrayList<com.badlogic.gdx.scenes.scene2d.Actor> kids = com.star4droid.star2d.editor.Hierarchy.descendantsOf(editor, editor.getSelectedActor().getName());
+                if (!kids.isEmpty()) {
+                    if (field.equals("x")) com.star4droid.star2d.editor.Hierarchy.move(kids, d, 0);
+                    else if (field.equals("y")) com.star4droid.star2d.editor.Hierarchy.move(kids, 0, d);
+                    else {
+                        com.badlogic.gdx.scenes.scene2d.Actor sel = editor.getSelectedActor();
+                        com.star4droid.star2d.editor.Hierarchy.rotate(kids, sel.getX() + sel.getWidth() * 0.5f, sel.getY() + sel.getHeight() * 0.5f, d);
+                    }
+                }
+            }
+            ((EditorItem) editor.getSelectedActor()).update();
+        } catch (Exception ignored) {
+        }
+    }
+
     public static void applyFloat(TestApp app, String field, float f) {
         try {
             LibgdxEditor editor = app.getEditor();

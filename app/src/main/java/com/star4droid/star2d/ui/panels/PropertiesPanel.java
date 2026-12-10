@@ -228,6 +228,12 @@ public class PropertiesPanel implements PanelHost.Panel {
         if (root != null) root.removeCallbacks(poll);
     }
 
+    /** Builds the fields again (a setting that changes how fields look). */
+    public void rebuild() {
+        fieldsSignature = "";
+        onSelectionChanged();
+    }
+
     public void onSelectionChanged() {
         if (!shell.panels.isShowing(this) || !Bridge.ready()) return;
         Bridge.query(this::snapshot, this::render);
@@ -823,7 +829,13 @@ public class PropertiesPanel implements PanelHost.Panel {
                         try { apply.run(); } finally { fromDialog[0] = null; }
                     }));
                 }
-                box.addView(e, Ui.matchWrap());
+                if (ft.equals("float") && dragField(f) && dragOn(c)) {
+                    // drag handle: up / down (or sideways, see Settings) changes the value live; one undo step on release
+                    LinearLayout row = Ui.row(c);
+                    row.addView(e, Ui.weight(1));
+                    row.addView(dragHandle(c, f, e), new LinearLayout.LayoutParams(Ui.dp(c, 36), Ui.dp(c, 40)));
+                    box.addView(row, Ui.matchWrap());
+                } else box.addView(e, Ui.matchWrap());
                 editors.put(f, e);
                 return box;
             }
@@ -1712,6 +1724,102 @@ public class PropertiesPanel implements PanelHost.Panel {
     /** A Body Script changed on disk (code editor closed): re-read its variables section. */
     public void refreshScriptVars() {
         if (behaviorSection != null) behaviorSection.rescan();
+    }
+
+    // ------------------------------------------------------------ drag to change values
+
+    static final String P_DRAG = "drag_values", P_DRAG_PORT = "drag_dir_portrait", P_DRAG_LAND = "drag_dir_landscape";
+
+    private static boolean dragField(String f) {
+        switch (f) {
+            case "x": case "y": case "rotation": case "Collider Width": case "Collider Height": case "ColliderX": case "ColliderY":
+                return true;
+            default:
+                return false;
+        }
+    }
+
+    static boolean dragOn(Context c) { return Ui.prefs(c).getBoolean(P_DRAG, true); }
+
+    /** true: the drag goes up / down in the current orientation (the default for both). */
+    static boolean dragVertical(Context c) {
+        return "v".equals(Ui.prefs(c).getString(Ui.isLandscape(c) ? P_DRAG_LAND : P_DRAG_PORT, "v"));
+    }
+
+    @android.annotation.SuppressLint("ClickableViewAccessibility")
+    private View dragHandle(Context c, String f, EditText e) {
+        ImageView h = new ImageView(c);
+        h.setImageResource(R.drawable.flm_arrow_bidirectional_up_down);
+        h.setImageTintList(android.content.res.ColorStateList.valueOf(Ui.TEXT_2));
+        int p = Ui.dp(c, 7);
+        h.setPadding(p, p, p, p);
+        h.setBackground(Ui.ripple(0, Ui.dp(c, 8)));
+        final boolean vertical = dragVertical(c);
+        if (!vertical) h.setRotation(90);
+        h.setContentDescription(Tr.t("drag_handle", "Drag to change") + " " + Tr.t(f));
+        // value per dp of finger movement
+        final float perDp = f.equals("rotation") ? 0.5f : 1f;
+        final float density = c.getResources().getDisplayMetrics().density;
+        final float[] st = new float[3]; // start coordinate, start value, last shown value
+        final String[] startText = {null};
+        final boolean[] pending = {false};
+        final float[] latest = {0};
+        h.setOnTouchListener((v, ev) -> {
+            switch (ev.getActionMasked()) {
+                case android.view.MotionEvent.ACTION_DOWN: {
+                    String cur = values.get(f);
+                    float s0;
+                    try { s0 = Float.parseFloat(cur); } catch (Exception ex) { return false; }
+                    startText[0] = cur;
+                    st[0] = vertical ? ev.getRawY() : ev.getRawX();
+                    st[1] = s0;
+                    st[2] = s0;
+                    v.getParent().requestDisallowInterceptTouchEvent(true); // the panel must not scroll meanwhile
+                    v.setPressed(true);
+                    h.setImageTintList(android.content.res.ColorStateList.valueOf(Ui.ACCENT));
+                    return true;
+                }
+                case android.view.MotionEvent.ACTION_MOVE: {
+                    if (startText[0] == null) return false;
+                    float pos = vertical ? ev.getRawY() : ev.getRawX();
+                    float moved = (vertical ? st[0] - pos : pos - st[0]) / density; // up / right = bigger
+                    float nv = st[1] + Math.round(moved * perDp * 10f) / 10f;
+                    if (f.equals("Collider Width") || f.equals("Collider Height")) nv = Math.max(0, nv);
+                    nv = Math.round(nv * 10f) / 10f;
+                    if (nv == st[2]) return true;
+                    st[2] = nv;
+                    e.setText(display("float", String.valueOf(nv)));
+                    values.put(f, String.valueOf(nv));
+                    latest[0] = nv;
+                    if (!pending[0]) {
+                        pending[0] = true;
+                        Bridge.gl(() -> {
+                            pending[0] = false;
+                            PropertyEditing.previewFloat(Bridge.app(), f, latest[0]);
+                        });
+                    }
+                    return true;
+                }
+                case android.view.MotionEvent.ACTION_UP:
+                case android.view.MotionEvent.ACTION_CANCEL: {
+                    v.setPressed(false);
+                    h.setImageTintList(android.content.res.ColorStateList.valueOf(Ui.TEXT_2));
+                    if (startText[0] == null) return true;
+                    final float start = st[1], end = st[2];
+                    startText[0] = null;
+                    if (end != start) {
+                        // back to the start value quietly, then one real change = one undo step
+                        Bridge.gl(() -> {
+                            PropertyEditing.previewFloat(Bridge.app(), f, start);
+                            PropertyEditing.applyFloat(Bridge.app(), f, end);
+                        });
+                    }
+                    return true;
+                }
+            }
+            return false;
+        });
+        return h;
     }
 
     private void commit(Runnable glWork) {

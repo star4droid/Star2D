@@ -118,6 +118,29 @@ public class SettingsPanel implements PanelHost.Panel {
         col.addView(dex, Ui.matchWrap());
 
         // ---- scene (logic size)
+        // drag handles on x / y / rotation / collider fields of the Properties panel
+        {
+            LinearLayout head = Ui.row(c);
+            head.addView(Ui.smallIcon(c, R.drawable.flm_arrow_bidirectional_up_down, Ui.TEXT_3, 16));
+            TextView hl = Ui.sectionLabel(c, Tr.t("drag_title", "Drag to change values"));
+            head.addView(hl);
+            col.addView(head);
+            LinearLayout dragOpts = Ui.column(c);
+            String[] dirs = {Tr.t("drag_vertical", "Vertical (up / down)"), Tr.t("drag_horizontal", "Horizontal (left / right)")};
+            View port = dragChooser(c, p, PropertiesPanel.P_DRAG_PORT, Tr.t("drag_in_portrait", "Drag direction in portrait"), dirs);
+            View land = dragChooser(c, p, PropertiesPanel.P_DRAG_LAND, Tr.t("drag_in_landscape", "Drag direction in landscape"), dirs);
+            col.addView(sw(c, p, PropertiesPanel.P_DRAG, Tr.t("drag_enabled", "Enabled"), true, v -> {
+                dragOpts.setVisibility(v ? View.VISIBLE : View.GONE);
+                shell.properties.rebuild();
+            }));
+            dragOpts.addView(port);
+            dragOpts.addView(land);
+            TextView note = Ui.text(c, Tr.t("drag_note", "A drag icon next to x, y, rotation and the collider values: touch it and drag to change the value, the scene follows live. Lifting the finger makes one undo step. Choose for each screen orientation whether you drag up / down or left / right."), 12, Ui.TEXT_3);
+            note.setPadding(0, Ui.dp(c, 4), 0, Ui.dp(c, 4));
+            dragOpts.addView(note);
+            dragOpts.setVisibility(PropertiesPanel.dragOn(c) ? View.VISIBLE : View.GONE);
+            col.addView(dragOpts);
+        }
         col.addView(Ui.sectionLabel(c, Tr.t("ui_scene", "Scene")));
         TextView hint = Ui.text(c, Tr.t("ui_logic_hint", "Game screen size in world units (the red frame on the canvas)."), 12, Ui.TEXT_3);
         col.addView(hint);
@@ -244,6 +267,21 @@ public class SettingsPanel implements PanelHost.Panel {
             if (after != null) after.on(v);
         });
         return s;
+    }
+
+    /** Label + a choice between vertical and horizontal, stored as "v" / "h". */
+    private View dragChooser(Context c, SharedPreferences p, String key, String label, String[] dirs) {
+        LinearLayout r = Ui.row(c);
+        r.setMinimumHeight(Ui.dp(c, 48));
+        r.addView(Ui.text(c, label, 14, Ui.TEXT), Ui.weight(1));
+        TextView ch = chooser(c, "h".equals(p.getString(key, "v")) ? dirs[1] : dirs[0]);
+        ch.setOnClickListener(v -> com.star4droid.star2d.ui.Dialogs.choose(c, label, dirs, i -> {
+            p.edit().putString(key, i == 1 ? "h" : "v").apply();
+            ch.setText(dirs[i]);
+            shell.properties.rebuild();
+        }));
+        r.addView(ch);
+        return r;
     }
 
     private TextView chooser(Context c, String text) {

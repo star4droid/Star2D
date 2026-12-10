@@ -851,6 +851,12 @@ public class TestApp implements ApplicationListener {
 			}
 		
 		if(editors.size == 0 && projectAssetLoader == null){
+			// with the Android home screen the old LibGDX projects list is never shown (it flashed while a project opened)
+			if(nativeHooks != null){
+				Gdx.gl.glClearColor(0.067f, 0.075f, 0.086f, 1f);
+				Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT);
+				return;
+			}
 			projectsListStage.act();
 			projectsListStage.draw();
 			return;

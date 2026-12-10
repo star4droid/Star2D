@@ -506,6 +506,12 @@ public class EditorActivity extends AppCompatActivity implements AndroidFragment
 	public void onBackPressed() {
 		if(homeView != null && homeView.isShown() && homeView.onBack()) return;
 		if(shell != null && shell.onBack()) return;
+		// the editor (home screen hidden): Back never closes the app here, it leaves the project (as the Back key of
+		// the editor canvas does). It reached the activity when LibGDX was not catching Back (after playing, reloading...)
+		if(homeView != null && !homeView.isShown() && shell != null){
+			shell.onBackKey();
+			return;
+		}
 		super.onBackPressed();
 	}
 

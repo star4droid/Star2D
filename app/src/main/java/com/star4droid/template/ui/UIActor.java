@@ -90,6 +90,16 @@ public class UIActor extends ClipGroup {
         return null;
     }
 
+    /** Public form of {@link #owner}: the inner UI element that holds {@code a}, or null. */
+    public static UIActor ownerOf(Actor a) {
+        return owner(a);
+    }
+
+    /** Intercept touch (on by default): the element keeps the touch; off: elements behind it get it too. */
+    public boolean interceptsTouch() {
+        return node == null || node.bool("interceptTouch", true);
+    }
+
     public boolean isOff() {
         return off;
     }

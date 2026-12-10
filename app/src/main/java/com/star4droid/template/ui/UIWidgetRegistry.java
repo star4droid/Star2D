@@ -127,6 +127,7 @@ public final class UIWidgetRegistry {
         p(c, "visible", "Visible", Kind.BOOL, NODE, "true", G_BEHAVIOR, "Hidden nodes are not drawn, take no room in layouts and get no touch.");
         p(c, "enabled", "Enabled", Kind.BOOL, NODE, "true", G_BEHAVIOR, "false: no events and drawn dimmed. Change at run time with ui.setEnabled(id, v).");
         p(c, "interactable", "Interactable", Kind.BOOL, PROPS, "true", G_BEHAVIOR, "false: visible but ignores touch and is dimmed (design time switch, same effect as enabled=false).");
+        p(c, "interceptTouch", "Intercept touch", Kind.BOOL, PROPS, "true", G_BEHAVIOR, "On: this element stops the touch from reaching the elements behind it. Off: the elements behind it get the touch too.");
         p(c, "alpha", "Opacity", Kind.NUMBER, NODE, "1", G_LOOK, "0 transparent .. 1 opaque (applies to the children too).").range(0, 1, 0.05f);
         p(c, "theme", "Theme", Kind.ENUM, PROPS, "", G_LOOK, "Look of this element and everything inside it. Empty = the theme of the whole UI (Theme tab).")
                 .opts(withEmpty(UITheme.PRESETS));

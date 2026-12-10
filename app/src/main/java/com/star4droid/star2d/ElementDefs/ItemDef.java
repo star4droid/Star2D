@@ -5,6 +5,8 @@ public abstract class ItemDef {
     /** Pivot (origin) of the element: center, left, right, top, bottom, topleft, topright, bottomleft, bottomright or custom (Pivot_X / Pivot_Y = 0..1). */
     public String Pivot = "center";
     public float Pivot_X = 0.5f, Pivot_Y = 0.5f;
+    /** Intercept Touch: the element stops the touch from reaching what is behind it (other elements, the 3D world). */
+    public boolean Intercept_Touch = true;
     public float getZF() {
         if (this instanceof BoxDef)
             return ((BoxDef) this).z;

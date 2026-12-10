@@ -73,6 +73,7 @@ public class ButtonMakerPanel implements PanelHost.Panel {
 
     private Context ctx;
     private View root;
+    private boolean builtLandscape;
     private PreviewView preview;
     private EditText nameEdit;
     private TextView saveLabel, existsHint, normalChip, pressedChip;
@@ -108,10 +109,26 @@ public class ButtonMakerPanel implements PanelHost.Panel {
 
     @Override
     public View view(Context c) {
-        if (root != null) return root;
+        boolean land = Ui.isLandscape(c);
+        if (root != null && builtLandscape == land) return root;
+        // turned since it was built: build again for the new orientation (the button being made is kept)
+        String typed = nameEdit != null ? nameEdit.getText().toString() : startName;
+        if (root != null && root.getParent() instanceof android.view.ViewGroup) ((android.view.ViewGroup) root.getParent()).removeView(root);
+        syncers.clear();
+        builtLandscape = land;
         ctx = c;
+        // portrait: preview, then the controls, then the name bar, in one column.
+        // landscape (the panel is short): preview + name bar on one side, the controls scroll on the other side
         LinearLayout col = Ui.column(c);
         col.setPadding(Ui.dp(c, 10), Ui.dp(c, 4), Ui.dp(c, 10), 0);
+        LinearLayout side = col;
+        LinearLayout split = null;
+        if (land) {
+            split = Ui.row(c);
+            split.setPadding(Ui.dp(c, 10), Ui.dp(c, 4), Ui.dp(c, 10), 0);
+            col.setPadding(0, 0, Ui.dp(c, 8), 0);
+            split.addView(col, new LinearLayout.LayoutParams(0, -1, 1.1f));
+        }
 
         // ---- preview (fixed at the top): the Normal / Pressed captions live in their own row ABOVE the picture,
         // so they never cover the button, its shadow, bevel or the 9-patch stretch area
@@ -128,7 +145,7 @@ public class ButtonMakerPanel implements PanelHost.Panel {
         card.setBackground(Ui.rounded(0xFF101214, Ui.dp(c, 10), Ui.BORDER, 1));
         preview = new PreviewView(c);
         card.addView(preview, Ui.match());
-        col.addView(card, new LinearLayout.LayoutParams(-1, Ui.dp(c, Ui.isLandscape(c) ? 104 : 150)));
+        col.addView(card, land ? new LinearLayout.LayoutParams(-1, 0, 1) : new LinearLayout.LayoutParams(-1, Ui.dp(c, 150)));
 
         // preview size sliders (do not change the saved image: they show how the 9-patch stretches)
         LinearLayout sizes = Ui.row(c);
@@ -148,20 +165,27 @@ public class ButtonMakerPanel implements PanelHost.Panel {
         ScrollView scroll = new ScrollView(c);
         scroll.setFillViewport(false);
         scroll.addView(body);
-        col.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
+        if (land) {
+            View line = new View(c);
+            line.setBackgroundColor(Ui.BORDER);
+            split.addView(line, new LinearLayout.LayoutParams(Ui.dp(c, 1), -1));
+            scroll.setPadding(Ui.dp(c, 8), 0, 0, 0);
+            scroll.setClipToPadding(false);
+            split.addView(scroll, new LinearLayout.LayoutParams(0, -1, 1f));
+        } else col.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
 
         // ---- bottom bar: name + pressed toggle + Save / Replace
         col.addView(Ui.divider(c));
         LinearLayout bar = Ui.row(c);
         bar.setPadding(0, Ui.dp(c, 6), 0, Ui.dp(c, 6));
-        nameEdit = Ui.input(c, startName, t("bm_name", "Name (e.g. btn_play)"));
+        nameEdit = Ui.input(c, typed, t("bm_name", "Name (e.g. btn_play)"));
         nameEdit.setFilters(new InputFilter[]{nameFilter(), new InputFilter.LengthFilter(48)});
         bar.addView(nameEdit, Ui.weight(1));
         CheckBox pr = new CheckBox(c);
         pr.setText(t("bm_pressed_version", "Pressed version"));
         pr.setTextColor(Ui.TEXT_2);
         pr.setTextSize(12);
-        pr.setChecked(true);
+        pr.setChecked(makePressed);
         pr.setOnCheckedChangeListener((b, on) -> makePressed = on);
         LinearLayout.LayoutParams pl = new LinearLayout.LayoutParams(-2, -2);
         pl.setMarginStart(Ui.dp(c, 6));
@@ -181,7 +205,7 @@ public class ButtonMakerPanel implements PanelHost.Panel {
             @Override public void afterTextChanged(Editable s) { refreshNameState(); }
         });
 
-        root = col;
+        root = land ? split : col;
         refreshNameState();
         changed();
         return root;

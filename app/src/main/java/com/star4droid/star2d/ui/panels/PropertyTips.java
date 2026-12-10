@@ -47,6 +47,7 @@ public final class PropertyTips {
         t("Bullet", "Better collision for very fast objects.", "تصادم أدق للأجسام السريعة جداً.");
         t("isSensor", "Detects collisions but doesn't block (triggers, coins).", "يكتشف التصادم دون أن يصد الأجسام (مناطق تفعيل، عملات).");
         t("Active", "Inactive bodies don't take part in physics.", "الجسم غير النشط لا يشارك في الفيزياء.");
+        t("Intercept Touch", "On: this element stops the touch from reaching the elements behind it (and the 3D world). Off: the element gets the touch and the ones behind it get it too.", "مفعّل: سيمنع العنصر اللمس عن العناصر التي خلفه (وعن عالم 3D). معطّل: يأخذ العنصر اللمس ويصل أيضاً للعناصر التي خلفه.");
         t("Visible", "Show or hide the element.", "إظهار أو إخفاء العنصر.");
         t("image", "Picture shown for this element (from the images folder).", "الصورة المعروضة للعنصر (من مجلد images).");
         t("Pressed Image", "Optional picture shown while the element is pressed (back to normal on release). Empty = none.", "صورة اختيارية تظهر أثناء الضغط على العنصر وترجع للأصل عند الرفع. فارغ = بدون.");

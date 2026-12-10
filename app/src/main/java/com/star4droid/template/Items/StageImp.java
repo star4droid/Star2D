@@ -3,6 +3,7 @@ package com.star4droid.template.Items;
 import box2dLight.Light;
 import com.badlogic.gdx.ApplicationAdapter;
 import com.badlogic.gdx.Gdx;
+import com.badlogic.gdx.scenes.scene2d.Touchable;
 import com.badlogic.gdx.InputMultiplexer;
 import com.badlogic.gdx.Preferences;
 import com.badlogic.gdx.audio.Music;
@@ -1647,15 +1648,101 @@ public class StageImp extends ApplicationAdapter {
             return GameStage.keyTyped(character);
         }
 
+        private final com.badlogic.gdx.utils.Array<Actor> touchOrder = new com.badlogic.gdx.utils.Array<>();
+        private final java.util.ArrayList<Actor> passed = new java.util.ArrayList<>();
+        private final java.util.ArrayList<Touchable> passedWas = new java.util.ArrayList<>();
+
+        /**
+         * A touch goes to what is drawn on top first (the same order as drawing: z, then the scene order), then to what
+         * is behind it. An element with Intercept Touch (on by default) keeps the touch: nothing behind it gets it, the
+         * 3D world neither. With it off, the element gets the touch and it goes on to the next one behind. The inner
+         * elements of a UI holder have the same switch (interceptTouch).
+         * (Before, each stage picked by its own child order, so an element added later caught touches over one drawn on top of it.)
+         */
         @Override
         public boolean touchDown(int screenX, int screenY, int pointer, int button) {
-            Stage target = getTargetStage(screenX, screenY);
-            // First try the target stage
-            if(target.touchDown(screenX, screenY, pointer, button)) return true;
-            
-            // If not handled, try the other stage (fallback)
-            Stage other = (target == UiStage) ? GameStage : UiStage;
-            return other.touchDown(screenX, screenY, pointer, button);
+            touchOrder.clear();
+            touchOrder.addAll(orderBodies());
+            boolean passThrough = false;
+            com.badlogic.gdx.math.Vector2 v = new com.badlogic.gdx.math.Vector2();
+            for (int i = touchOrder.size - 1; i >= 0; i--) {
+                Actor a = touchOrder.get(i);
+                Stage st = a.getStage();
+                if (st == null || !a.isVisible() || a.getTouchable() == Touchable.disabled) continue;
+                if (!insideViewport(st, screenX, screenY)) continue;
+                boolean block = false;
+                try {
+                    for (int guard = 0; guard < 32; guard++) {
+                        v.set(screenX, screenY);
+                        st.screenToStageCoordinates(v);
+                        a.stageToLocalCoordinates(v);
+                        Actor hit = a.hit(v.x, v.y, true);
+                        if (hit == null) break;
+                        fire(st, hit, screenX, screenY, pointer, button);
+                        com.star4droid.template.ui.UIActor node = com.star4droid.template.ui.UIActor.ownerOf(hit);
+                        if (node != null && !node.interceptsTouch() && node != a) {
+                            // an inner element of a UI holder that lets touches through: look again behind it
+                            passed.add(node);
+                            passedWas.add(node.getTouchable());
+                            node.setTouchable(Touchable.disabled);
+                            continue;
+                        }
+                        block = intercepts(hit);
+                        if (!block) passThrough = true;
+                        break;
+                    }
+                } finally {
+                    for (int k = passed.size() - 1; k >= 0; k--) passed.get(k).setTouchable(passedWas.get(k));
+                    passed.clear();
+                    passedWas.clear();
+                }
+                if (block) return true;
+            }
+            // nothing on the touch point keeps it: the stages themselves (scene-wide touch listeners), then the 3D world
+            boolean root = fireRoot(UiStage, screenX, screenY, pointer, button) || fireRoot(GameStage, screenX, screenY, pointer, button);
+            // went through an element with Intercept Touch off: the 3D world behind gets it as well
+            return root && !passThrough;
+        }
+
+        private boolean intercepts(Actor hit) {
+            for (Actor p = hit; p != null; p = p.getParent()) {
+                if (p instanceof PlayerItem) {
+                    try {
+                        com.star4droid.star2d.ElementDefs.ItemDef d = ((PlayerItem) p).getProperties();
+                        if (d != null) return d.Intercept_Touch;
+                    } catch (Exception ignored) {}
+                }
+            }
+            return true;
+        }
+
+        private boolean insideViewport(Stage st, int screenX, int screenY) {
+            com.badlogic.gdx.utils.viewport.Viewport vp = st.getViewport();
+            int x0 = vp.getScreenX(), x1 = x0 + vp.getScreenWidth();
+            int y = Gdx.graphics.getHeight() - 1 - screenY;
+            int y0 = vp.getScreenY(), y1 = y0 + vp.getScreenHeight();
+            return screenX >= x0 && screenX < x1 && y >= y0 && y < y1;
+        }
+
+        /** What Stage.touchDown does once it found its target. */
+        private boolean fire(Stage st, Actor target, int screenX, int screenY, int pointer, int button) {
+            com.badlogic.gdx.math.Vector2 c = st.screenToStageCoordinates(new com.badlogic.gdx.math.Vector2(screenX, screenY));
+            com.badlogic.gdx.scenes.scene2d.InputEvent e = com.badlogic.gdx.utils.Pools.obtain(com.badlogic.gdx.scenes.scene2d.InputEvent.class);
+            e.setType(com.badlogic.gdx.scenes.scene2d.InputEvent.Type.touchDown);
+            e.setStage(st);
+            e.setStageX(c.x);
+            e.setStageY(c.y);
+            e.setPointer(pointer);
+            e.setButton(button);
+            target.fire(e);
+            boolean h = e.isHandled();
+            com.badlogic.gdx.utils.Pools.free(e);
+            return h;
+        }
+
+        private boolean fireRoot(Stage st, int screenX, int screenY, int pointer, int button) {
+            if (st == null || st.getRoot().getTouchable() != Touchable.enabled || !insideViewport(st, screenX, screenY)) return false;
+            return fire(st, st.getRoot(), screenX, screenY, pointer, button);
         }
 
         @Override

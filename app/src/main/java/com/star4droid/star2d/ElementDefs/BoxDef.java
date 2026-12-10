@@ -35,6 +35,7 @@ public class BoxDef extends ItemDef {
 		clone.Pivot = this.Pivot;
 		clone.Pivot_X = this.Pivot_X;
 		clone.Pivot_Y = this.Pivot_Y;
+		clone.Intercept_Touch = this.Intercept_Touch;
 	    clone.elementEvents = ElementEventAdapter.copyOf(elementEvents);
 	    clone.animation = this.animation;
 	    clone.image = this.image;

@@ -70,6 +70,7 @@ public class UIHolderDef extends ItemDef {
 		clone.Pivot = this.Pivot;
 		clone.Pivot_X = this.Pivot_X;
 		clone.Pivot_Y = this.Pivot_Y;
+		clone.Intercept_Touch = this.Intercept_Touch;
 		clone.name = newName;
 		return clone;
 	}

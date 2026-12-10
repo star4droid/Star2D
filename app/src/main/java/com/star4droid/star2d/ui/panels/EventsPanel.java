@@ -368,7 +368,11 @@ public class EventsPanel implements PanelHost.Panel {
     }
 
     private View rowOf(Context c, Item it) {
-        View r = row(c, it.icon, it.color, it.title, it.desc, it.code, it.open);
+        // opening an event keeps it in the list: emptying its blocks leaves it there, just without the dot
+        View r = row(c, it.icon, it.color, it.title, it.desc, it.code, v -> {
+            if (last != null) pin(c, (String) last[7], java.util.Collections.singleton(it.key));
+            if (it.open != null) it.open.onClick(v);
+        });
         if (it.longClick != null) r.setOnLongClickListener(it.longClick);
         if (it.tutTag != null) com.star4droid.star2d.ui.tutorial.Tut.tag(r, it.tutTag);
         return r;

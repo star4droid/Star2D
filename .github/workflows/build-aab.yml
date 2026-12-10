@@ -9,7 +9,7 @@ on:
         required: true
         default: false
       play_track:
-        description: 'Google Play track (draft = production track as a draft)'
+        description: 'Google Play track'
         type: choice
         required: true
         default: production
@@ -30,12 +30,12 @@ on:
         required: true
         default: false
       itch_channel:
-        description: 'itch.io channel (a name containing "android" marks the file as Android on the game page)'
+        description: 'itch.io channel'
         type: string
         required: false
         default: 'android'
       patch_base_artifact:
-        description: 'Patch base (optional): link of an older build APK artifact (https://github.com/<owner>/<repo>/actions/runs/<run>/artifacts/<id>). Empty = the latest release APK. The patch is always uploaded to this run artifacts'
+        description: 'Patch base artifact link (optional)'
         type: string
         required: false
         default: ''

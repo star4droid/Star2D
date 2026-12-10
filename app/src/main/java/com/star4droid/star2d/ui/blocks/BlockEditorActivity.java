@@ -183,7 +183,7 @@ public class BlockEditorActivity extends AppCompatActivity implements BlockCanva
         eventName = file.getName().replace(".visual", "");
         String p = file.getAbsolutePath();
         int ev = p.indexOf("/Events/");
-        projectKey = ev > 0 ? p.substring(0, ev) : file.getParent();
+        projectKey = ev > 0 ? p.substring(0, ev) : projectOf(file);
         mirror = Ui.prefs(this).getBoolean("blocks_mirror:" + projectKey, rtl);
         parseHints(pendingHints);
         loadVariables();
@@ -1011,6 +1011,18 @@ public class BlockEditorActivity extends AppCompatActivity implements BlockCanva
         });
     }
 
+    /**
+     * The project folder of a script that is not under Events/ (custom scripts live in the project's scripts folder):
+     * the nearest folder above it that has the project's configs/ or images/ folder. Using the script's own folder
+     * made the image / sound pickers (and variables, timelines...) look in the wrong place and show nothing.
+     */
+    static String projectOf(File f) {
+        for (File d = f.getParentFile(); d != null; d = d.getParentFile()) {
+            if (new File(d, "configs").isDirectory() || new File(d, "Events").isDirectory()) return d.getAbsolutePath();
+        }
+        return f.getParent();
+    }
+
     /** Project folder to browse for this field, or null. */
     private static String browseFolder(BlockModel.Field f) {
         String t = f.type().toLowerCase(Locale.ROOT), l = f.label().toLowerCase(Locale.ROOT);
@@ -1553,10 +1565,8 @@ public class BlockEditorActivity extends AppCompatActivity implements BlockCanva
     private ArrayList<String> uiNodeIds() {
         ArrayList<String> ids = new ArrayList<>();
         try {
-            String p = file.getAbsolutePath();
-            int i = p.indexOf("/Events/");
-            if (i < 0) return ids;
-            collectUiIds(new File(p.substring(0, i), "UI"), ids, 0);
+            if (projectKey == null) return ids;
+            collectUiIds(new File(projectKey, "UI"), ids, 0); // custom scripts too (projectOf)
         } catch (Throwable ignored) {
         }
         return ids;

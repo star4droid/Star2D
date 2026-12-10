@@ -120,7 +120,7 @@ public class EventsPanel implements PanelHost.Panel {
             PropertySet ps2 = PropertySet.getPropertySet(sel);
             if (ps2.containsKey("behaviors")) behaviorEvents = com.star4droid.star2d.ui.behaviors.BehaviorEvents.listFor(selName, ps2.getString("behaviors"));
         }
-        return new Object[]{scene, selName, bodyInfo, scripts, withCode, uiEntries(p, scene, sel), behaviorEvents};
+        return new Object[]{scene, selName, bodyInfo, scripts, withCode, uiEntries(p, scene, sel), behaviorEvents, p.getPath()};
     }
 
     /**
@@ -161,41 +161,6 @@ public class EventsPanel implements PanelHost.Panel {
         return out;
     }
 
-    private static final HashSet<String> openGroups = new HashSet<>();
-
-    private void extraGroup(Context c, boolean ar, HashSet<String> withCode, String group, int icon, int color, String title) {
-        int used = 0, total = 0;
-        for (com.star4droid.star2d.behaviors.SceneEventsExt.Ev e : com.star4droid.star2d.behaviors.SceneEventsExt.ALL) {
-            if (!e.group.equals(group)) continue;
-            total++;
-            if (withCode.contains(e.name)) used++;
-        }
-        boolean open = openGroups.contains(group);
-        LinearLayout head = Ui.row(c);
-        head.setGravity(Gravity.CENTER_VERTICAL);
-        head.setPadding(Ui.dp(c, 8), Ui.dp(c, 10), Ui.dp(c, 8), Ui.dp(c, 6));
-        head.setBackground(Ui.ripple(0, Ui.dp(c, 8)));
-        head.addView(Ui.smallIcon(c, icon, color, 18));
-        TextView t = Ui.text(c, title + (used > 0 ? "  ·  " + used + "/" + total : ""), 13, Ui.TEXT_2);
-        t.setTypeface(Typeface.DEFAULT_BOLD);
-        t.setPadding(Ui.dp(c, 8), 0, 0, 0);
-        head.addView(t, Ui.weight(1));
-        head.addView(Ui.smallIcon(c, open ? R.drawable.ic_s2_expand_more : R.drawable.ic_s2_chevron_right, Ui.TEXT_3, 18));
-        head.setOnClickListener(v -> {
-            if (openGroups.contains(group)) openGroups.remove(group);
-            else openGroups.add(group);
-            refresh();
-        });
-        list.addView(head, Ui.matchWrap());
-        for (com.star4droid.star2d.behaviors.SceneEventsExt.Ev e : com.star4droid.star2d.behaviors.SceneEventsExt.ALL) {
-            if (!e.group.equals(group) || (!open && !withCode.contains(e.name))) continue;
-            View r = row(c, icon, color, Tr.t(e.name), Tr.t("ui_ev_desc_" + e.name, ar ? e.ar : e.en), withCode.contains(e.name),
-                    v -> VisualScriptingDialog.showFor(e.name, false, false));
-            com.star4droid.star2d.ui.tutorial.Tut.tag(r, "scene_event:" + e.name);
-            list.addView(r);
-        }
-    }
-
     /** Deletes a script whatever its language: X.java, and X.njm (Najma source, whose X.java is generated) when it exists. */
     private static void deleteScript(String javaPath) {
         if (javaPath == null || javaPath.isEmpty()) return;
@@ -217,85 +182,160 @@ public class EventsPanel implements PanelHost.Panel {
         Bridge.query(this::state, this::render);
     }
 
-    private void render(Object[] st) {
-        Context c = list.getContext();
+    // ---------------------------------------------------------------- what is shown
+
+    /** One event (or script) that can be in the list: shown when it has blocks / code, or was just added. */
+    static final class Item {
+        final String key, section, title, desc;
+        final int icon, color;
+        final boolean code;
+        final View.OnClickListener open;
+        final String tutTag;
+        View.OnLongClickListener longClick;
+
+        Item(String key, String section, int icon, int color, String title, String desc, boolean code, String tutTag, View.OnClickListener open) {
+            this.key = key; this.section = section; this.icon = icon; this.color = color; this.title = title; this.desc = desc;
+            this.code = code; this.tutTag = tutTag; this.open = open;
+        }
+    }
+
+    /** Events added with "Add event" but still empty (so they stay in the list until they get blocks). Per project. */
+    private static java.util.Set<String> pinned(Context c, String project) {
+        return new HashSet<>(Ui.prefs(c).getStringSet("ev_pinned:" + project, new HashSet<>()));
+    }
+
+    private static void pin(Context c, String project, java.util.Collection<String> keys) {
+        java.util.Set<String> s = pinned(c, project);
+        s.addAll(keys);
+        Ui.prefs(c).edit().putStringSet("ev_pinned:" + project, s).apply();
+    }
+
+    private ArrayList<Item> items(Context c, Object[] st) {
         boolean ar = Ui.isRtl(c);
-        list.removeAllViews();
         String scene = (String) st[0];
         String sel = (String) st[1];
         String bodyInfo = (String) st[2];
-        ArrayList<String> scripts = (ArrayList<String>) st[3];
         HashSet<String> withCode = (HashSet<String>) st[4];
-        ArrayList<String[]> uiNodes = (ArrayList<String[]>) st[5];
-
-        // scene
-        list.addView(Ui.sectionLabel(c, Tr.t("ui_scene_events", "Scene events") + " · " + scene));
-        View ss = row(c, R.drawable.ic_s2_code, 0xFF26A69A, Tr.t("sceneScript", "Scene Script"),
-                ar ? "كود جافا للمشهد كاملاً (للمحترفين)." : "Java code for the whole scene (advanced).", withCode.contains("Scene Script"),
+        ArrayList<Item> out = new ArrayList<>();
+        String sceneSec = Tr.t("ui_scene_events", "Scene events");
+        Item ss = new Item("s:" + scene + ":Scene Script", sceneSec, R.drawable.ic_s2_code, 0xFF26A69A, Tr.t("sceneScript", "Scene Script"),
+                ar ? "كود جافا للمشهد كاملاً (للمحترفين)." : "Java code for the whole scene (advanced).", withCode.contains("Scene Script"), null,
                 v -> Bridge.gl(() -> {
                     String sc = Bridge.editor().getScene();
-                    String path = Bridge.editor().getProject().getSceneScript(sc);
-                    VisualScriptingDialog.openSceneScript(sc, path);
+                    VisualScriptingDialog.openSceneScript(sc, Bridge.editor().getProject().getSceneScript(sc));
                 }));
         // long press: delete the scene script (asks first). A Najma script is X.njm with its generated X.java: both go.
-        if (withCode.contains("Scene Script")) ss.setOnLongClickListener(v -> {
+        if (ss.code) ss.longClick = v -> {
             Dialogs.confirm(c, Tr.t("delete", "Delete"), Tr.t("sceneScript", "Scene Script") + " · " + scene + "\n" + Tr.t("areYouSure", "Are you sure?"),
                     Tr.t("delete", "Delete"), () -> Bridge.gl(() -> {
                         deleteScript(Bridge.editor().getProject().getSceneScript(Bridge.editor().getScene()));
                         com.star4droid.star2d.ui.Ui.ui(this::refresh);
                     }));
             return true;
-        });
-        list.addView(ss);
-        for (String[] e : SCENE_EVENTS) {
-            View r = row(c, R.drawable.ic_s2_events, 0xFFFFB300, Tr.t(e[0]), Tr.t("ui_ev_desc_" + e[0], ar ? e[2] : e[1]), withCode.contains(e[0]),
-                    v -> VisualScriptingDialog.showFor(e[0], false, false));
-            com.star4droid.star2d.ui.tutorial.Tut.tag(r, "scene_event:" + e[0]);
-            list.addView(r);
-        }
-        // path finding / animation / network events (groups open when tapped or when one has code)
-        extraGroup(c, ar, withCode, com.star4droid.star2d.behaviors.SceneEventsExt.NAV, R.drawable.ic_s2_navgrid, 0xFF4DD0E1, Tr.t("ev_group_nav", "Path finding events"));
-        extraGroup(c, ar, withCode, com.star4droid.star2d.behaviors.SceneEventsExt.ANIM, R.drawable.ic_s2_timeline, 0xFFBA68C8, Tr.t("ev_group_anim", "Animation events"));
-        extraGroup(c, ar, withCode, com.star4droid.star2d.behaviors.SceneEventsExt.NET, R.drawable.ic_s2_network, 0xFF81C784, Tr.t("ev_group_net", "Network events"));
-
-        // element
-        list.addView(Ui.sectionLabel(c, Tr.t("ui_element_events", "Element events") + (sel == null ? "" : " · " + sel)));
-        if (sel == null) {
-            TextView t = Ui.text(c, Tr.t("ui_select_for_events", "Select an element to add events to it (tap it on the canvas)."), 13, Ui.TEXT_3);
-            t.setPadding(Ui.dp(c, 6), Ui.dp(c, 4), Ui.dp(c, 6), Ui.dp(c, 8));
-            list.addView(t);
-        } else {
-            if (bodyInfo != null && !bodyInfo.equals(sel)) {
-                TextView t = Ui.text(c, Tr.t("ui_shared_events", "Uses the events of") + ": " + bodyInfo, 12, Ui.ACCENT);
-                t.setPadding(Ui.dp(c, 6), 0, 0, Ui.dp(c, 4));
-                list.addView(t);
+        };
+        out.add(ss);
+        for (String[] e : SCENE_EVENTS)
+            out.add(new Item("s:" + scene + ":" + e[0], sceneSec, R.drawable.ic_s2_events, 0xFFFFB300, Tr.t(e[0]), Tr.t("ui_ev_desc_" + e[0], ar ? e[2] : e[1]),
+                    withCode.contains(e[0]), "scene_event:" + e[0], v -> VisualScriptingDialog.showFor(e[0], false, false)));
+        String[][] groups = {
+                {com.star4droid.star2d.behaviors.SceneEventsExt.NAV, Tr.t("ev_group_nav", "Path finding events"), String.valueOf(R.drawable.ic_s2_navgrid), String.valueOf(0xFF4DD0E1)},
+                {com.star4droid.star2d.behaviors.SceneEventsExt.ANIM, Tr.t("ev_group_anim", "Animation events"), String.valueOf(R.drawable.ic_s2_timeline), String.valueOf(0xFFBA68C8)},
+                {com.star4droid.star2d.behaviors.SceneEventsExt.NET, Tr.t("ev_group_net", "Network events"), String.valueOf(R.drawable.ic_s2_network), String.valueOf(0xFF81C784)},
+        };
+        for (String[] g : groups)
+            for (com.star4droid.star2d.behaviors.SceneEventsExt.Ev e : com.star4droid.star2d.behaviors.SceneEventsExt.ALL) {
+                if (!e.group.equals(g[0])) continue;
+                out.add(new Item("s:" + scene + ":" + e.name, g[1], Integer.parseInt(g[2]), Integer.parseInt(g[3]), Tr.t(e.name),
+                        Tr.t("ui_ev_desc_" + e.name, ar ? e.ar : e.en), withCode.contains(e.name), "scene_event:" + e.name,
+                        v -> VisualScriptingDialog.showFor(e.name, false, false)));
             }
-            for (String[] e : BODY_EVENTS) {
-                View r = row(c, R.drawable.ic_s2_touch, 0xFF42A5F5, Tr.t(e[0]), Tr.t("ui_ev_desc_" + e[0], ar ? e[2] : e[1]), withCode.contains("body:" + e[0]),
-                        v -> VisualScriptingDialog.showFor(e[0], true, false));
-                com.star4droid.star2d.ui.tutorial.Tut.tag(r, "event:" + e[0]);
-                list.addView(r);
-            }
+        if (sel != null) {
+            String elSec = Tr.t("ui_element_events", "Element events") + " · " + sel;
+            for (String[] e : BODY_EVENTS)
+                out.add(new Item("b:" + bodyInfo + ":" + e[0], elSec, R.drawable.ic_s2_touch, 0xFF42A5F5, Tr.t(e[0]), Tr.t("ui_ev_desc_" + e[0], ar ? e[2] : e[1]),
+                        withCode.contains("body:" + e[0]), "event:" + e[0], v -> VisualScriptingDialog.showFor(e[0], true, false)));
             java.util.List<String[]> behaviorEvents = (java.util.List<String[]>) st[6];
-            if (!behaviorEvents.isEmpty()) {
-                list.addView(Ui.sectionLabel(c, Tr.t("bhv_events_group", "Behavior events") + " · " + sel));
-                for (String[] be : behaviorEvents) {
-                    list.addView(row(c, R.drawable.ic_s2_events, 0xFFAB47BC, be[3], be[1], !be[4].isEmpty(),
-                            v -> com.star4droid.star2d.ui.behaviors.BehaviorEvents.open(sel, be[0], be[2])));
-                }
-            }
-            View bs = row(c, R.drawable.ic_s2_script, 0xFF7E57C2, Tr.t("bodyScript", "Body Script"),
-                    ar ? "كود جافا خاص بهذا العنصر (للمحترفين)." : "Java code just for this element (advanced).", withCode.contains("Body Script"),
+            String bhSec = Tr.t("bhv_events_group", "Behavior events") + " · " + sel;
+            for (String[] be : behaviorEvents)
+                out.add(new Item("be:" + sel + ":" + be[0] + "/" + be[2], bhSec, R.drawable.ic_s2_events, 0xFFAB47BC, be[3], be[1], !be[4].isEmpty(), null,
+                        v -> com.star4droid.star2d.ui.behaviors.BehaviorEvents.open(sel, be[0], be[2])));
+            Item bs = new Item("b:" + bodyInfo + ":Body Script", elSec, R.drawable.ic_s2_script, 0xFF7E57C2, Tr.t("bodyScript", "Body Script"),
+                    ar ? "كود جافا خاص بهذا العنصر (للمحترفين)." : "Java code just for this element (advanced).", withCode.contains("Body Script"), null,
                     v -> VisualScriptingDialog.openCodeEditor());
-            bs.setOnLongClickListener(v -> {
+            bs.longClick = v -> {
                 Dialogs.confirm(c, Tr.t("delete", "Delete"), Tr.t("bodyScript", "Body Script") + " · " + sel + "\n" + Tr.t("areYouSure", "Are you sure?"),
                         Tr.t("delete", "Delete"), () -> Bridge.gl(() -> {
                             deleteScript(Bridge.editor().getProject().getBodyScriptPath(sel, Bridge.editor().getScene()));
                             com.star4droid.star2d.ui.Ui.ui(this::refresh);
                         }));
                 return true;
-            });
-            list.addView(bs);
+            };
+            out.add(bs);
+        }
+        return out;
+    }
+
+    private Object[] last;
+
+    private void render(Object[] st) {
+        last = st;
+        Context c = list.getContext();
+        list.removeAllViews();
+        String scene = (String) st[0];
+        String sel = (String) st[1];
+        String bodyInfo = (String) st[2];
+        ArrayList<String> scripts = (ArrayList<String>) st[3];
+        ArrayList<String[]> uiNodes = (ArrayList<String[]>) st[5];
+        String project = (String) st[7];
+        // only the events that have blocks or code (or were just added); a running lesson shows them all
+        boolean all = com.star4droid.star2d.ui.tutorial.Tutorial.isRunning();
+        java.util.Set<String> pins = pinned(c, project);
+        ArrayList<Item> items = items(c, st);
+
+        LinearLayout add = Ui.button(c, R.drawable.ic_s2_add, Tr.t("ev_add", "Add event"), true, v -> addEventsDialog(c));
+        com.star4droid.star2d.ui.tutorial.Tut.tag(add, "events:add");
+        list.addView(add, Ui.margins(new LinearLayout.LayoutParams(-1, Ui.dp(c, 42)), c, 4, 10, 4, 4));
+
+        // scene: its events and its groups (path finding, animation, network)
+        list.addView(Ui.sectionLabel(c, Tr.t("ui_scene_events", "Scene events") + " · " + scene));
+        int shown = 0;
+        String lastSec = null;
+        for (Item it : items) {
+            if (it.key.startsWith("b:") || it.key.startsWith("be:")) continue;
+            if (!all && !it.code && !pins.contains(it.key)) continue;
+            if (!it.section.equals(Tr.t("ui_scene_events", "Scene events")) && !it.section.equals(lastSec)) {
+                TextView g = Ui.text(c, it.section, 12, Ui.TEXT_3);
+                g.setTypeface(Typeface.DEFAULT_BOLD);
+                g.setPadding(Ui.dp(c, 8), Ui.dp(c, 8), 0, Ui.dp(c, 2));
+                list.addView(g);
+            }
+            lastSec = it.section;
+            list.addView(rowOf(c, it));
+            shown++;
+        }
+        if (shown == 0) list.addView(hint(c, Tr.t("ev_none_scene", "No scene events yet. Use \"Add event\" to add one.")));
+
+        // element
+        list.addView(Ui.sectionLabel(c, Tr.t("ui_element_events", "Element events") + (sel == null ? "" : " · " + sel)));
+        if (sel == null) {
+            list.addView(hint(c, Tr.t("ui_select_for_events", "Select an element to add events to it (tap it on the canvas).")));
+        } else {
+            if (bodyInfo != null && !bodyInfo.equals(sel)) {
+                TextView t = Ui.text(c, Tr.t("ui_shared_events", "Uses the events of") + ": " + bodyInfo, 12, Ui.ACCENT);
+                t.setPadding(Ui.dp(c, 6), 0, 0, Ui.dp(c, 4));
+                list.addView(t);
+            }
+            shown = 0;
+            lastSec = null;
+            for (Item it : items) {
+                if (!(it.key.startsWith("b:") || it.key.startsWith("be:"))) continue;
+                if (!all && !it.code && !pins.contains(it.key)) continue;
+                if (it.key.startsWith("be:") && !it.section.equals(lastSec)) list.addView(Ui.sectionLabel(c, it.section));
+                lastSec = it.section;
+                list.addView(rowOf(c, it));
+                shown++;
+            }
+            if (shown == 0) list.addView(hint(c, Tr.t("ev_none_element", "This element has no events yet. Use \"Add event\" to add one.")));
         }
 
         // inner elements of a UIHolder
@@ -314,16 +354,150 @@ public class EventsPanel implements PanelHost.Panel {
             }
         }
 
-        // custom scripts
+        // custom scripts: their own title and button
         list.addView(Ui.sectionLabel(c, Tr.t("ui_custom_scripts", "Custom scripts")));
-        for (String s : scripts) {
-            View r = row(c, R.drawable.ic_s2_blocks, 0xFF66BB6A, s, ar ? "دوال ومتغيرات مشتركة للمشهد." : "Shared functions & variables for the scene.", true,
-                    v -> VisualScriptingDialog.showFor(s, false, true));
-            r.setOnLongClickListener(v -> { scriptMenu(c, v, s); return true; });
+        boolean ar = Ui.isRtl(c);
+        for (String sc : scripts) {
+            View r = row(c, R.drawable.ic_s2_blocks, 0xFF66BB6A, sc, ar ? "دوال ومتغيرات مشتركة للمشهد." : "Shared functions & variables for the scene.", true,
+                    v -> VisualScriptingDialog.showFor(sc, false, true));
+            r.setOnLongClickListener(v -> { scriptMenu(c, v, sc); return true; });
             list.addView(r);
         }
-        LinearLayout add = Ui.button(c, R.drawable.ic_s2_add, Tr.t("addScript", "Add script"), false, v -> addScript(c));
-        list.addView(add, Ui.margins(new LinearLayout.LayoutParams(-2, Ui.dp(c, 38)), c, 4, 6, 4, 0));
+        LinearLayout addScript = Ui.button(c, R.drawable.ic_s2_add, Tr.t("addScript", "Add script"), false, v -> addScript(c));
+        list.addView(addScript, Ui.margins(new LinearLayout.LayoutParams(-2, Ui.dp(c, 38)), c, 4, 6, 4, 0));
+    }
+
+    private View rowOf(Context c, Item it) {
+        View r = row(c, it.icon, it.color, it.title, it.desc, it.code, it.open);
+        if (it.longClick != null) r.setOnLongClickListener(it.longClick);
+        if (it.tutTag != null) com.star4droid.star2d.ui.tutorial.Tut.tag(r, it.tutTag);
+        return r;
+    }
+
+    private static TextView hint(Context c, String text) {
+        TextView t = Ui.text(c, text, 13, Ui.TEXT_3);
+        t.setPadding(Ui.dp(c, 6), Ui.dp(c, 4), Ui.dp(c, 6), Ui.dp(c, 8));
+        return t;
+    }
+
+    /** The events not in the list yet, in sections, with round checks; Add puts the picked ones in the list. */
+    private void addEventsDialog(Context c) {
+        if (last == null) return;
+        final Object[] st = last;
+        final String project = (String) st[7];
+        java.util.Set<String> pins = pinned(c, project);
+        ArrayList<Item> candidates = new ArrayList<>();
+        for (Item it : items(c, st)) if (!it.code && !pins.contains(it.key)) candidates.add(it);
+        final java.util.LinkedHashSet<String> picked = new java.util.LinkedHashSet<>();
+
+        final androidx.appcompat.app.AlertDialog d = new androidx.appcompat.app.AlertDialog.Builder(c).create();
+        LinearLayout root = Ui.column(c);
+        root.setBackground(Ui.rounded(Ui.SURFACE, Ui.dp(c, 16)));
+        LinearLayout head = Ui.column(c);
+        head.setPadding(Ui.dp(c, 16), Ui.dp(c, 14), Ui.dp(c, 16), Ui.dp(c, 8));
+        head.addView(Ui.title(c, Tr.t("ev_add_title", "Add events")));
+        TextView sub = Ui.text(c, Tr.t("ev_add_sub", "Events are moments in the game: a tap, a hit, every frame... Pick the ones you need; each opens its own blocks."), 12.5f, Ui.TEXT_3);
+        sub.setPadding(0, Ui.dp(c, 4), 0, 0);
+        head.addView(sub);
+        root.addView(head, Ui.matchWrap());
+        root.addView(Ui.divider(c));
+
+        LinearLayout box = Ui.column(c);
+        box.setPadding(Ui.dp(c, 8), Ui.dp(c, 4), Ui.dp(c, 8), Ui.dp(c, 8));
+        ScrollView sv = new ScrollView(c);
+        sv.addView(box);
+        root.addView(sv, new LinearLayout.LayoutParams(-1, 0, 1f));
+
+        LinearLayout footer = Ui.row(c);
+        footer.setGravity(Gravity.CENTER_VERTICAL);
+        footer.setPadding(Ui.dp(c, 14), Ui.dp(c, 10), Ui.dp(c, 14), Ui.dp(c, 12));
+        footer.setBackgroundColor(Ui.SURFACE_2);
+        TextView count = Ui.text(c, "", 13, Ui.TEXT_2);
+        footer.addView(count, Ui.weight(1));
+        LinearLayout cancel = Ui.button(c, 0, Tr.t("export_cancel", "Cancel"), false, v -> d.dismiss());
+        LinearLayout ok = Ui.button(c, R.drawable.ic_s2_add, Tr.t("ev_add_btn", "Add"), true, null);
+        footer.addView(cancel, new LinearLayout.LayoutParams(-2, Ui.dp(c, 42)));
+        LinearLayout.LayoutParams op = new LinearLayout.LayoutParams(-2, Ui.dp(c, 42));
+        op.setMarginStart(Ui.dp(c, 10));
+        footer.addView(ok, op);
+        root.addView(footer, Ui.matchWrap());
+
+        Runnable paint = () -> {
+            count.setText(picked.isEmpty() ? Tr.t("ev_add_pick", "Pick events") : String.format(java.util.Locale.ROOT, Tr.t("ev_add_n", "%d picked"), picked.size()));
+            ok.setEnabled(!picked.isEmpty());
+            ok.setAlpha(picked.isEmpty() ? 0.45f : 1f);
+        };
+        if (candidates.isEmpty()) {
+            TextView t = Ui.text(c, Tr.t("ev_add_all", "Every event is in the list already."), 14, Ui.TEXT_3);
+            t.setGravity(Gravity.CENTER);
+            t.setPadding(0, Ui.dp(c, 40), 0, Ui.dp(c, 40));
+            box.addView(t, Ui.matchWrap());
+        }
+        String sec = null;
+        for (Item it : candidates) {
+            if (!it.section.equals(sec)) {
+                box.addView(Ui.sectionLabel(c, it.section));
+                sec = it.section;
+            }
+            LinearLayout r = Ui.row(c);
+            r.setGravity(Gravity.CENTER_VERTICAL);
+            r.setPadding(Ui.dp(c, 8), Ui.dp(c, 8), Ui.dp(c, 4), Ui.dp(c, 8));
+            r.setMinimumHeight(Ui.dp(c, 56));
+            r.setBackground(Ui.ripple(0, Ui.dp(c, 10)));
+            android.widget.FrameLayout ic = new android.widget.FrameLayout(c);
+            ic.setBackground(Ui.rounded((it.color & 0x00FFFFFF) | 0x2A000000, Ui.dp(c, 10)));
+            ic.addView(Ui.smallIcon(c, it.icon, it.color, 20), new android.widget.FrameLayout.LayoutParams(Ui.dp(c, 20), Ui.dp(c, 20), Gravity.CENTER));
+            r.addView(ic, new LinearLayout.LayoutParams(Ui.dp(c, 38), Ui.dp(c, 38)));
+            LinearLayout tx = Ui.column(c);
+            tx.setPadding(Ui.dp(c, 12), 0, Ui.dp(c, 6), 0);
+            TextView ti = Ui.text(c, it.title, 14.5f, Ui.TEXT);
+            ti.setTypeface(Typeface.DEFAULT_BOLD);
+            tx.addView(ti);
+            tx.addView(Ui.text(c, it.desc, 12, Ui.TEXT_3));
+            r.addView(tx, Ui.weight(1));
+            ImageView check = new ImageView(c);
+            check.setPadding(Ui.dp(c, 8), Ui.dp(c, 8), Ui.dp(c, 8), Ui.dp(c, 8));
+            check.setImageResource(R.drawable.flm_circle);
+            check.setImageTintList(tint(Ui.TEXT_3));
+            r.addView(check, new LinearLayout.LayoutParams(Ui.dp(c, 42), Ui.dp(c, 42)));
+            View.OnClickListener toggle = v -> {
+                boolean on = !picked.remove(it.key);
+                if (on) picked.add(it.key);
+                check.setImageResource(on ? R.drawable.flm_checkmark_circle_filled : R.drawable.flm_circle);
+                check.setImageTintList(tint(on ? Ui.ACCENT : Ui.TEXT_3));
+                check.setScaleX(0.8f);
+                check.setScaleY(0.8f);
+                check.animate().scaleX(1f).scaleY(1f).setDuration(140).start();
+                paint.run();
+            };
+            r.setOnClickListener(toggle);
+            check.setOnClickListener(toggle);
+            box.addView(r, Ui.matchWrap());
+        }
+        ok.setOnClickListener(v -> {
+            if (picked.isEmpty()) return;
+            pin(c, project, picked);
+            d.dismiss();
+            // one event: open it right away
+            if (picked.size() == 1) for (Item it : candidates) if (picked.contains(it.key) && it.open != null) { it.open.onClick(v); break; }
+            refresh();
+        });
+        paint.run();
+
+        d.setView(root);
+        d.setOnShowListener(x -> {
+            android.view.Window w = d.getWindow();
+            if (w == null) return;
+            w.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT));
+            android.util.DisplayMetrics dm = c.getResources().getDisplayMetrics();
+            boolean land = Ui.isLandscape(c);
+            int width = land ? Math.min(dm.widthPixels - Ui.dp(c, 48), Ui.dp(c, 600)) : dm.widthPixels - Ui.dp(c, 24);
+            int height = Math.min(dm.heightPixels - Ui.dp(c, 40), Ui.dp(c, land ? 480 : 660));
+            w.setLayout(width, height);
+            android.view.ViewGroup.LayoutParams rp = root.getLayoutParams();
+            if (rp != null) { rp.height = android.view.ViewGroup.LayoutParams.MATCH_PARENT; root.setLayoutParams(rp); }
+        });
+        d.show();
     }
 
     private View row(Context c, int icon, int color, String title, String sub, boolean hasCode, View.OnClickListener l) {

@@ -260,6 +260,7 @@ public class EditorShell extends FrameLayout implements ControlLayer.NativeUi, T
             work.addView(panels, panels.dockParams());
         }
         cameraPreview().attach(middle); // inside the canvas area, so the bars never cover it
+        viewGizmo().attach(middle); // top right of the canvas
         // the canvas (the LibGDX view under the shell) always fits the middle
         middle.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> fitCanvas());
 
@@ -453,6 +454,15 @@ public class EditorShell extends FrameLayout implements ControlLayer.NativeUi, T
         into.addView(cameraBtn);
         paintCameraBtn();
         cameraBtn.setVisibility(GONE); // shown by refresh3DButtons in a 3D scene
+        // 3D scenes: the X / Y / Z view gizmo at the top right of the canvas (hidden until turned on here)
+        gizmoBtn = EdIcons.button(c, R.drawable.ic_s2_axes, Tr.t("vg_title", "View gizmo"), v -> {
+            viewGizmo().toggle();
+            paintGizmoBtn();
+        });
+        Tut.tag(gizmoBtn, "tool:view_gizmo");
+        into.addView(gizmoBtn);
+        paintGizmoBtn();
+        gizmoBtn.setVisibility(GONE);
         if (Bridge.ready()) post(this::refresh3DButtons);
         ImageView light = EdIcons.button(c, R.drawable.ic_s2_light, Tr.t("lightSettings", "Light settings"), v -> Bridge.query(() -> Bridge.editor().is3DScene(), is3d -> {
             if (is3d) Scene3DSettings.show(activity);
@@ -619,6 +629,22 @@ public class EditorShell extends FrameLayout implements ControlLayer.NativeUi, T
     private ImageView cameraBtn;
     private CameraPreviewWindow cameraPreview;
 
+    private ImageView gizmoBtn;
+    private ViewGizmo viewGizmo;
+
+    private ViewGizmo viewGizmo() {
+        if (viewGizmo == null) viewGizmo = new ViewGizmo(activity);
+        return viewGizmo;
+    }
+
+    private void paintGizmoBtn() {
+        if (gizmoBtn == null) return;
+        boolean on = viewGizmo().isOn();
+        gizmoBtn.setSelected(on);
+        gizmoBtn.setImageTintList(ColorStateList.valueOf(on ? 0xFF64B5F6 : 0xFFB0BEC5));
+        gizmoBtn.setBackground(on ? Ui.ripple(0x3364B5F6, Ui.dp(activity, 10)) : Ui.ripple(0, Ui.dp(activity, 10)));
+    }
+
     private CameraPreviewWindow cameraPreview() {
         if (cameraPreview == null) cameraPreview = new CameraPreviewWindow(activity);
         return cameraPreview;
@@ -641,6 +667,8 @@ public class EditorShell extends FrameLayout implements ControlLayer.NativeUi, T
             int vis = st == null || st == 0 ? GONE : VISIBLE;
             // the camera preview is for 3D scenes only (a 2D scene closes it)
             if (cameraBtn != null) cameraBtn.setVisibility(vis);
+            if (gizmoBtn != null) gizmoBtn.setVisibility(vis);
+            viewGizmo().setInScene(st != null && st == 1);
             if (vis == GONE && cameraPreview != null && cameraPreview.isOpen()) { cameraPreview.setOpen(false); paintCameraBtn(); }
             if (layerBtn == null || view3dBtn == null) return;
             layerBtn.setVisibility(vis);

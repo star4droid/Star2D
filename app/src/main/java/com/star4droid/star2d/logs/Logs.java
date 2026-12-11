@@ -181,9 +181,19 @@ public final class Logs {
 				if (e.getTimestamp() <= seen) continue;
 				newest = Math.max(newest, e.getTimestamp());
 				int r = e.getReason();
-				// a normal close is not worth a log
-				if (r == android.app.ApplicationExitInfo.REASON_USER_REQUESTED || r == android.app.ApplicationExitInfo.REASON_EXIT_SELF
-						|| r == android.app.ApplicationExitInfo.REASON_USER_STOPPED || r == android.app.ApplicationExitInfo.REASON_PACKAGE_UPDATED) continue;
+				// only a real failure of the app's own process is a crash. The system ending the app in the background
+				// (low memory, the phone's battery manager: SIGNALED / LOW_MEMORY / OTHER...), a normal close, or another
+				// process (WebView sandbox, ...) is not, so it does not open the crash dialog: it goes to exits.txt only.
+				boolean ownProcess = c.getPackageName().equals(e.getProcessName());
+				boolean failure = r == android.app.ApplicationExitInfo.REASON_CRASH_NATIVE || r == android.app.ApplicationExitInfo.REASON_ANR
+						|| r == android.app.ApplicationExitInfo.REASON_INITIALIZATION_FAILURE;
+				if (!ownProcess || !failure) {
+					if (r != android.app.ApplicationExitInfo.REASON_USER_REQUESTED && r != android.app.ApplicationExitInfo.REASON_EXIT_SELF
+							&& r != android.app.ApplicationExitInfo.REASON_USER_STOPPED && r != android.app.ApplicationExitInfo.REASON_PACKAGE_UPDATED)
+						append(new File(root(), "exits.txt"), "Time: " + new Date(e.getTimestamp()) + " | " + e.getProcessName() + " | "
+								+ reasonName(r) + " (" + r + ") | " + e.getDescription() + " | rss " + e.getRss() / 1024 + " MB\n");
+					continue;
+				}
 				sb.append("Time: ").append(new Date(e.getTimestamp())).append("\nProcess: ").append(e.getProcessName())
 						.append("\nReason: ").append(reasonName(r)).append(" (").append(r).append(")")
 						.append("\nDescription: ").append(e.getDescription())

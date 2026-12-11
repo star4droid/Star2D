@@ -1,9 +1,2 @@
-New: TalkBack help bubble and accessible blocks.
-New: ads in your games (AdMob).
-Drag icons to change x, y, rotation and collider values.
-Events panel: only used events, with an Add event list.
-Touch goes to the top element first; Intercept Touch option.
-New Market and Community look, rounded stars.
-Crash dialog can send the error to the developer.
-Block fields translated; camera preview keeps the scene shape.
-Fixes: crash on save, pickers in custom scripts.
+New: 3D view gizmo. Tap an axis to turn the camera to it, drag to turn the view.
+Fix: the crash dialog no longer opens after Android closed the app in the background to save memory.

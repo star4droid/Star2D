@@ -129,8 +129,13 @@ public class Editor3D {
 		}
 	}
 
+	/** The editor camera's angles as last drawn, read by the view gizmo overlay (UI thread). */
+	public static volatile float shownYaw = 35, shownPitch = -28;
+
 	public void updateCamera() {
 		pitch = MathUtils.clamp(pitch, -89, 89);
+		shownYaw = yaw;
+		shownPitch = pitch;
 		distance = MathUtils.clamp(distance, 0.5f, 600f);
 		float cp = MathUtils.cosDeg(pitch), sp = MathUtils.sinDeg(pitch);
 		cam.position.set(target.x + MathUtils.sinDeg(yaw) * cp * distance, target.y - sp * distance, target.z + MathUtils.cosDeg(yaw) * cp * distance);
@@ -179,6 +184,37 @@ public class Editor3D {
 			distance = Math.max(3f, it.obj.getSizeX() + it.obj.getSizeY() + it.obj.getSizeZ()) * 1.6f;
 		} else target.set(it.px(), it.py(), it.pz());
 		updateCamera();
+	}
+
+	// ------------------------------------------------------------------ view glide (view gizmo)
+
+	private float turnFromYaw, turnFromPitch, turnGoalYaw, turnGoalPitch, turnT = 1f;
+
+	/** Turns the orbit camera smoothly to look from the given angles (degrees), the short way round. */
+	public void glideView(float goalYaw, float goalPitch) {
+		turnFromYaw = yaw;
+		turnFromPitch = pitch;
+		float d = ((goalYaw - yaw) % 360f + 540f) % 360f - 180f;
+		turnGoalYaw = yaw + d;
+		turnGoalPitch = MathUtils.clamp(goalPitch, -89, 89);
+		turnT = 0f;
+	}
+
+	/** Turns the view by a drag on the view gizmo (same feel as dragging the viewport); stops a glide. */
+	public void orbitBy(float dx, float dy) {
+		turnT = 1f;
+		yaw -= dx * 0.4f;
+		pitch -= dy * 0.4f;
+		updateCamera();
+	}
+
+	private void stepTurn(float dt) {
+		if (turnT >= 1f) return;
+		turnT = Math.min(1f, turnT + dt / 0.35f);
+		float k = com.badlogic.gdx.math.Interpolation.smooth.apply(turnT);
+		yaw = MathUtils.lerp(turnFromYaw, turnGoalYaw, k);
+		pitch = MathUtils.lerp(turnFromPitch, turnGoalPitch, k);
+		if (turnT >= 1f) yaw = ((yaw % 360f) + 360f) % 360f;
 	}
 
 	// ------------------------------------------------------------------ camera glide (pivot editing)
@@ -274,6 +310,7 @@ public class Editor3D {
 	public void render() {
 		float dt = Math.min(0.05f, Gdx.graphics.getDeltaTime());
 		stepFly(dt);
+		stepTurn(dt);
 		updateCamera();
 		Object[] gameQuality = Quality3D.snapshot();
 		Quality3D.setLevel(editorQuality, false);
@@ -940,6 +977,7 @@ public class Editor3D {
 			return true;
 		}
 		if (pointer > 1) return true;
+		turnT = 1f; // a finger on the viewport stops a view glide
 		lastX = downX = x;
 		lastY = downY = y;
 		if (pivotEditing()) {

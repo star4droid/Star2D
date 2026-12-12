@@ -30,7 +30,7 @@ import java.util.ArrayList;
  */
 public final class StatesDialog {
 	public interface Result {
-		void on(String states, String start, String transitions);
+		void on(String states, String start, String transitions, String diagram);
 	}
 
 	private final Activity a;
@@ -39,6 +39,8 @@ public final class StatesDialog {
 	/** from ("*" = any state), to, "after" | "on", value. */
 	private final ArrayList<String[]> trans = new ArrayList<String[]>();
 	private String start = "";
+	/** Place of each box in the picture (its center, in picture units), by state name. */
+	private final java.util.HashMap<String, float[]> pos = new java.util.HashMap<String, float[]>();
 	private Graph graph;
 	private LinearLayout list;
 
@@ -47,7 +49,7 @@ public final class StatesDialog {
 		this.result = r;
 	}
 
-	public static void show(Activity a, String title, String states, String start, String transitions, Result r) {
+	public static void show(Activity a, String title, String states, String start, String transitions, String diagram, Result r) {
 		StatesDialog d = new StatesDialog(a, r);
 		if (states != null)
 			for (String s : states.split(",")) if (!s.trim().isEmpty() && !d.states.contains(s.trim())) d.states.add(s.trim());
@@ -62,6 +64,15 @@ public final class StatesDialog {
 				String kind = cond.substring(0, sp).trim().toLowerCase(java.util.Locale.ROOT);
 				if (!kind.equals("after") && !kind.equals("on")) continue;
 				d.trans.add(new String[]{part.substring(0, gt).trim(), part.substring(gt + 1, colon).trim(), kind, cond.substring(sp + 1).trim()});
+			}
+		if (diagram != null)
+			for (String part : diagram.split(";")) {
+				int colon = part.lastIndexOf(':'), comma = part.lastIndexOf(',');
+				if (colon <= 0 || comma <= colon) continue;
+				try {
+					d.pos.put(part.substring(0, colon).trim(), new float[]{Float.parseFloat(part.substring(colon + 1, comma).trim()), Float.parseFloat(part.substring(comma + 1).trim())});
+				} catch (Exception ignored) {
+				}
 			}
 		d.build(title);
 	}
@@ -78,21 +89,28 @@ public final class StatesDialog {
 		StringBuilder s = new StringBuilder(), t = new StringBuilder();
 		for (String st : states) s.append(s.length() > 0 ? "," : "").append(st);
 		for (String[] r : trans) t.append(t.length() > 0 ? ";" : "").append(r[0]).append('>').append(r[1]).append(':').append(r[2]).append(' ').append(r[3]);
-		result.on(s.toString(), states.contains(start) ? start : "", t.toString());
+		StringBuilder g = new StringBuilder();
+		for (String st : states) {
+			float[] p = pos.get(st);
+			if (p != null) g.append(g.length() > 0 ? ";" : "").append(st).append(':').append(Math.round(p[0])).append(',').append(Math.round(p[1]));
+		}
+		result.on(s.toString(), states.contains(start) ? start : "", t.toString(), g.toString());
 	}
 
 	private void changed() {
+		graph.invalidate();
+		graph.layout(); // gives a place to a new state before the places are saved
 		save();
 		fill();
-		graph.invalidate();
 	}
 
 	private void build(String title) {
 		FullPage page = new FullPage(a, title);
 		page.addAction(R.drawable.ic_s2_add, Tr.t("st_add_state", "Add state"), v -> addState());
 		page.addAction(R.drawable.ic_s2_link, Tr.t("st_add_trans", "Add transition"), v -> editTransition(-1, null));
+		page.addAction(R.drawable.ic_s2_search, Tr.t("st_fit", "Show all"), v -> graph.fit(true));
 		page.addAction(R.drawable.ic_s2_help, Tr.t("help", "Help"), v -> Dialogs.confirm(a, Tr.t("st_title", "States diagram"),
-				Tr.t("st_help", "One state is active at a time. Put what each state does in the behavior's events: On state start, On state update and On state end (the Events button).\n\nAn arrow is an automatic change: after some seconds in the state, or when a signal arrives (block \"send signal to states\"). \"Any state\" as the start of an arrow works from every state (died, stunned).\n\nThe block \"go to state\" still switches at any time."),
+				Tr.t("st_help", "One state is active at a time. Put what each state does in the behavior's events: On state start, On state update and On state end (the Events button).\n\nAn arrow is an automatic change: after some seconds in the state, or when a signal arrives (block \"send signal to states\"). \"Any state\" as the start of an arrow works from every state (died, stunned).\n\nThe block \"go to state\" still switches at any time.") + "\n\n" + Tr.t("st_hint", "Drag a box to move it, drag the background to move around, pinch with two fingers to zoom. A tap on a box opens its actions."),
 				Tr.t("ok", "OK"), () -> {
 				}));
 		LinearLayout col = Ui.column(a);
@@ -197,6 +215,8 @@ public final class StatesDialog {
 				Dialogs.input(a, Tr.t("rename", "Rename"), Tr.t("name", "Name"), s, v -> validName(v, s), v -> {
 					String n = v.trim();
 					states.set(states.indexOf(s), n);
+					float[] old = pos.remove(s);
+					if (old != null) pos.put(n, old);
 					if (start.equals(s)) start = n;
 					for (String[] t : trans) {
 						if (t[0].equals(s)) t[0] = n;
@@ -222,6 +242,7 @@ public final class StatesDialog {
 				}
 				Dialogs.confirm(a, Tr.t("delete", "Delete"), s + "\n" + Tr.t("st_delete_msg", "Its automatic changes are removed too."), Tr.t("delete", "Delete"), () -> {
 					states.remove(s);
+					pos.remove(s);
 					for (int k = trans.size() - 1; k >= 0; k--) if (trans.get(k)[0].equals(s) || trans.get(k)[1].equals(s)) trans.remove(k);
 					changed();
 				});
@@ -287,17 +308,28 @@ public final class StatesDialog {
 
 	// ------------------------------------------------------------------ the picture
 
+	/** The states and arrows on a surface that moves and zooms: one finger drags a box or the background, two fingers pinch. */
 	private final class Graph extends View {
 		private final Paint box = new Paint(Paint.ANTI_ALIAS_FLAG), line = new Paint(Paint.ANTI_ALIAS_FLAG), text = new Paint(Paint.ANTI_ALIAS_FLAG),
 				small = new Paint(Paint.ANTI_ALIAS_FLAG), pill = new Paint(Paint.ANTI_ALIAS_FLAG);
 		private final RectF r = new RectF();
 		private final Path path = new Path();
 		private float[] cx = new float[0], cy = new float[0], hw = new float[0];
-		private float hh;
+		private final float hh, slop;
+		// view: screen = picture * scale + (tx, ty)
+		private float scale = 1f, tx, ty;
+		private boolean fitted;
+		private android.animation.ValueAnimator anim;
+		// gesture
+		private int dragNode = -1, pointers;
+		private boolean moved, pinching;
+		private float downX, downY, lastX, lastY, lastDist, lastFx, lastFy;
 
 		Graph(Context c) {
 			super(c);
 			setBackgroundColor(0xFF101214);
+			hh = dp(17);
+			slop = android.view.ViewConfiguration.get(c).getScaledTouchSlop();
 			text.setColor(Ui.TEXT);
 			text.setTextSize(dp(13));
 			text.setTypeface(Typeface.DEFAULT_BOLD);
@@ -310,22 +342,92 @@ public final class StatesDialog {
 			pill.setColor(0xF0202328);
 		}
 
+		/** Sizes of the boxes, and a place on a circle for every state that has none yet. */
 		private void layout() {
 			int n = states.size();
 			cx = new float[n];
 			cy = new float[n];
 			hw = new float[n];
-			hh = dp(17);
-			float w = getWidth(), h = getHeight(), maxHw = 0;
+			int missing = 0;
 			for (int i = 0; i < n; i++) {
-				hw[i] = Math.min(dp(64), Math.max(dp(30), text.measureText(states.get(i)) / 2 + dp(12)));
-				maxHw = Math.max(maxHw, hw[i]);
+				hw[i] = Math.min(dp(70), Math.max(dp(30), text.measureText(states.get(i)) / 2 + dp(12)));
+				if (!pos.containsKey(states.get(i))) missing++;
 			}
-			float rx = Math.max(dp(20), w / 2 - maxHw - dp(14)), ry = Math.max(dp(20), h / 2 - hh - dp(22));
+			if (missing > 0) {
+				float radius = Math.max(dp(110), n * dp(34));
+				// new states go on the circle of all of them; when some are placed already, next to the placed ones
+				float ox = 0, oy = 0;
+				if (missing < n) {
+					float maxX = -Float.MAX_VALUE, sumY = 0;
+					int k = 0;
+					for (String st : states) {
+						float[] p = pos.get(st);
+						if (p == null) continue;
+						maxX = Math.max(maxX, p[0]);
+						sumY += p[1];
+						k++;
+					}
+					ox = maxX + dp(150);
+					oy = sumY / k;
+				}
+				int m = 0;
+				for (int i = 0; i < n; i++) {
+					if (pos.containsKey(states.get(i))) continue;
+					if (missing == n) {
+						double ang = -Math.PI / 2 + i * 2 * Math.PI / Math.max(1, n);
+						pos.put(states.get(i), new float[]{n == 1 ? 0 : (float) (radius * Math.cos(ang)), n == 1 ? 0 : (float) (radius * 0.75f * Math.sin(ang))});
+					} else pos.put(states.get(i), new float[]{ox, oy + (m++) * dp(64)});
+				}
+			}
 			for (int i = 0; i < n; i++) {
-				double ang = -Math.PI / 2 + i * 2 * Math.PI / Math.max(1, n);
-				cx[i] = n == 1 ? w / 2 : (float) (w / 2 + rx * Math.cos(ang));
-				cy[i] = n == 1 ? h / 2 : (float) (h / 2 + ry * Math.sin(ang));
+				float[] p = pos.get(states.get(i));
+				cx[i] = p[0];
+				cy[i] = p[1];
+			}
+		}
+
+		/** Shows every box: the view moves (smoothly when asked) so that the whole picture fits. */
+		void fit(boolean smooth) {
+			layout();
+			if (cx.length == 0 || getWidth() == 0) return;
+			float x0 = Float.MAX_VALUE, y0 = Float.MAX_VALUE, x1 = -Float.MAX_VALUE, y1 = -Float.MAX_VALUE;
+			for (int i = 0; i < cx.length; i++) {
+				x0 = Math.min(x0, cx[i] - hw[i]);
+				x1 = Math.max(x1, cx[i] + hw[i]);
+				y0 = Math.min(y0, cy[i] - hh);
+				y1 = Math.max(y1, cy[i] + hh);
+			}
+			float pad = dp(44), w = Math.max(1, x1 - x0 + pad * 2), h = Math.max(1, y1 - y0 + pad * 2);
+			final float s1 = Math.max(0.35f, Math.min(1.6f, Math.min(getWidth() / w, getHeight() / h)));
+			final float tx1 = getWidth() / 2f - (x0 + x1) / 2 * s1, ty1 = getHeight() / 2f - (y0 + y1) / 2 * s1;
+			if (anim != null) anim.cancel();
+			if (!smooth) {
+				scale = s1;
+				tx = tx1;
+				ty = ty1;
+				invalidate();
+				return;
+			}
+			final float s0 = scale, tx0 = tx, ty0 = ty;
+			anim = android.animation.ValueAnimator.ofFloat(0, 1);
+			anim.setDuration(220);
+			anim.setInterpolator(new android.view.animation.DecelerateInterpolator());
+			anim.addUpdateListener(va -> {
+				float k = (Float) va.getAnimatedValue();
+				scale = s0 + (s1 - s0) * k;
+				tx = tx0 + (tx1 - tx0) * k;
+				ty = ty0 + (ty1 - ty0) * k;
+				invalidate();
+			});
+			anim.start();
+		}
+
+		@Override
+		protected void onSizeChanged(int w, int h, int ow, int oh) {
+			super.onSizeChanged(w, h, ow, oh);
+			if (w > 0 && h > 0) {
+				fit(false);
+				fitted = true;
 			}
 		}
 
@@ -351,7 +453,6 @@ public final class StatesDialog {
 			path.moveTo(x0, y0);
 			path.quadTo(qx, qy, x1, y1);
 			c.drawPath(path, line);
-			// head, along the end of the curve
 			float ax = x1 - qx, ay = y1 - qy, al = (float) Math.sqrt(ax * ax + ay * ay);
 			if (al > 1) {
 				ax /= al;
@@ -379,25 +480,30 @@ public final class StatesDialog {
 			layout();
 			int n = states.size();
 			if (n == 0) return;
+			c.save();
+			c.translate(tx, ty);
+			c.scale(scale, scale);
 			float[] p0 = new float[2], p1 = new float[2];
 			String st = startState();
-			// arrows between states (two arrows between one pair bend to opposite sides)
+			float mx = 0, my = 0;
+			for (int i = 0; i < n; i++) {
+				mx += cx[i] / n;
+				my += cy[i] / n;
+			}
 			int[] anyCount = new int[n];
 			for (String[] t : trans) {
 				int to = states.indexOf(t[1]);
 				if (to < 0) continue;
 				if (t[0].equals("*")) {
-					// from outside the circle
-					float ox = cx[to] - getWidth() / 2f, oy = cy[to] - getHeight() / 2f, ol = (float) Math.sqrt(ox * ox + oy * oy);
+					// an arrow that comes from outside, on the side away from the middle of the picture
+					float ox = cx[to] - mx, oy = cy[to] - my, ol = (float) Math.sqrt(ox * ox + oy * oy);
 					if (ol < 1) {
 						ox = 0;
 						oy = -1;
 						ol = 1;
 					}
-					float side = anyCount[to]++ * dp(18);
-					float sx = cx[to] + ox / ol * (hw[to] + dp(26)) - oy / ol * side, sy = cy[to] + oy / ol * (hh + dp(26)) + ox / ol * side;
-					sx = Math.max(dp(6), Math.min(getWidth() - dp(6), sx));
-					sy = Math.max(dp(12), Math.min(getHeight() - dp(6), sy));
+					float side = anyCount[to]++ * dp(20);
+					float sx = cx[to] + ox / ol * (hw[to] + dp(46)) - oy / ol * side, sy = cy[to] + oy / ol * (hh + dp(46)) + ox / ol * side;
 					edge(to, sx, sy, p1);
 					arrow(c, sx, sy, p1[0], p1[1], 0, "* " + condText(t), 0xFFFFB74D);
 					continue;
@@ -410,29 +516,111 @@ public final class StatesDialog {
 			}
 			for (int i = 0; i < n; i++) {
 				r.set(cx[i] - hw[i], cy[i] - hh, cx[i] + hw[i], cy[i] + hh);
-				boolean isStart = states.get(i).equals(st);
+				boolean isStart = states.get(i).equals(st), held = i == dragNode && moved;
 				box.setStyle(Paint.Style.FILL);
-				box.setColor(isStart ? 0xFF1F3B57 : Ui.SURFACE_2);
+				box.setColor(held ? 0xFF2B4E72 : (isStart ? 0xFF1F3B57 : Ui.SURFACE_2));
 				c.drawRoundRect(r, dp(10), dp(10), box);
-				line.setColor(isStart ? Ui.ACCENT : Ui.BORDER);
+				line.setColor(isStart || held ? Ui.ACCENT : Ui.BORDER);
 				c.drawRoundRect(r, dp(10), dp(10), line);
 				String name = states.get(i);
 				float max = hw[i] * 2 - dp(10);
 				if (text.measureText(name) > max) name = name.substring(0, Math.max(1, text.breakText(name, true, max - text.measureText("…"), null))) + "…";
 				c.drawText(name, cx[i], cy[i] + dp(4.5f), text);
 			}
+			c.restore();
+		}
+
+		private int nodeAt(float sx, float sy) {
+			float x = (sx - tx) / scale, y = (sy - ty) / scale, grow = dp(8) / scale;
+			for (int i = Math.min(states.size(), cx.length) - 1; i >= 0; i--)
+				if (Math.abs(x - cx[i]) <= hw[i] + grow && Math.abs(y - cy[i]) <= hh + grow) return i;
+			return -1;
+		}
+
+		private static float dist(MotionEvent e) {
+			float dx = e.getX(0) - e.getX(1), dy = e.getY(0) - e.getY(1);
+			return (float) Math.sqrt(dx * dx + dy * dy);
 		}
 
 		@Override
 		public boolean onTouchEvent(MotionEvent e) {
-			if (e.getAction() == MotionEvent.ACTION_DOWN) return true;
-			if (e.getAction() != MotionEvent.ACTION_UP) return false;
-			for (int i = 0; i < states.size() && i < cx.length; i++)
-				if (Math.abs(e.getX() - cx[i]) <= hw[i] + dp(6) && Math.abs(e.getY() - cy[i]) <= hh + dp(8)) {
-					performClick();
-					stateMenu(states.get(i));
+			switch (e.getActionMasked()) {
+				case MotionEvent.ACTION_DOWN:
+					if (anim != null) anim.cancel();
+					if (getParent() != null) getParent().requestDisallowInterceptTouchEvent(true);
+					downX = lastX = e.getX();
+					downY = lastY = e.getY();
+					moved = false;
+					pinching = false;
+					pointers = 1;
+					dragNode = nodeAt(downX, downY);
+					return true;
+				case MotionEvent.ACTION_POINTER_DOWN:
+					pointers = e.getPointerCount();
+					if (pointers >= 2) {
+						// a second finger: the box is let go where it is, the view is pinched
+						if (dragNode >= 0 && moved) save();
+						dragNode = -1;
+						pinching = true;
+						moved = true;
+						lastDist = Math.max(1f, dist(e));
+						lastFx = (e.getX(0) + e.getX(1)) / 2;
+						lastFy = (e.getY(0) + e.getY(1)) / 2;
+					}
+					return true;
+				case MotionEvent.ACTION_MOVE:
+					if (pinching && e.getPointerCount() >= 2) {
+						float d = Math.max(1f, dist(e)), fx = (e.getX(0) + e.getX(1)) / 2, fy = (e.getY(0) + e.getY(1)) / 2;
+						float ns = Math.max(0.3f, Math.min(3f, scale * d / lastDist)), k = ns / scale;
+						// the point under the fingers stays under them
+						tx = fx - (lastFx - tx) * k;
+						ty = fy - (lastFy - ty) * k;
+						scale = ns;
+						lastDist = d;
+						lastFx = fx;
+						lastFy = fy;
+						invalidate();
+						return true;
+					}
+					if (pinching) return true; // one finger left after a pinch: wait for it to lift
+					float x = e.getX(), y = e.getY();
+					if (!moved && Math.hypot(x - downX, y - downY) < slop) return true;
+					moved = true;
+					if (dragNode >= 0 && dragNode < states.size()) {
+						float[] p = pos.get(states.get(dragNode));
+						if (p != null) {
+							p[0] += (x - lastX) / scale;
+							p[1] += (y - lastY) / scale;
+						}
+					} else {
+						tx += x - lastX;
+						ty += y - lastY;
+					}
+					lastX = x;
+					lastY = y;
+					invalidate();
+					return true;
+				case MotionEvent.ACTION_POINTER_UP:
+					pointers = e.getPointerCount() - 1;
+					return true;
+				case MotionEvent.ACTION_UP:
+				case MotionEvent.ACTION_CANCEL: {
+					int node = dragNode;
+					boolean wasMoved = moved, cancel = e.getActionMasked() == MotionEvent.ACTION_CANCEL;
+					dragNode = -1;
+					moved = false;
+					pinching = false;
+					if (node >= 0 && node < states.size()) {
+						if (wasMoved) save(); // the new place is kept
+						else if (!cancel) {
+							performClick();
+							stateMenu(states.get(node));
+						}
+					}
+					invalidate();
 					return true;
 				}
+			}
 			return true;
 		}
 

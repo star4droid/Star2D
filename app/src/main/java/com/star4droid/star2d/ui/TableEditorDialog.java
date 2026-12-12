@@ -78,11 +78,16 @@ public final class TableEditorDialog {
 
 	/** A new table file with a starting shape. Returns false when it could not be written. */
 	public static boolean create(File f) {
+		return create(f, true);
+	}
+
+	/** sample: a small units table to start from; otherwise only the two first column names. */
+	public static boolean create(File f, boolean sample) {
 		try {
 			File p = f.getParentFile();
 			if (p != null) p.mkdirs();
 			try (OutputStream o = new FileOutputStream(f)) {
-				o.write("id,hp,speed,cost\nsoldier,100,3,50\ntank,560,6.6,800\n".getBytes(StandardCharsets.UTF_8));
+				o.write((sample ? "id,hp,speed,cost\nsoldier,100,3,50\ntank,560,6.6,800\n" : "id,value\n").getBytes(StandardCharsets.UTF_8));
 			}
 			return true;
 		} catch (Exception e) {

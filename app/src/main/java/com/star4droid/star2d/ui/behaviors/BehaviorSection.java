@@ -357,7 +357,7 @@ public final class BehaviorSection implements VarEditors.Host {
 		final boolean car = "Car".equals(m.id);
 		if ("States".equals(m.id) || "States3D".equals(m.id)) addStatesRow(inner, entries, e, m);
 		for (VarSpec v : BehaviorText.vars(m)) {
-			if (v.name.equals("transitions") && ("States".equals(m.id) || "States3D".equals(m.id))) continue; // drawn in the States diagram
+			if ((v.name.equals("transitions") || v.name.equals("diagram")) && ("States".equals(m.id) || "States3D".equals(m.id))) continue; // drawn in the States diagram
 			if (car && (v.name.equals("frontJoint") || v.name.equals("rearJoint"))) continue; // edited with the pencil button
 			addField(inner, inner.getChildCount(), v, entries, e, resetAll);
 			if (car && v.name.equals("rearWheel")) addWheelJointRow(inner, entries, e);
@@ -409,7 +409,8 @@ public final class BehaviorSection implements VarEditors.Host {
 		android.app.Activity act = shell.activity();
 		LinearLayout b = Ui.button(ctx, R.drawable.ic_s2_link, Tr.t("st_open", "States diagram"), true, v ->
 				StatesDialog.show(act, Tr.t("st_title", "States diagram") + " · " + element, param(e, m, "states", "idle,patrol,chase"), param(e, m, "startState", ""),
-						param(e, m, "transitions", ""), (states, start, transitions) -> {
+						param(e, m, "transitions", ""), param(e, m, "diagram", ""), (states, start, transitions, diagram) -> {
+							if (diagram.isEmpty()) e.params.remove("diagram"); else e.params.put("diagram", diagram);
 							e.params.put("states", states);
 							if (start.isEmpty()) e.params.remove("startState"); else e.params.put("startState", start);
 							if (transitions.isEmpty()) e.params.remove("transitions"); else e.params.put("transitions", transitions);

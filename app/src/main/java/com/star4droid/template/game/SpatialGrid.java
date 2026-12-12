@@ -54,9 +54,26 @@ public final class SpatialGrid {
 		b[++b[0]] = i; // b[0] = count
 	}
 
+	/**
+	 * True when the area covers more cells than there are objects (or more than an int can count): looking at every object
+	 * is then cheaper than walking the cells, and a huge area ("everything") never walks billions of empty cells.
+	 */
+	private boolean wide(float ax, float ay, float bx, float by) {
+		double w = Math.floor((double) bx / cell) - Math.floor((double) ax / cell) + 1, h = Math.floor((double) by / cell) - Math.floor((double) ay / cell) + 1;
+		return !(w * h <= Math.max(16, objs.size())); // also true for NaN / infinite sizes
+	}
+
 	/** Everything with one of the mask's tags (0 = anything) whose point is inside the circle, appended to out. */
 	public void circle(float x, float y, float r, long mask, List<Object> out) {
 		float r2 = r * r;
+		if (wide(x - r, y - r, x + r, y + r)) {
+			for (int i = 0; i < objs.size(); i++) {
+				if (mask != 0 && (masks[i] & mask) == 0) continue;
+				float dx = xs[i] - x, dy = ys[i] - y;
+				if (dx * dx + dy * dy <= r2) out.add(objs.get(i));
+			}
+			return;
+		}
 		int x0 = c(x - r), x1 = c(x + r), y0 = c(y - r), y1 = c(y + r);
 		for (int cx = x0; cx <= x1; cx++)
 			for (int cy = y0; cy <= y1; cy++) {
@@ -73,6 +90,13 @@ public final class SpatialGrid {
 
 	public void rect(float x0, float y0, float x1, float y1, long mask, List<Object> out) {
 		float ax = Math.min(x0, x1), bx = Math.max(x0, x1), ay = Math.min(y0, y1), by = Math.max(y0, y1);
+		if (wide(ax, ay, bx, by)) {
+			for (int i = 0; i < objs.size(); i++) {
+				if (mask != 0 && (masks[i] & mask) == 0) continue;
+				if (xs[i] >= ax && xs[i] <= bx && ys[i] >= ay && ys[i] <= by) out.add(objs.get(i));
+			}
+			return;
+		}
 		for (int cx = c(ax); cx <= c(bx); cx++)
 			for (int cy = c(ay); cy <= c(by); cy++) {
 				int[] b = buckets.get(key(cx, cy));
@@ -89,6 +113,18 @@ public final class SpatialGrid {
 	public Object nearest(float x, float y, float maxDist, long mask, Object skip) {
 		Object best = null;
 		float bd = maxDist * maxDist;
+		if (wide(x - maxDist, y - maxDist, x + maxDist, y + maxDist)) {
+			for (int i = 0; i < objs.size(); i++) {
+				Object o = objs.get(i);
+				if (o == skip || (mask != 0 && (masks[i] & mask) == 0)) continue;
+				float dx = xs[i] - x, dy = ys[i] - y, d = dx * dx + dy * dy;
+				if (d <= bd) {
+					bd = d;
+					best = o;
+				}
+			}
+			return best;
+		}
 		int cx0 = c(x), cy0 = c(y), rings = (int) Math.ceil(maxDist / cell) + 1;
 		for (int ring = 0; ring <= rings; ring++) {
 			// a hit closer than this ring's inner edge cannot be beaten by farther rings

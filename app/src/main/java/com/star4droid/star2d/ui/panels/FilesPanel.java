@@ -799,20 +799,21 @@ public class FilesPanel implements PanelHost.Panel {
             }
             if (id == 10) {
                 final File data = new File(rootDir, "data");
-                Dialogs.input(c, Tr.t("tbl_new", "Data table (in data)"), Tr.t("name", "Name"), "units", v -> {
-                    if (!v.trim().matches("[A-Za-z0-9_]+")) return Tr.t("ui_bad_char", "Not allowed");
-                    if (new File(data, v.trim() + ".csv").exists()) return Tr.t("ui_name_used", "Name already used");
-                    return null;
-                }, v -> {
-                    File f = new File(data, v.trim() + ".csv");
-                    if (!com.star4droid.star2d.ui.TableEditorDialog.create(f)) {
-                        Ui.toast(c, Tr.t("error", "Error"));
-                        return;
-                    }
-                    dir = data;
-                    reload();
-                    com.star4droid.star2d.ui.TableEditorDialog.show(shell.activity(), f, this::reload);
-                });
+                Dialogs.choose(c, Tr.t("tbl_new", "Data table (in data)"), new String[]{Tr.t("tbl_new_empty", "Empty table"), Tr.t("tbl_new_units", "Units table (example rows)")}, kind ->
+                        Dialogs.input(c, Tr.t("tbl_new", "Data table (in data)"), Tr.t("name", "Name"), kind == 0 ? "table" : "units", v -> {
+                            if (!v.trim().matches("[A-Za-z0-9_]+")) return Tr.t("ui_bad_char", "Not allowed");
+                            if (new File(data, v.trim() + ".csv").exists()) return Tr.t("ui_name_used", "Name already used");
+                            return null;
+                        }, v -> {
+                            File f = new File(data, v.trim() + ".csv");
+                            if (!com.star4droid.star2d.ui.TableEditorDialog.create(f, kind == 1)) {
+                                Ui.toast(c, Tr.t("error", "Error"));
+                                return;
+                            }
+                            dir = data;
+                            reload();
+                            com.star4droid.star2d.ui.TableEditorDialog.show(shell.activity(), f, this::reload);
+                        }));
                 return true;
             }
             if (id == 7) {

@@ -59,6 +59,21 @@ public class GameTest {
 			check(out.size() == want, "rect " + q);
 		}
 		check(g.nearest(0, 0, 500, 0, null) != null, "nearest any");
+		// "everything": an area of billions of cells must answer at once (this froze the game on a phone)
+		long tWide = System.currentTimeMillis();
+		out.clear();
+		g.rect(-1e9f, -1e9f, 1e9f, 1e9f, 0, out);
+		check(out.size() == g.size(), "whole world rect returns everything: " + out.size() + " of " + g.size());
+		out.clear();
+		g.circle(0, 0, 1e9f, 0, out);
+		check(out.size() == g.size(), "whole world circle");
+		check(g.nearest(5e8f, 5e8f, 3e9f, 0, null) != null, "nearest from far away without a limit");
+		out.clear();
+		g.rect(-Float.MAX_VALUE, -Float.MAX_VALUE, Float.MAX_VALUE, Float.MAX_VALUE, 0, out);
+		check(out.size() == g.size(), "largest float rect");
+		SpatialGrid empty = new SpatialGrid(1f);
+		check(empty.nearest(0, 0, 1e9f, 0, null) == null, "nearest in an empty index");
+		check(System.currentTimeMillis() - tWide < 500, "huge areas are fast: " + (System.currentTimeMillis() - tWide) + " ms");
 		g.clear();
 		check(g.nearest(0, 0, 500, 0, null) == null && g.size() == 0, "clear");
 		long e = Tags.mask("enemy"), b = Tags.mask("boss");

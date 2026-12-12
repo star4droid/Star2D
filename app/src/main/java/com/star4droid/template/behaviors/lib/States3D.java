@@ -18,6 +18,8 @@ public class States3D extends Behavior {
 	public String startState = "";
 	@Param(desc = "Automatic changes between states, drawn with the States diagram button: from>to:after 2 (seconds in the state) or from>to:on NAME (a signal sent with the block), separated by ; and * as from means any state.")
 	public String transitions = "";
+	@Param(desc = "Places of the boxes in the States diagram (written by the editor, not used by the game).")
+	public String diagram = "";
 	@Param(desc = "Writes every change of state to the game log (to find mistakes while testing).")
 	public boolean logChanges = false;
 

@@ -32,7 +32,10 @@ public class FlowRow extends ViewGroup {
         for (int i = 0; i < getChildCount(); i++) {
             View v = getChildAt(i);
             if (v.getVisibility() == GONE) continue;
-            v.measure(MeasureSpec.makeMeasureSpec(maxW, MeasureSpec.AT_MOST), MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED));
+            ViewGroup.LayoutParams lp = v.getLayoutParams();
+            int cw = lp != null && lp.width > 0 ? MeasureSpec.makeMeasureSpec(Math.min(lp.width, maxW), MeasureSpec.EXACTLY) : MeasureSpec.makeMeasureSpec(maxW, MeasureSpec.AT_MOST);
+            int ch = lp != null && lp.height > 0 ? MeasureSpec.makeMeasureSpec(lp.height, MeasureSpec.EXACTLY) : MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED);
+            v.measure(cw, ch);
             int w = v.getMeasuredWidth(), h = v.getMeasuredHeight();
             if (x > 0 && x + w > maxW) {
                 y += rowH + vGap;

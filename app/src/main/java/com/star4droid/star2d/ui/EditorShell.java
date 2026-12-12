@@ -496,7 +496,6 @@ public class EditorShell extends FrameLayout implements ControlLayer.NativeUi, T
             Tut.tag(noAds, "tool:no_ads");
             into.addView(noAds);
         }
-        into.addView(EdIcons.button(c, R.drawable.ic_s2_help, Tr.t("ui_help", "Help"), v -> Help.show(activity)));
     }
 
     private LinearLayout buildTabsBar(Context c) {

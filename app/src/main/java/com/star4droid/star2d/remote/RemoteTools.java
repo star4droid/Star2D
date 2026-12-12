@@ -64,6 +64,45 @@ public final class RemoteTools {
         return r;
     }
 
+    /**
+     * Several tool calls in one round trip: {steps:[{tool, args}, ...], stop_on_error (default true)}. They run in order;
+     * the answer lists each step's result. A whole scene (images, elements, variables, events, build) costs one call.
+     */
+    private static ToolResult steps(JsonObject args) {
+        if (!args.has("steps") || !args.get("steps").isJsonArray()) return ToolResult.error("steps: give steps:[{tool:'elements', args:{...}}, ...]");
+        com.google.gson.JsonArray list = args.getAsJsonArray("steps");
+        if (list.size() == 0) return ToolResult.error("steps: the list is empty");
+        if (list.size() > 40) return ToolResult.error("steps: at most 40 steps per call");
+        boolean stop = !args.has("stop_on_error") || args.get("stop_on_error").getAsBoolean();
+        ToolResult out = new ToolResult();
+        int done = 0, failed = 0;
+        for (int i = 0; i < list.size(); i++) {
+            String tool = "?";
+            ToolResult r;
+            try {
+                JsonObject st = list.get(i).getAsJsonObject();
+                tool = st.get("tool").getAsString();
+                JsonObject a = st.has("args") && st.get("args").isJsonObject() ? st.getAsJsonObject("args") : new JsonObject();
+                if (tool.equals("steps") || tool.equals("wait_for_app") || tool.equals("set_plan") || tool.equals("finish_work"))
+                    r = ToolResult.error(tool + " cannot run inside steps: call it on its own");
+                else r = dispatch(tool, a);
+            } catch (Throwable t) {
+                r = ToolResult.error("bad step (each step is {tool:'name', args:{...}}): " + t);
+            }
+            done++;
+            if (r.isError) failed++;
+            out.addText("--- step " + (i + 1) + " " + tool + (r.isError ? ": ERROR" : ": ok"));
+            for (int k = 0; k < r.content.size(); k++) out.content.add(r.content.get(k));
+            if (r.isError && stop) {
+                if (i + 1 < list.size()) out.addText("--- stopped: " + (list.size() - i - 1) + " step(s) not run. Fix step " + (i + 1) + " and send the rest again.");
+                break;
+            }
+        }
+        out.addText("--- " + done + " step(s) run, " + failed + " failed");
+        out.isError = failed > 0;
+        return out;
+    }
+
     private static ToolResult dispatch(String tool, JsonObject args) {
         if (args == null) args = new JsonObject();
         try {
@@ -80,6 +119,7 @@ public final class RemoteTools {
             if (!projectOpen()) {
                 return ToolResult.error("No project is open in the Star2D editor. Ask the user to open (or create) the project, keeping the editor on screen, then call status.");
             }
+            if (tool.equals("steps")) return steps(args);
             switch (tool) {
                 case "project_info": return CoreTools.projectInfo();
                 case "scene_dump": return CoreTools.sceneDump(args);

@@ -99,23 +99,15 @@ public class ExportDialog {
 		iconLabel.setGravity(Gravity.CENTER);
 		iconLabel.setPadding(0,Ui.dp(context,10),0,0);
 		iconCard.addView(iconLabel);
-		TextView iconHint = Ui.text(context,t("export_icon_hint","Square picture, from the project images"),11.5f,Ui.TEXT_3);
+		TextView iconHint = Ui.text(context,t("export_icon_hint","Square picture from the project or the phone"),11.5f,Ui.TEXT_3);
 		iconHint.setGravity(Gravity.CENTER);
 		iconCard.addView(iconHint);
 		showIcon(project);
-		iconCard.setOnClickListener(v->FilePickerDialog.show(context,t("export_icon_pick","Choose the icon"),project+"/images",new String[]{"jpg","png","jpeg"},true,(file,rel)->{
-			try {
-				File dir = new File(project+"/icon");
-				dir.mkdirs();
-				File[] old = dir.listFiles();
-				if(old!=null) for(File o:old) o.delete();
-				String n = file.getName().toLowerCase();
-				String ext = n.endsWith(".jpg")||n.endsWith(".jpeg") ? ".jpg" : ".png";
-				FileUtil.copyFile(file.getAbsolutePath(),dir.getAbsolutePath()+"/icon"+ext);
-				imgPath = dir.getAbsolutePath()+"/icon"+ext;
-				showIcon(project);
-			} catch(Throwable ignored){}
-		}));
+		// the icon comes from the project's images or from the phone (a picture in the gallery / files)
+		iconCard.setOnClickListener(v->new com.star4droid.star2d.ui.IconMenu(context)
+				.add(R.drawable.ic_s2_folder,t("export_icon_from_project","Choose from the project"),()->FilePickerDialog.show(context,t("export_icon_pick","Choose the icon"),project+"/images",new String[]{"jpg","png","jpeg"},true,(file,rel)->setIcon(project,file)))
+				.add(R.drawable.ic_s2_image,t("export_icon_from_phone","Choose from the phone"),()->com.star4droid.star2d.ui.PickImageActivity.pick(context,file->setIcon(project,file)))
+				.show(iconFrame));
 
 		// ---- orientation (two choices)
 		boolean portraitSaved = sh.getBoolean(project+"or",false);
@@ -256,6 +248,26 @@ public class ExportDialog {
 			// body may need to scroll: cap the dialog height
 			ViewGroup.LayoutParams rp = root.getLayoutParams();
 			if(rp!=null){ rp.height = Math.min(dm.heightPixels-Ui.dp(context,40),Ui.dp(context,land?420:620)); root.setLayoutParams(rp); }
+		}
+	}
+
+	/** Copies the picture into the project's icon folder (the only file there), the export uses it. */
+	private static void setIcon(String project,File file){
+		try {
+			File dir = new File(project+"/icon");
+			dir.mkdirs();
+			String n = file.getName().toLowerCase();
+			String ext = n.endsWith(".jpg")||n.endsWith(".jpeg") ? ".jpg" : ".png";
+			File tmp = new File(dir,"icon_new"+ext);
+			FileUtil.copyFile(file.getAbsolutePath(),tmp.getAbsolutePath());
+			File[] old = dir.listFiles();
+			if(old!=null) for(File o:old) if(!o.equals(tmp)) o.delete();
+			File dst = new File(dir,"icon"+ext);
+			if(!tmp.renameTo(dst)) dst = tmp;
+			imgPath = dst.getAbsolutePath();
+			showIcon(project);
+		} catch(Throwable e){
+			if(icon!=null) com.star4droid.star2d.ui.Ui.toast(icon.getContext(),String.valueOf(e.getMessage()));
 		}
 	}
 

@@ -23,7 +23,7 @@ import com.star4droid.template.nav.NavShapes;
  * boxes. Every stroke is one undo step of the editor (the "Cells" property). GL thread.
  */
 public final class NavPaint implements CanvasTool {
-	public static final int WALL = 0, ERASE = 1, SLOW = 2, BOX_WALL = 3, BOX_ERASE = 4;
+	public static final int WALL = 0, ERASE = 1, SLOW = 2, BOX_WALL = 3, BOX_ERASE = 4, AREA = 5;
 
 	public interface Listener {
 		/** The session changed (stroke done, element gone...). GL thread. */
@@ -38,11 +38,20 @@ public final class NavPaint implements CanvasTool {
 	public int brush = 0;
 	/** Cost painted by the SLOW tool (2..9). */
 	public int cost = 3;
+	/** Kind of ground painted by the AREA tool (0 = ordinary ground, 1..15). */
+	public int area = 1;
 	/** One finger moves the view instead of painting. */
 	public boolean navigate;
 	public Listener listener;
 	/** Undo steps made by this painting session / undone ones (the painter's undo and redo buttons). */
 	public int strokes, undone;
+
+	private String prop = "Cells";
+
+	private String str(String key) {
+		Object v = item.getPropertySet().get(key);
+		return v == null ? "" : String.valueOf(v);
+	}
 
 	private boolean stroking;
 	private String before = "";
@@ -114,7 +123,8 @@ public final class NavPaint implements CanvasTool {
 		if (!active()) return;
 		NavGrid g = item.grid();
 		if (g == null) return;
-		before = item.getPropertySet().getString("Cells");
+		prop = tool == AREA ? "Areas" : "Cells";
+		before = str(prop);
 		stroking = true;
 		if (isBox()) {
 			item.boxX0 = item.boxX1 = x;
@@ -162,7 +172,7 @@ public final class NavPaint implements CanvasTool {
 			item.boxX0 = Float.NaN;
 		}
 		item.cursorX = Float.NaN;
-		commit(before, label(tool));
+		commit(before, label(tool), prop);
 	}
 
 	/** A second finger went down: the started stroke is dropped (the view is moved instead). */
@@ -171,7 +181,7 @@ public final class NavPaint implements CanvasTool {
 		if (!stroking) return;
 		stroking = false;
 		if (item == null) return;
-		item.getPropertySet().put("Cells", before); // the grid is rebuilt from it
+		item.getPropertySet().put(prop, before); // the grid is rebuilt from it
 		item.boxX0 = Float.NaN;
 		item.cursorX = Float.NaN;
 	}
@@ -182,6 +192,7 @@ public final class NavPaint implements CanvasTool {
 			case SLOW: return "slow cells";
 			case BOX_WALL: return "wall box";
 			case BOX_ERASE: return "open box";
+			case AREA: return "ground areas";
 			default: return "wall cells";
 		}
 	}
@@ -220,16 +231,24 @@ public final class NavPaint implements CanvasTool {
 				g.setWall(i, false);
 				g.setCost(i, Math.max(2, Math.min(NavGrid.MAX_COST, cost)));
 				break;
+			case AREA:
+				com.star4droid.template.nav.NavAreas.set(g, i, area);
+				break;
 		}
 	}
 
 	/** Writes the grid into its "Cells" property as one undo step (when something changed), saves the scene. */
 	private void commit(String old, String message) {
+		commit(old, message, "Cells");
+	}
+
+	private void commit(String old, String message, String key) {
 		if (item == null) return;
 		item.storeCells();
-		String now = item.getPropertySet().getString("Cells");
+		String now = str(key);
+		if (old == null) old = "";
 		if (!now.equals(old)) {
-			EditorAction a = EditorAction.propertyChangedRaw(editor, item.getName(), message, "Cells", now, old);
+			EditorAction a = EditorAction.propertyChangedRaw(editor, item.getName(), message, key, now, old);
 			if (a != null) a.updateItemProperties();
 			strokes++;
 			undone = 0;
@@ -248,6 +267,38 @@ public final class NavPaint implements CanvasTool {
 		NavGrid g = item.grid();
 		for (int i = 0; i < g.size(); i++) paint(g, i, ERASE);
 		commit(old, "clear cells");
+	}
+
+	/** Every cell back to ordinary ground (area 0). */
+	public void clearAreas() {
+		if (!active()) return;
+		String old = str("Areas");
+		NavGrid g = item.grid();
+		for (int i = 0; i < g.size(); i++) com.star4droid.template.nav.NavAreas.set(g, i, 0);
+		commit(old, "clear ground areas", "Areas");
+	}
+
+	/** 3D: gives the area to every cell whose terrain is lower than a height (the water of a map). Returns false when the scene has no terrain. */
+	public boolean areaBelow(float height) {
+		if (!active() || !item.is3D() || editor.get3D() == null) return false;
+		com.star4droid.template.d3.Object3D terrain = null;
+		for (Actor a : editor.getActors())
+			if (a instanceof Editor3DItem && ((Editor3DItem) a).obj != null && "TERRAIN".equalsIgnoreCase(String.valueOf(((Editor3DItem) a).obj.getDef().Mesh))) terrain = ((Editor3DItem) a).obj;
+		if (terrain == null) return false;
+		String old = str("Areas");
+		NavGrid g = item.grid();
+		for (int r = 0; r < g.rows; r++)
+			for (int c = 0; c < g.cols; c++) {
+				float h;
+				try {
+					h = terrain.heightAt(g.centerX(c, r), g.centerY(c, r));
+				} catch (Throwable t) {
+					return false;
+				}
+				if (h < height) com.star4droid.template.nav.NavAreas.set(g, g.index(c, r), area);
+			}
+		commit(old, "ground areas below height", "Areas");
+		return true;
 	}
 
 	/** Walls on the border cells (keeps the walkers inside the area). */

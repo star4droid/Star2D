@@ -672,6 +672,19 @@ public final class B3 {
 		PostFx3D.amount = amount;
 	}
 
+	/** Color look of the 3D picture: contrast and saturation (1 = unchanged), warmth -1 cold .. 1 warm, filmic 0..1 (soft highlights). */
+	public static void setLook(float contrast, float saturation, float warmth, float filmic) {
+		PostFx3D.contrast = Math.max(0.2f, Math.min(3f, contrast));
+		PostFx3D.saturation = Math.max(0f, Math.min(3f, saturation));
+		PostFx3D.warmth = Math.max(-1f, Math.min(1f, warmth));
+		PostFx3D.filmic = Math.max(0f, Math.min(1f, filmic));
+	}
+
+	/** Makes this level surface (a PLANE floor, calm water) mirror the scene; give it the shader builtin:mirror. null = off. */
+	public static void setMirror(Object item) {
+		Reflect3D.set(item);
+	}
+
 	public static void setPostCode(String code) {
 		World3D w = world();
 		if (w != null) w.postEffect = "CUSTOM:" + code;

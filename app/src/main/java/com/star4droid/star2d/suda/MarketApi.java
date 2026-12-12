@@ -79,6 +79,29 @@ public final class MarketApi {
         Suda3D.call(c, "DELETE", "/market/projects/" + id + "/collaborators/me", null, true);
     }
 
+    /** Moderators: uploads waiting for review ("data", "has_more", "pending"). */
+    public static JsonObject reviewQueue(Context c, int page) throws Exception {
+        return Suda3D.exec(req(c, "/review?page=" + page, true).get().build());
+    }
+
+    /** Moderators: approve or reject (with a reason) an upload waiting for review. */
+    public static JsonObject review(Context c, long id, boolean approve, String reason) throws Exception {
+        JsonObject b = new JsonObject();
+        b.addProperty("action", approve ? "approve" : "reject");
+        if (reason != null) b.addProperty("reason", reason);
+        JsonObject o = Suda3D.call(c, "POST", "/market/projects/" + id + "/review", b, true);
+        PageCache.changed();
+        return o;
+    }
+
+    /** Moderators: delete any upload; the owner is told the reason. */
+    public static void modDelete(Context c, long id, String reason) throws Exception {
+        JsonObject b = new JsonObject();
+        if (reason != null && !reason.isEmpty()) b.addProperty("reason", reason);
+        Suda3D.call(c, "DELETE", "/market/projects/" + id + "/mod", b, true);
+        PageCache.changed();
+    }
+
     public static JsonObject mine(Context c) throws Exception { return Suda3D.exec(req(c, "/mine", true).get().build()); }
 
     /** My uploads of one store: "blocks" for the Blocks Store, anything else for projects and games. */

@@ -358,6 +358,12 @@ public final class Ui {
             final android.view.Window w = d.getWindow();
             if (w == null) return d;
             final View decor = w.getDecorView();
+            // Full-window pages (UI maker, Git pages, a post) and bottom sheets fill the window and pad themselves by the
+            // system bars: capping their height left an empty band above and below them (the window is centred).
+            if (fillsWindow(d)) {
+                Motion.popIn(decor);
+                return d;
+            }
             final Runnable fit = () -> {
                 try {
                     if (!d.isShowing()) return;
@@ -380,6 +386,17 @@ public final class Ui {
         } catch (Throwable ignored) {
         }
         return d;
+    }
+
+    /** A dialog whose window takes the whole screen height (its own insets handling keeps it clear of the bars). */
+    static boolean fillsWindow(android.app.Dialog d) {
+        try {
+            if (d instanceof com.google.android.material.bottomsheet.BottomSheetDialog) return true;
+            android.view.Window w = d.getWindow();
+            return w != null && w.getAttributes().height == ViewGroup.LayoutParams.MATCH_PARENT;
+        } catch (Throwable t) {
+            return false;
+        }
     }
 
     /** Height a dialog may use: the screen minus the system bars and cutout (even while they are hidden), minus a margin. */

@@ -27,6 +27,8 @@ public class NavGridDef extends ItemDef {
 	public String Obstacles = "";
 	/** Painted walls / costs, NavGrid.encode(). */
 	public String Cells = "";
+	/** Painted kinds of ground (areas 0..15), NavAreas.encode(). */
+	public String Areas = "";
 
 	public NavGridDef() {
 	}

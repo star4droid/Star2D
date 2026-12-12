@@ -1,1 +1,1 @@
-setCameraXY(player);
+setGravity(0,-300);

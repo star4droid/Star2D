@@ -7,6 +7,12 @@
 - Enter a published game, follow its state (pending, accepted, excluded) with notifications, withdraw while live. A contest page stays after the end: winners podium, ranking and all entries.
 - Market: a "From contests" strip under Editor's Choice; contest games carry a trophy tag. Entries can't be edited or deleted while their contest is judged.
 - Moderators create and edit contests (banner upload or link, colours, dates, prizes, games per person, saved payment methods), judge entries, end, stop with a reason, and announce results.
+- Upload a new project right from the contest's game list: when the upload is done, it enters the contest.
+
+**Market review**
+- When review is turned on (admin site), new uploads wait for a moderator: Awaiting review / Not approved with the reason, with notifications.
+- Moderators: a Review filter, play or download to test, approve, reject with a reason, or delete any entry from the app.
+- Deleting a game, a contest or a post also deletes its pictures on the server.
 
 **Live chat**
 - A Live chat card: talk with the Star3D team, send pictures and a private project (kept 3 days), read ticks, pull to refresh. Moderators get an inbox.
@@ -22,9 +28,37 @@
 - Children follow their parent in the editor: moving, turning or scaling a model or a camera with the gizmo carries the elements under it (one undo step).
 - View gizmo: the X / Y / Z axes at the top right of the 3D view, turning live with the editor camera. Tap an axis to turn the camera smoothly to look along it (tap it again to see the other side); drag on it to turn the view. The axes button beside Camera preview hides or shows it.
 
+**Export**
+- Change the game icon: choose a picture from the project, or from the phone (gallery or files).
+
+**Examples**
+- The Platformer example is rebuilt: a long level with pits, moving platforms, a lift and a spring, slimes, a bee and a saw, 37 coins and 3 gems that all disappear when taken, health, a checkpoint and a goal flag.
+
+**Game tools**
+- New behaviors: Tags, States, Group Walker (each with a 3D twin) Camera Pan Touch 3D (free map camera: drag, pinch, twist) and Radial Cooldown (a clock-like wipe over buttons that recharge). New block category Game tools: for each element with tag, for each tagged element near, every fixed step, walk all with tag to point.
+- Data tables: files data/NAME.csv read with blocks (number / text of a cell, rows), rows can inherit from another row. Show effect copy at point (3D): reused copies for many explosions and sparks.
+- 3D drawing blocks: lines and glowing beams, rings and soft marks on the ground, a ring or a cheap round shadow under an element, trails behind moving elements. A paint canvas for fog of war. Kinds of ground on a Path grid (water, roads) with walkers limited to some of them.
+- Batch drawing (3D): hundreds of copies of one model in very few draw calls, each with its own tint. Animated models too: the copies show the animation of their model element.
+- Scene mirror (3D): a real reflection on one level surface (floor, wet street, calm lake) with the built-in shader mirror. Picture look: contrast, saturation, warmth and soft highlights for the whole 3D picture (block or Post Params).
+- Shaders: values shared by every shader, built-in teamcolor and fogofwar shaders, and the paint canvas readable from shaders by place in the world.
+- UI lists: one row of a UI holder repeated for every item, or filled from a data table.
+- Data table editor: a .csv file opens as a grid (Files, Create, Data table), saved after every change.
+- States diagram: the States behavior shows its states as boxes with arrows for automatic changes (after some seconds, or on a signal sent with a new block).
+- Path grid painter: a Ground kind tool paints water, roads and other kinds (0 to 15) that Group Walker can be limited to; saved with the scene.
+- AI assistants connected to the editor can send many steps in one call (faster building).
+- Tags on elements, finding elements by place (in a circle, a rectangle, a box on the screen, the nearest one), element lists that drop destroyed elements, and rules that run at a fixed rate on every phone.
+- Group movement over a Path grid: the whole group shares one search, keeps apart and settles around the target. State machines for elements (states inside states, rules, timers).
+- AI assistants may now write game logic as code when it is longer than a few blocks.
+
 **Fixes**
+- Profile: the WhatsApp and Discord link icons now show (their drawings could not be read by Android); the join date is centered.
+- Editor: the Quick guide button is removed (toolbar, Events panel and Settings).
+- Editor settings: the drag direction choices no longer leave a big empty space.
+- Bodies List: rows keep one width and stay aligned (they sometimes took different widths).
 - 3D: elements placed under a camera now move and turn with it (a weapon or hands in front of the view, a model on the HUD); lights placed under a camera or a model follow it too.
 - The crash dialog no longer opens when Android closed the app in the background to free memory (or when the phone's battery manager closed it): only real crashes (Java, native, app not responding) are shown. Those background closes are still written to logs/exits.txt.
+- The UI Maker, Git pages and the comments sheet fill the screen again (no empty band above and below).
+- No error message when a project is closed while the Properties panel is loading a picture.
 
 ### العربية
 
@@ -33,6 +67,12 @@
 - شارك بلعبة منشورة وتابع حالتها (قيد المراجعة، مقبولة، مستبعدة) مع إشعارات، واسحبها أثناء المسابقة. صفحة المسابقة تبقى بعد انتهائها: منصة الفائزين والترتيب وكل المشاركات.
 - المتجر: شريط «من المسابقات» تحت اختيار المحرر، وألعاب المسابقات عليها شارة كأس. لا يمكن تعديل المشاركة أو حذفها أثناء التحكيم.
 - المشرفون ينشئون المسابقات ويعدّلونها (رفع بانر أو رابط، ألوان، تواريخ، جوائز، عدد الألعاب للشخص، وسائل دفع محفوظة)، ويحكّمون المشاركات، وينهونها أو يوقفونها مع ذكر السبب، ويعلنون النتائج.
+- رفع مشروع جديد مباشرة من قائمة اختيار اللعبة في المسابقة: بعد انتهاء الرفع يدخل المسابقة.
+
+**مراجعة المتجر**
+- عند تفعيل المراجعة (من الموقع) تنتظر المشاريع الجديدة موافقة مشرف: «بانتظار المراجعة» أو «لم تتم الموافقة» مع السبب، مع إشعارات.
+- للمشرفين: فلتر «المراجعة»، وتجربة اللعبة أو تنزيلها، والموافقة، والرفض مع السبب، وحذف أي مشروع من التطبيق.
+- حذف لعبة أو مسابقة أو منشور يحذف صوره من الخادم أيضاً.
 
 **تواصل مباشر**
 - بطاقة تواصل مباشر: تحدّث مع فريق Star3D وأرسل صوراً ومشروعاً خاصاً (يبقى 3 أيام)، مع علامات القراءة والسحب للتحديث. وللمشرفين صندوق محادثات.
@@ -48,9 +88,37 @@
 - الأبناء تتبع الأب في المحرر: تحريك نموذج أو كاميرا أو تدويره أو تغيير حجمه بالمقابض يحرّك العناصر التي تحته معه (خطوة تراجع واحدة).
 - محاور العرض: محاور X / Y / Z أعلى يمين العرض ثلاثي الأبعاد، تدور مباشرة مع كاميرا المحرر. انقر محوراً لتدور الكاميرا بسلاسة لتنظر من جهته (انقره مرة أخرى لترى الجهة المقابلة)، واسحب عليها لتدوير العرض. ظاهرة في الأصل، ويخفيها أو يظهرها زر المحاور بجانب زر معاينة الكاميرا.
 
+**التصدير**
+- تغيير أيقونة اللعبة: اختيار صورة من المشروع، أو من الهاتف (المعرض أو الملفات).
+
+**الأمثلة**
+- أُعيد بناء مثال لعبة المنصات: مرحلة طويلة فيها حفر ومنصات متحركة ومصعد ونابض، وسلايم ونحلة ومنشار، و37 عملة و3 جواهر تختفي كلها عند أخذها، مع صحة ونقطة حفظ وعلم نهاية.
+
+**أدوات اللعبة**
+- سلوكيات جديدة: الوسوم، والحالات، ومشي المجموعة (ولكل منها نسخة ثلاثية الأبعاد)، وكاميرا حرة للخرائط ثلاثية الأبعاد (سحب وقرص ولف)، وغطاء انتظار دائري للأزرار التي تُعاد شحنها. وفئة بلوكات جديدة «أدوات اللعبة»: لكل عنصر بالوسم، لكل عنصر موسوم قرب، عند كل خطوة ثابتة، سيِّر كل أصحاب الوسم إلى نقطة.
+- جداول بيانات: ملفات data/NAME.csv تُقرأ بالبلوكات (رقم أو نص خانة، والصفوف)، ويمكن لصف أن يرث من صف آخر. وبلوك «أظهر نسخة مؤثر عند نقطة» (ثلاثي الأبعاد): نسخ يُعاد استخدامها لكثرة الانفجارات والشرر.
+- بلوكات رسم ثلاثية الأبعاد: خطوط وأشعة متوهجة، وحلقات وعلامات ناعمة على الأرض، وحلقة أو ظل دائري رخيص تحت العنصر، وذيول خلف العناصر المتحركة. ولوحة رسم لضباب الحرب. وأنواع أرض على شبكة المسارات (ماء، طرق) مع مشاة محدودين ببعضها.
+- الرسم بالجملة (ثلاثي الأبعاد): مئات النسخ من مجسم واحد بأوامر رسم قليلة جداً، ولكل نسخة لونها. ويعمل مع المجسمات المتحركة أيضاً: النسخ تعرض حركة عنصر المجسم.
+- مرآة المشهد (ثلاثي الأبعاد): انعكاس حقيقي على سطح مستوٍ واحد (أرضية، شارع مبلل، بحيرة هادئة) بالمظلل الجاهز mirror. ومظهر الصورة: التباين والتشبع والدفء ونعومة الإضاءة العالية للصورة كلها (بلوك أو إعداد المشهد).
+- المظللات: قيم مشتركة بين كل المظللات، ومظللان جاهزان للون الفريق وضباب الحرب، ولوحة الرسم تُقرأ من المظللات حسب المكان في العالم.
+- قوائم الواجهة: صف واحد في حامل الواجهة يتكرر لكل عنصر، أو يُملأ من جدول بيانات.
+- محرر جداول البيانات: ملف ‎.csv‏ يفتح كشبكة (الملفات، إنشاء، جدول بيانات) ويُحفظ بعد كل تغيير.
+- مخطط الحالات: سلوك الحالات يعرض حالاته كصناديق بينها أسهم للتغييرات التلقائية (بعد ثوانٍ، أو عند إشارة تُرسل ببلوك جديد).
+- رسام شبكة المسارات: أداة «نوع الأرض» ترسم الماء والطرق وأنواعاً أخرى (من 0 إلى 15) يمكن تقييد مشي المجموعة بها، وتُحفظ مع المشهد.
+- مساعدو الذكاء الاصطناعي المتصلون بالمحرر يرسلون خطوات كثيرة في طلب واحد (بناء أسرع).
+- وسوم للعناصر، وإيجاد العناصر حسب المكان (داخل دائرة أو مستطيل أو مربع على الشاشة، أو الأقرب)، وقوائم عناصر تحذف المدمَّر تلقائياً، وقواعد تعمل بمعدل ثابت على كل الهواتف.
+- تحريك مجموعة على شبكة المسارات: المجموعة كلها تتشارك بحثاً واحداً وتتباعد وتستقر حول الهدف. وآلة حالات للعناصر (حالات داخل حالات، وقواعد، ومؤقتات).
+- صار مسموحاً للذكاء الاصطناعي أن يكتب منطق اللعبة كوداً حين يكون أطول من بضعة بلوكات.
+
 **إصلاحات**
+- الملف الشخصي: أيقونتا روابط واتساب وديسكورد تظهران الآن (كان أندرويد لا يقرأ رسمهما)، وتاريخ الانضمام في الوسط.
+- المحرر: إزالة زر الدليل السريع (شريط الأدوات ولوحة الأحداث والإعدادات).
+- إعدادات المحرر: خيارات اتجاه السحب لم تعد تترك مساحة فارغة كبيرة.
+- قائمة العناصر: الصفوف بعرض واحد ومحاذاة صحيحة (كانت أحياناً بعروض مختلفة).
 - ثلاثي الأبعاد: العناصر الموضوعة تحت كاميرا صارت تتحرك وتدور معها (سلاح أو يدان أمام العرض، نموذج على الواجهة)، والأضواء الموضوعة تحت كاميرا أو نموذج تتبعه أيضاً.
 - نافذة التحطم لم تعد تظهر عندما يغلق أندرويد التطبيق في الخلفية لتوفير الذاكرة (أو يغلقه مدير البطارية في الهاتف): تظهر فقط الأعطال الحقيقية (Java، أعطال native، وعدم الاستجابة). هذه الإغلاقات تبقى مسجّلة في logs/exits.txt.
+- صانع الواجهات وصفحات Git ونافذة التعليقات تملأ الشاشة من جديد (بلا شريط فارغ أعلاها وأسفلها).
+- لا تظهر رسالة خطأ عند إغلاق مشروع أثناء تحميل لوحة الخصائص لصورة.
 
 ## Star3D 0.6.4 Beta
 

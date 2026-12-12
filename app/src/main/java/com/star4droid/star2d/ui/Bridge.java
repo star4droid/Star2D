@@ -40,13 +40,19 @@ public final class Bridge {
         return Gdx.app != null && app() != null && editor() != null && controls() != null;
     }
 
-    /** Run on the GL thread; errors are reported as a toast instead of crashing. */
+    /** The project was closed (or is closing): work posted for its editor has nothing left to act on. */
+    private static boolean closed() {
+        return app() == null || editor() == null;
+    }
+
+    /** Run on the GL thread; errors are reported as a toast instead of crashing. Errors of work that ran after the project closed are dropped. */
     public static void gl(Runnable r) {
         if (Gdx.app == null) return;
         Gdx.app.postRunnable(() -> {
             try {
                 r.run();
             } catch (Throwable t) {
+                if (closed()) return;
                 report(t);
             }
         });
@@ -60,7 +66,7 @@ public final class Bridge {
             try {
                 v = work.run();
             } catch (Throwable t) {
-                report(t);
+                if (!closed()) report(t);
                 return;
             }
             final T value = v;

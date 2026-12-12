@@ -1,1 +1,1 @@
-Platformer game contains player that can move and jump and collect coins.
+Platformer: run, double jump, collect every coin and gem, avoid slimes, a bee and a saw, ride moving platforms and a lift, bounce on a spring, reach the checkpoint and the goal flag. Made with behaviors and blocks.

@@ -57,6 +57,9 @@ public class MarketEditActivity extends Activity {
     private final Call[] call = new Call[1];
     private final boolean[] cancel = new boolean[1];
 
+    /** Opened to upload a game for a contest: the new project's id comes back as the result ("id"). */
+    public static final String EXTRA_RETURN_ID = "return_id";
+
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
@@ -375,7 +378,15 @@ public class MarketEditActivity extends Activity {
                 JsonObject r = MarketApi.save(this, targetId, nm, ds, game ? "game" : "project", zip, iconFile,
                         (d, t) -> runOnUiThread(() -> setBar(d, t, Tr.t("mk_uploading", "Uploading…"))), call, collabText);
                 MarketActivity.dirty = true;
-                runOnUiThread(() -> { hideDialog(); Ui.toast(this, Tr.t("mk_done", "Done")); finish(); });
+                long newId = r == null ? 0 : (long) Suda3D.num(r, "id", 0);
+                boolean waits = r != null && "pending".equals(Suda3D.str(r, "status"));
+                runOnUiThread(() -> {
+                    hideDialog();
+                    Ui.toast(this, waits ? Tr.t("mk_sent_review", "Uploaded. It shows in the Market after a moderator reviews it.") : Tr.t("mk_done", "Done"));
+                    // opened from a contest: hand the new id back, the contest enters it
+                    if (getIntent().getBooleanExtra(EXTRA_RETURN_ID, false) && newId > 0) setResult(RESULT_OK, new android.content.Intent().putExtra("id", newId));
+                    finish();
+                });
             } catch (Exception e) {
                 String msg = Suda3D.message(e);
                 boolean cancelled = cancel[0] || "Canceled".equals(e.getMessage()) || "Socket closed".equals(e.getMessage()) || "cancelled".equals(e.getMessage());

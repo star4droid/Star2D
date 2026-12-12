@@ -241,8 +241,6 @@ public class SettingsPanel implements PanelHost.Panel {
             TextView hn = Ui.text(c, Tr.t("a11y_setting_note", "Shows only while TalkBack is on: describes the screen, lists its buttons, finds things, reads the game state."), 12, Ui.TEXT_3);
             col.addView(hn);
         }
-        col.addView(Ui.button(c, R.drawable.ic_s2_help, Tr.t("ui_quick_guide", "Quick guide"), false, v -> com.star4droid.star2d.ui.Help.show(c)),
-                new LinearLayout.LayoutParams(-2, Ui.dp(c, 38)));
 
         ScrollView s = new ScrollView(c);
         s.addView(col);
@@ -271,9 +269,11 @@ public class SettingsPanel implements PanelHost.Panel {
 
     /** Label + a choice between vertical and horizontal, stored as "v" / "h". */
     private View dragChooser(Context c, SharedPreferences p, String key, String label, String[] dirs) {
-        LinearLayout r = Ui.row(c);
-        r.setMinimumHeight(Ui.dp(c, 48));
-        r.addView(Ui.text(c, label, 14, Ui.TEXT), Ui.weight(1));
+        // label above, chooser below at full width (side by side, the chooser's full width squeezed the label to one letter per line)
+        LinearLayout r = Ui.column(c);
+        TextView lt = Ui.text(c, label, 14, Ui.TEXT);
+        lt.setPadding(0, Ui.dp(c, 6), 0, 0);
+        r.addView(lt, Ui.matchWrap());
         TextView ch = chooser(c, "h".equals(p.getString(key, "v")) ? dirs[1] : dirs[0]);
         ch.setOnClickListener(v -> com.star4droid.star2d.ui.Dialogs.choose(c, label, dirs, i -> {
             p.edit().putString(key, i == 1 ? "h" : "v").apply();

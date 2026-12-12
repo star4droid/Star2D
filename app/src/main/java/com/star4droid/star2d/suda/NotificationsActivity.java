@@ -107,6 +107,17 @@ public class NotificationsActivity extends Activity {
             case "contest_stopped": def = "The contest {project} was stopped. Reason: {reason}"; break;
             case "support_message": def = count > 1 ? "{n} new messages from {name}" : "New message from {name}"; break;
             case "support_reply": def = count > 1 ? "Support sent you {n} messages" : "Support replied to your message"; break;
+            case "market_review": {
+                boolean ok = "published".equals(data == null ? "" : Suda3D.str(data, "status"));
+                String t2 = ok ? Tr.t("nt_market_review_published", "Your game {project} was approved and is now in the Market")
+                        : Tr.t("nt_market_review_rejected", "Your game {project} was not approved. Reason: {reason}");
+                return t2.replace("{project}", project).replace("{reason}", reason);
+            }
+            case "market_removed": {
+                String t2 = reason.isEmpty() ? Tr.t("nt_market_removed", "Your game {project} was removed from the Market")
+                        : Tr.t("nt_market_removed_reason", "Your game {project} was removed from the Market. Reason: {reason}");
+                return t2.replace("{project}", project).replace("{reason}", reason);
+            }
             case "contest_entry": {
                 String st = data == null ? "" : Suda3D.str(data, "status");
                 int place = data == null ? 0 : (int) Suda3D.num(data, "place", 0);
@@ -140,6 +151,12 @@ public class NotificationsActivity extends Activity {
             case "collaborator": icon = R.drawable.ic_s2_person_add; tone = 0xFF42A5F5; break;
             case "contest_entry": case "contest_results": icon = R.drawable.ic_s2_trophy; tone = 0xFF4ADE80; break;
             case "contest_stopped": icon = R.drawable.ic_s2_stop; tone = 0xFFEF5350; break;
+            case "market_review": {
+                JsonObject dd = Suda3D.obj(n, "data");
+                boolean ok = dd != null && "published".equals(Suda3D.str(dd, "status"));
+                icon = ok ? R.drawable.ic_s2_checkmark : R.drawable.ic_s2_dismiss_circle; tone = ok ? 0xFF4ADE80 : 0xFFEF5350; break;
+            }
+            case "market_removed": icon = R.drawable.ic_s2_delete; tone = 0xFFEF5350; break;
             case "support_message": case "support_reply": icon = R.drawable.ic_s2_chat; tone = 0xFF26C6DA; break;
             default: icon = R.drawable.ic_s2_comment; tone = 0xFF1E88E5;
         }
@@ -217,7 +234,8 @@ public class NotificationsActivity extends Activity {
             }
             case "comment_project": case "star_project": case "editor_choice": Social.openProject(this, tid); break;
             case "crash": showCrash(data); break;
-            case "collaborator": Social.openProject(this, tid); break;
+            case "collaborator": case "market_review": Social.openProject(this, tid); break;
+            case "market_removed": break;
             case "contest_entry": case "contest_results": case "contest_stopped":
                 startActivity(new Intent(this, ContestActivity.class).putExtra("id", tid)); break;
             case "support_reply": startActivity(new Intent(this, SupportChatActivity.class)); break;

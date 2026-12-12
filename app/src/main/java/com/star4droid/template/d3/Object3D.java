@@ -33,6 +33,9 @@ import net.mgsx.gltf.scene3d.scene.SceneAsset;
  * Every public method here is safe from generated code / blocks (Java 7, no Bullet / glTF types in the signatures).
  */
 public class Object3D extends Actor implements PlayerItem {
+	/** Engine: the frame in which a batch (Batch3D.follow) last drew this element; the normal drawing skips it then. */
+	public long batchedFrame = -10;
+
 	public StageImp stage;
 	public World3D world;
 	Object3DDef def;

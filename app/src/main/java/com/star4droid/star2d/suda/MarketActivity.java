@@ -167,6 +167,7 @@ public class MarketActivity extends Activity {
         if (blocks == toBlocks) return;
         blocks = toBlocks;
         mineMode = false;
+        reviewMode = false;
         sort = "";
         kind = blocks ? BlocksPack.KIND : "";
         search.setText(""); // the watcher reloads after its short delay; reload now as well
@@ -177,6 +178,8 @@ public class MarketActivity extends Activity {
 
     /** Filters of the current store: projects have the project / game filters, the Blocks Store has none. */
     private String[] chipKeys() {
+        // moderators: "Review" lists the uploads waiting for review (when review is turned on in the admin site)
+        if (!blocks && Suda3D.isMod(this)) return new String[]{"", "project", "game", "popular", "mine", "review"};
         return blocks ? new String[]{"", "popular", "mine"} : new String[]{"", "project", "game", "popular", "mine"};
     }
 
@@ -192,6 +195,7 @@ public class MarketActivity extends Activity {
                 case "game": label = Tr.t("mk_f_games", "Games"); break;
                 case "popular": label = Tr.t("mk_f_popular", "Popular"); break;
                 case "mine": label = Tr.t("mk_f_mine", "Mine"); break;
+                case "review": label = Tr.t("mk_f_review", "Review"); break;
                 default: label = Tr.t("mk_f_all", "All");
             }
             TextView c = Ui.text(this, label, 13, Ui.TEXT);
@@ -239,7 +243,10 @@ public class MarketActivity extends Activity {
         adapter.notifyDataSetChanged();
     }
 
+    private boolean reviewMode;
+
     private void pick(String key) {
+        reviewMode = "review".equals(key);
         mineMode = "mine".equals(key);
         sort = "popular".equals(key) ? "popular" : "";
         kind = blocks ? BlocksPack.KIND : "project".equals(key) || "game".equals(key) ? key : "";
@@ -249,7 +256,7 @@ public class MarketActivity extends Activity {
     }
 
     private void paintChips() {
-        String cur = mineMode ? "mine" : !sort.isEmpty() ? "popular" : blocks ? "" : kind;
+        String cur = reviewMode ? "review" : mineMode ? "mine" : !sort.isEmpty() ? "popular" : blocks ? "" : kind;
         String[] keys = chipKeys();
         for (int i = 0; i < chipViews.length; i++) {
             boolean on = keys[i].equals(cur);
@@ -272,8 +279,8 @@ public class MarketActivity extends Activity {
         state.setText(fresh ? Tr.t("mk_loading", "Loading…") : "");
         final String q = search.getText().toString(), k = kind, so = sort;
         final int pg = page;
-        final boolean mineReq = mineMode, blk = blocks;
-        final boolean plain = k.isEmpty() && so.isEmpty() && !mineReq && q.trim().isEmpty();
+        final boolean mineReq = mineMode, blk = blocks, reviewReq = reviewMode;
+        final boolean plain = k.isEmpty() && so.isEmpty() && !mineReq && !reviewReq && q.trim().isEmpty();
         Suda3D.IO.execute(() -> {
             try {
                 if (plain && pg == 1) {
@@ -294,9 +301,10 @@ public class MarketActivity extends Activity {
                         } catch (Exception ignored) { exclContest = false; runOnUiThread(contestItems::clear); }
                     }
                 } else if (!plain) { excl = false; exclContest = false; runOnUiThread(() -> { featured.clear(); contestItems.clear(); }); }
-                JsonObject o = mineReq ? MarketApi.mine(this, blk ? BlocksPack.KIND : "") : MarketApi.list(this, q, k, so, pg, 0, plain && excl, plain && exclContest);
+                JsonObject o = reviewReq ? MarketApi.reviewQueue(this, pg)
+                        : mineReq ? MarketApi.mine(this, blk ? BlocksPack.KIND : "") : MarketApi.list(this, q, k, so, pg, 0, plain && excl, plain && exclContest);
                 JsonArray arr = MarketApi.data(o);
-                int last = (int) Suda3D.num(o, "last_page", 1);
+                int last = reviewReq ? (Suda3D.bool(o, "has_more") ? pg + 1 : pg) : (int) Suda3D.num(o, "last_page", 1);
                 runOnUiThread(() -> {
                     if (my != gen || isFinishing()) return;
                     for (JsonElement e : arr) {
@@ -309,7 +317,7 @@ public class MarketActivity extends Activity {
                     page = pg + 1;
                     more = !mineReq && pg < last;
                     loading = false;
-                    state.setText(items.isEmpty() ? (blk && !mineReq ? Tr.t("mk_empty_blocks", "No shared blocks yet. Be the first: tap the upload button to share your custom blocks.")
+                    state.setText(items.isEmpty() && reviewReq ? Tr.t("mk_review_empty", "Nothing is waiting for review.") : items.isEmpty() ? (blk && !mineReq ? Tr.t("mk_empty_blocks", "No shared blocks yet. Be the first: tap the upload button to share your custom blocks.")
                             : Tr.t(mineReq ? "mk_empty_mine" : "mk_empty", mineReq ? "You have not uploaded anything yet." : "Nothing here yet.")) : "");
                 });
             } catch (Exception e) {
@@ -572,9 +580,12 @@ public class MarketActivity extends Activity {
         LinearLayout tags = Ui.row(this);
         if (!gridMode) tags.addView(MarketUi.pill(this, MarketUi.kindIcon(m), MarketUi.kindColor(m), MarketUi.kindLabel(m), false));
         boolean mine = m.has("mine") && m.get("mine").getAsBoolean();
-        boolean hidden = "hidden".equals(Suda3D.str(m, "status"));
-        if (mine || hidden) {
-            TextView tag = MarketUi.line(this, hidden ? Tr.t("mk_hidden", "Hidden by admin") : Tr.t("mk_yours", "Yours"), 11, hidden ? 0xFFFF8A65 : SudaUi.ORANGE);
+        String mst = Suda3D.str(m, "status");
+        boolean hidden = "hidden".equals(mst), pending = "pending".equals(mst), rejected = "rejected".equals(mst);
+        if (mine || hidden || pending || rejected) {
+            String tx = hidden ? Tr.t("mk_hidden", "Hidden by admin") : pending ? Tr.t("mk_pending", "Awaiting review")
+                    : rejected ? Tr.t("mk_rejected", "Not approved") : Tr.t("mk_yours", "Yours");
+            TextView tag = MarketUi.line(this, tx, 11, hidden || rejected ? 0xFFFF8A65 : pending ? 0xFFFFB74D : SudaUi.ORANGE);
             tag.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
             tag.setPadding(Ui.dp(this, 8), Ui.dp(this, 3), Ui.dp(this, 8), Ui.dp(this, 3));
             tag.setBackground(Ui.rounded(0x26FF9800, Ui.dp(this, 10)));

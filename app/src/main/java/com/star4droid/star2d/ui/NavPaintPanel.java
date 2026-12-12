@@ -32,7 +32,7 @@ public class NavPaintPanel extends FrameLayout {
 
 	final EditorShell shell;
 	final Activity a;
-	int tool = NavPaint.WALL, brush = 0, cost = 3;
+	int tool = NavPaint.WALL, brush = 0, cost = 3, area = 1;
 	boolean navigate;
 	String name = "";
 	private ImageView undoBtn, redoBtn, navBtn;
@@ -40,9 +40,9 @@ public class NavPaintPanel extends FrameLayout {
 	private final ArrayList<View> toolButtons = new ArrayList<View>();
 	private boolean builtLand;
 
-	static final int[] TOOL_ICON = {R.drawable.ic_t_paint, R.drawable.ic_t_erase, R.drawable.ic_s2_water, R.drawable.ic_s2_square, R.drawable.ic_s2_select_all};
-	static final String[] TOOL_KEY = {"nav_tool_wall", "nav_tool_erase", "nav_tool_slow", "nav_tool_box", "nav_tool_open_box"};
-	static final String[] TOOL_EN = {"Wall", "Open", "Slow", "Wall box", "Open box"};
+	static final int[] TOOL_ICON = {R.drawable.ic_t_paint, R.drawable.ic_t_erase, R.drawable.ic_s2_water, R.drawable.ic_s2_square, R.drawable.ic_s2_select_all, R.drawable.ic_t_paint};
+	static final String[] TOOL_KEY = {"nav_tool_wall", "nav_tool_erase", "nav_tool_slow", "nav_tool_box", "nav_tool_open_box", "nav_tool_area"};
+	static final String[] TOOL_EN = {"Wall", "Open", "Slow", "Wall box", "Open box", "Ground kind"};
 
 	/** Opens the painter for the selected NavGrid element. */
 	public static void open(EditorShell shell) {
@@ -174,7 +174,7 @@ public class NavPaintPanel extends FrameLayout {
 		b.setGravity(Gravity.CENTER);
 		b.setPadding(dp(2), dp(6), dp(2), dp(5));
 		b.setBackground(Ui.toggleBg(a));
-		b.addView(Ui.smallIcon(a, TOOL_ICON[i], i == NavPaint.WALL || i == NavPaint.BOX_WALL ? 0xFFEF5350 : (i == NavPaint.SLOW ? 0xFFFFA726 : Ui.TEXT), 24));
+		b.addView(Ui.smallIcon(a, TOOL_ICON[i], i == NavPaint.WALL || i == NavPaint.BOX_WALL ? 0xFFEF5350 : (i == NavPaint.SLOW ? 0xFFFFA726 : (i == NavPaint.AREA ? 0xFF2A8CF2 : Ui.TEXT)), 24));
 		TextView t = Ui.text(a, Tr.t(TOOL_KEY[i], TOOL_EN[i]), 11, Ui.TEXT_2);
 		t.setGravity(Gravity.CENTER);
 		t.setMaxLines(1);
@@ -200,8 +200,10 @@ public class NavPaintPanel extends FrameLayout {
 		boolean box = tool == NavPaint.BOX_WALL || tool == NavPaint.BOX_ERASE;
 		if (!box) options.addView(slider(Tr.t("nav_brush", "Brush"), 0, 8, brush, v -> brush = v, v -> v == 0 ? Tr.t("nav_one_cell", "1 cell") : (v * 2 + 1) + "×"));
 		if (tool == NavPaint.SLOW) options.addView(slider(Tr.t("nav_cost", "Slowness"), 2, 9, cost, v -> cost = v, v -> "×" + v));
+		if (tool == NavPaint.AREA) options.addView(areaRow());
 		String hint;
 		switch (tool) {
+			case NavPaint.AREA: hint = Tr.t("nav_hint_area", "Kinds of ground: paint a number on the cells (1 water, 2 road... you decide). A walker limited to some numbers (Group Walker: Areas) only crosses those. 0 = ordinary ground."); break;
 			case NavPaint.ERASE: hint = Tr.t("nav_hint_erase", "Opens cells: walkers may pass again (also removes slow ground)."); break;
 			case NavPaint.SLOW: hint = Tr.t("nav_hint_slow", "Slow ground (mud, water, grass): paths go around it unless the detour is longer."); break;
 			case NavPaint.BOX_WALL: hint = Tr.t("nav_hint_box", "Drag a rectangle: every cell inside becomes a wall."); break;
@@ -211,6 +213,34 @@ public class NavPaintPanel extends FrameLayout {
 		TextView t = Ui.text(a, hint, 12, Ui.TEXT_3);
 		t.setPadding(dp(4), dp(4), dp(4), dp(2));
 		options.addView(t);
+	}
+
+	/** The 16 kinds of ground as colored chips (0 = ordinary ground: removes the paint). */
+	private View areaRow() {
+		HorizontalScrollView hs = new HorizontalScrollView(a);
+		hs.setHorizontalScrollBarEnabled(false);
+		LinearLayout row = Ui.row(a);
+		row.setPadding(dp(2), dp(4), dp(2), dp(2));
+		float[] col = com.star4droid.template.nav.NavAreas.COLORS;
+		for (int i = 0; i <= com.star4droid.template.nav.NavAreas.MAX; i++) {
+			final int k = i;
+			TextView chip = Ui.text(a, String.valueOf(i), 13, 0xFFFFFFFF);
+			chip.setGravity(Gravity.CENTER);
+			chip.setTypeface(Typeface.DEFAULT_BOLD);
+			int color = i == 0 ? 0xFF3A4048 : android.graphics.Color.rgb((int) (col[(i - 1) * 3] * 255), (int) (col[(i - 1) * 3 + 1] * 255), (int) (col[(i - 1) * 3 + 2] * 255));
+			chip.setBackground(Ui.rounded(color, dp(8), i == area ? 0xFFFFFFFF : 0x00000000, dp(2)));
+			chip.setContentDescription(Tr.t("nav_area_n", "Ground kind") + " " + i);
+			chip.setOnClickListener(v -> {
+				area = k;
+				push();
+				buildOptions();
+			});
+			LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(36), dp(36));
+			lp.rightMargin = dp(6);
+			row.addView(chip, lp);
+		}
+		hs.addView(row);
+		return hs;
 	}
 
 	interface I {
@@ -266,13 +296,14 @@ public class NavPaintPanel extends FrameLayout {
 
 	/** Sends the settings to the painter (GL thread). */
 	void push() {
-		final int t = tool, b = brush, c = cost;
+		final int t = tool, b = brush, c = cost, ar = area;
 		final boolean nav = navigate;
 		Bridge.gl(() -> {
 			NavPaint p = Bridge.editor().navPaint;
 			p.tool = t;
 			p.brush = b;
 			p.cost = c;
+			p.area = ar;
 			p.navigate = nav;
 		});
 	}
@@ -315,7 +346,8 @@ public class NavPaintPanel extends FrameLayout {
 
 	private void more() {
 		String[] items = {Tr.t("nav_from_static", "Walls from the static elements"), Tr.t("nav_border", "Walls around the edge"),
-				Tr.t("nav_invert", "Swap walls and open cells"), Tr.t("nav_clear", "Clear all cells"), Tr.t("nav_grid_props", "Grid properties")};
+				Tr.t("nav_invert", "Swap walls and open cells"), Tr.t("nav_clear", "Clear all cells"), Tr.t("nav_grid_props", "Grid properties"),
+				Tr.t("nav_area_below", "Ground kind below a height (3D terrain)"), Tr.t("nav_area_clear", "Clear the ground kinds")};
 		Dialogs.choose(a, Tr.t("more", "More"), items, i -> {
 			if (i == 0) {
 				Bridge.query(() -> Bridge.editor().navPaint.wallsFromStatic(), n -> {
@@ -330,6 +362,21 @@ public class NavPaintPanel extends FrameLayout {
 						() -> Bridge.gl(() -> Bridge.editor().navPaint.clearAll()));
 			} else if (i == 4) {
 				close();
+			} else if (i == 5) {
+				Dialogs.input(a, Tr.t("nav_area_below", "Ground kind below a height (3D terrain)"), Tr.t("nav_area_below_msg", "Height in meters: every cell whose terrain is lower gets the chosen ground kind") + " (" + area + ")", "0", null, txt -> {
+					float h;
+					try {
+						h = Float.parseFloat(txt.trim());
+					} catch (Exception e) {
+						return;
+					}
+					push();
+					Bridge.query(() -> Bridge.editor().navPaint.areaBelow(h), ok -> {
+						if (ok == null || !ok) Ui.toast(a, Tr.t("nav_area_no_terrain", "This needs a 3D scene with a terrain"));
+					});
+				});
+			} else if (i == 6) {
+				Bridge.gl(() -> Bridge.editor().navPaint.clearAreas());
 			}
 		});
 	}

@@ -14,7 +14,7 @@ public final class BlocksSystems {
 
 	static final String N = "com.star4droid.template.nav.Nav.", A = "com.star4droid.template.anim.Anim.", NET = "com.star4droid.template.net.Net.";
 
-	public static final String NAVIGATION = "Navigation", TIMELINE = "Timeline", NETWORK = "Network";
+	public static final String NAVIGATION = "Navigation", TIMELINE = "Timeline", NETWORK = "Network", GAME = "Game tools";
 
 	public static final String[] PATH_MODES = {"ONCE", "LOOP", "PING_PONG"};
 	/** Properties a timeline / tween can animate (2D, then 3D; "var:name" = an element variable). */
@@ -253,6 +253,171 @@ public final class BlocksSystems {
 		rp("players in game ___", NET + "roomPlayers((int)(%1$s))", 'n', "n", "اللاعبون في اللعبة ___", "Players already in a room found.", "اللاعبون الموجودون في غرفة.");
 		rp("my address", NET + "myAddress()", 't', "", "عنواني", "This phone's address on the Wi-Fi (for joining by address).", "عنوان هذا الهاتف على الواي فاي (للانضمام بالعنوان).");
 		rp("network error", NET + "lastError()", 't', "", "خطأ الشبكة", "Why the last join / host failed.", "سبب فشل آخر انضمام أو استضافة.");
+		// ---- game tools: tags, searches, fixed step, groups (classes of com.star4droid.template.game / nav.Crowd)
+		String G = "com.star4droid.template.game.", IT = "com.star4droid.template.Utils.PlayerItem";
+		cat(GAME, 0xFF5E35B1, BOTH, "Game tools (tags, groups)", "أدوات اللعبة (وسوم ومجموعات)");
+		fd("tag", "tag", "الوسم");
+		fd("radius", "distance", "المسافة");
+		fd("rate", "times per second", "مرات في الثانية");
+		fd("each", "name it", "سمِّه");
+		s.def(cat, col, "forEachTag", "tag each", "\"enemy\"|it", true,
+				"{ final " + G + "ItemList _l%2$s = " + G + "Query.withTag(String.valueOf(%1$s));\nfor(int _i%2$s = 0; _i%2$s < _l%2$s.size(); _i%2$s++){\nfinal " + IT + " %2$s = _l%2$s.get(_i%2$s);\n%3$s\n} }\n%5$s",
+				dims, "For each element with tag", "لكل عنصر بالوسم",
+				"Runs the blocks inside once for every living element that carries the tag (the Tags behavior gives tags). Inside, use the name on the right (it) wherever an element is asked.",
+				"ينفذ البلوكات التي بداخله مرة لكل عنصر حي يحمل الوسم (سلوك الوسوم يعطي الوسوم). في الداخل استخدم الاسم الذي على اليمين (it) حيثما يُطلب عنصر.");
+		s.def(cat, col, "forEachNear", "body(Body) radius tag each", "current|200|\"enemy\"|it", true,
+				"{ final " + G + "ItemList _l%4$s = " + G + "Query.around(%1$s, " + f(2) + ", String.valueOf(%3$s));\nfor(int _i%4$s = 0; _i%4$s < _l%4$s.size(); _i%4$s++){\nfinal " + IT + " %4$s = _l%4$s.get(_i%4$s);\n%5$s\n} }\n%7$s",
+				dims, "For each tagged element near", "لكل عنصر موسوم قرب",
+				"Runs the blocks inside for every element with the tag within the distance of an element (px in 2D, meters in 3D): damage in an area, units in range, pickups to attract.",
+				"ينفذ البلوكات التي بداخله لكل عنصر يحمل الوسم ضمن المسافة من عنصر (بكسل في 2D، أمتار في 3D): ضرر في منطقة، وحدات في المدى، قطع تُجذب.");
+		s.def(cat, col, "fixedStep", "rate", "20", true,
+				G + "FixedStep.add(" + f(1) + ", new Runnable(){\n    public void run(){\n        %2$s\n    }\n});\n%4$s",
+				dims, "Every fixed step", "عند كل خطوة ثابتة",
+				"Put it in When the scene starts: the blocks inside then run this many times per second on every phone, fast or slow (game rules, economy, AI decisions).",
+				"ضعه في حدث بدء المشهد: البلوكات التي بداخله تعمل بهذا العدد من المرات في الثانية على كل هاتف سريعاً كان أو بطيئاً (قواعد اللعبة، الاقتصاد، قرارات الذكاء).");
+		st("groupWalkTag", "tag x y speed grid", "\"unit\"|400|300|150|\"\"", "com.star4droid.template.nav.Crowd.move(" + G + "Query.withTag(String.valueOf(%1$s)), %5$s, " + f(2) + ", " + f(3) + ", " + f(4) + ");",
+				"Walk all with tag to point", "سيِّر كل أصحاب الوسم إلى نقطة",
+				"Sends every element with the tag to a point of the Path grid as one group: one path search, they keep apart and settle around the point (grid \"\" = the scene's grid).",
+				"يرسل كل عنصر يحمل الوسم إلى نقطة على شبكة المسارات كمجموعة واحدة: بحث واحد عن المسار، ويتباعدون ويستقرون حول النقطة (الشبكة \"\" = شبكة المشهد).");
+		dims = SceneDims.D3;
+		fd("template", "element to copy", "العنصر المنسوخ");
+		fd("z", "z", "z");
+		st("showEffect3D", "template(Body) x y z seconds", "current|0|1|0|1.5", G + "Pool3D.show(%1$s, " + f(2) + ", " + f(3) + ", " + f(4) + ", " + f(5) + ");",
+				"Show effect copy at point", "أظهر نسخة مؤثر عند نقطة",
+				"Shows a copy of a 3D element (an explosion, a spark, a marker) at a point for some seconds, then hides it and uses it again next time: no stutter with many effects. Keep the original hidden in the scene.",
+				"يُظهر نسخة من عنصر ثلاثي الأبعاد (انفجار، شرارة، علامة) عند نقطة لعدد من الثواني ثم يخفيها ويعيد استخدامها في المرة القادمة: بلا تقطيع مع كثرة المؤثرات. اترك الأصل مخفياً في المشهد.");
+		String BT = "com.star4droid.template.d3.Batch3D.";
+		st("batchFollow3D", "template(Body) tag", "current|\"unit\"", "{ com.star4droid.template.d3.Batch3D _b = " + BT + "of(%1$s); if(_b != null) _b.follow(String.valueOf(%2$s)); }",
+				"Draw all with tag as one batch", "ارسم كل أصحاب الوسم دفعة واحدة",
+				"Draws every 3D element with the tag as a copy of this element's model, in very few draw calls: hundreds of the same unit, tree or bullet. The elements keep working as before (scripts, physics, touch). Animated models show the animation of the model element. Copies stand upright.",
+				"يرسم كل عنصر ثلاثي الأبعاد يحمل الوسم كنسخة من مجسم هذا العنصر بأوامر رسم قليلة جداً: مئات من الوحدة نفسها أو الشجرة أو الطلقة. العناصر تبقى تعمل كما هي (السكربتات والفيزياء واللمس). المجسمات المتحركة تعرض حركة عنصر المجسم. النسخ تقف منتصبة.");
+		st("batchTint3D", "template(Body) body(Body) color", "current|current|\"#FF4A3D\"", "{ com.star4droid.template.d3.Batch3D _b = " + BT + "of(%1$s); if(_b != null) _b.setTint(%2$s, String.valueOf(%3$s)); }",
+				"Set batch tint of element", "اضبط لون العنصر في الدفعة",
+				"Colors one element drawn by a batch (a team color): pick the batch's model element, the element and the color.",
+				"يلوّن عنصراً واحداً ترسمه الدفعة (لون فريق): اختر عنصر مجسم الدفعة، ثم العنصر، ثم اللون.");
+		String CV = "com.star4droid.template.d3.Canvas3D.";
+		fd("canvas", "canvas name", "اسم اللوحة");
+		fd("size", "size", "الحجم");
+		fd("z1", "from z", "من z");
+		st("canvasMake3D", "canvas size x1 z1 x2 z2 color", "\"fog\"|128|-50|-50|50|50|\"#000000DD\"", CV + "get(String.valueOf(%1$s), " + i(2) + ", " + i(2) + ").map(" + f(3) + ", " + f(4) + ", " + f(5) + ", " + f(6) + ").fill(String.valueOf(%7$s));",
+				"Make paint canvas", "أنشئ لوحة رسم",
+				"A picture the game paints while it runs: its size in pixels, the part of the ground it covers (two opposite corners, x and z) and the color it starts with. For fog of war start dark: #000000DD.",
+				"صورة ترسمها اللعبة أثناء التشغيل: حجمها بالبكسل، وجزء الأرض الذي تغطيه (ركنان متقابلان، x و z)، ولون البداية. لضباب الحرب ابدأ بلون داكن: #000000DD.");
+		st("canvasShow3D", "canvas body(Body)", "\"fog\"|current", CV + "get(String.valueOf(%1$s)).showOn(%2$s);",
+				"Show canvas on element", "اعرض اللوحة على عنصر",
+				"Shows the painted picture on a 3D element, see-through where the picture is: a flat plane a little above the map for fog of war.",
+				"يعرض الصورة المرسومة على عنصر ثلاثي الأبعاد، شفافة حيث تكون الصورة شفافة: سطح مستوٍ فوق الخريطة قليلاً لضباب الحرب.");
+		st("canvasFill3D", "canvas color", "\"fog\"|\"#000000DD\"", CV + "get(String.valueOf(%1$s)).fill(String.valueOf(%2$s));",
+				"Fill canvas", "املأ اللوحة",
+				"Paints the whole picture with one color (#00000000 = clear).", "يلوّن الصورة كلها بلون واحد (#00000000 = شفاف).");
+		st("canvasCircle3D", "canvas x z radius color", "\"fog\"|0|0|12|\"#00000000\"", CV + "get(String.valueOf(%1$s)).softCircle(" + f(2) + ", " + f(3) + ", " + f(4) + ", String.valueOf(%5$s));",
+				"Paint soft circle on canvas", "ارسم دائرة ناعمة على اللوحة",
+				"Paints a circle with a soft edge around a ground point. With the clear color #00000000 it opens a hole in the fog around a unit.",
+				"يرسم دائرة بحافة ناعمة حول نقطة على الأرض. باللون الشفاف #00000000 يفتح ثغرة في الضباب حول وحدة.");
+		rp("canvas ___ cover at ___ ___", CV + "get(String.valueOf(%1$s)).alphaAt(" + "(float)(%2$s), (float)(%3$s))", 'n', "tnn", "تغطية اللوحة ___ عند ___ ___",
+				"How much the picture covers a ground point (x, z): 0 = clear, 1 = fully covered. To hide enemies standing in the fog.", "مقدار تغطية الصورة لنقطة على الأرض (x و z): 0 = مكشوفة، 1 = مغطاة تماماً. لإخفاء الأعداء الواقفين في الضباب.");
+		String D = "com.star4droid.template.d3.Draw3D.";
+		fd("width", "width", "العرض");
+		fd("color", "color", "اللون");
+		fd("glow", "glowing", "متوهج");
+		fd("x2", "to x", "إلى x");
+		fd("y2", "to y", "إلى y");
+		fd("z2", "to z", "إلى z");
+		st("drawLine3D", "x y z x2 y2 z2 width color seconds glow", "0|1|0|5|1|0|0.2|\"#FFD54F\"|0.3|true", D + "line(" + f(1) + ", " + f(2) + ", " + f(3) + ", " + f(4) + ", " + f(5) + ", " + f(6) + ", " + f(7) + ", String.valueOf(%8$s), " + f(9) + ", (boolean)(%10$s));",
+				"Draw line / beam", "ارسم خطاً أو شعاعاً",
+				"A line between two points of the 3D world that always faces the camera, for some seconds (0 = this frame only). Glowing = a bright beam (laser, lightning, tracer).",
+				"خط بين نقطتين في العالم ثلاثي الأبعاد يواجه الكاميرا دائماً، لعدد من الثواني (0 = هذا الإطار فقط). متوهج = شعاع ساطع (ليزر، برق، طلقة).");
+		st("drawRing3D", "x y z radius width color seconds", "0|0|0|3|0.25|\"#6FFF9A\"|1", D + "ring(" + f(1) + ", " + f(2) + ", " + f(3) + ", " + f(4) + ", " + f(5) + ", String.valueOf(%6$s), " + f(7) + ");",
+				"Draw ring on the ground", "ارسم حلقة على الأرض",
+				"A flat ring on the ground around a point for some seconds: a range circle, an order marker, a shock wave.",
+				"حلقة مسطحة على الأرض حول نقطة لعدد من الثواني: دائرة مدى، علامة أمر، موجة صدمة.");
+		st("drawDisc3D", "x y z radius color seconds", "0|0|0|3|\"#000000AA\"|5", D + "disc(" + f(1) + ", " + f(2) + ", " + f(3) + ", " + f(4) + ", String.valueOf(%5$s), " + f(6) + ");",
+				"Draw soft mark on the ground", "ارسم علامة ناعمة على الأرض",
+				"A round mark that is strong in the middle and fades to its edge, for some seconds: a scorch mark, a glow, a puddle.",
+				"علامة دائرية قوية في الوسط وتتلاشى نحو الحافة، لعدد من الثواني: أثر انفجار، وهج، بقعة.");
+		st("ringOn3D", "body(Body) radius width color", "current|1.2|0.15|\"#6FFF9A\"", D + "ringOn(%1$s, " + f(2) + ", " + f(3) + ", String.valueOf(%4$s));",
+				"Show ring under element", "أظهر حلقة تحت عنصر",
+				"A ring on the ground that follows the element until \"Remove marks of element\": a selected unit.",
+				"حلقة على الأرض تتبع العنصر حتى بلوك \"أزل علامات العنصر\": وحدة محددة.");
+		st("shadowOn3D", "body(Body) radius color", "current|1|\"#00000088\"", D + "discOn(%1$s, " + f(2) + ", String.valueOf(%3$s));",
+				"Show round shadow under element", "أظهر ظلاً دائرياً تحت عنصر",
+				"A soft dark disc that follows the element: a very cheap shadow for many units (turn real shadows off for them).",
+				"قرص داكن ناعم يتبع العنصر: ظل رخيص جداً لوحدات كثيرة (أطفئ الظلال الحقيقية لها).");
+		st("trailOn3D", "body(Body) width color seconds glow", "current|0.3|\"#FFFFFFAA\"|0.6|false", D + "trailOn(%1$s, " + f(2) + ", String.valueOf(%3$s), " + f(4) + ", (boolean)(%5$s));",
+				"Show trail behind element", "أظهر ذيلاً خلف عنصر",
+				"A ribbon left behind the moving element that fades after some seconds: rockets, swords, fast cars.",
+				"شريط يتركه العنصر المتحرك خلفه ويتلاشى بعد ثوانٍ: صواريخ، سيوف، سيارات سريعة.");
+		st("clearMarks3D", "body(Body)", "current", D + "clearOn(%1$s);",
+				"Remove marks of element", "أزل علامات العنصر",
+				"Removes the rings, shadows and trails that follow the element.",
+				"يزيل الحلقات والظلال والذيول التي تتبع العنصر.");
+		dims = BOTH;
+		String UL = "com.star4droid.template.ui.UIList.", UH = "(com.star4droid.template.Items.UIHolder)(Object)";
+		fd("holder", "UI holder", "حامل الواجهة");
+		fd("rowId", "row widget id", "معرّف عنصر الصف");
+		fd("table", "table", "الجدول");
+		fd("count", "count", "العدد");
+		st("uiListFill", "holder(Body) rowId count", "current|\"row\"|5", UL + "fill(" + UH + "%1$s, String.valueOf(%2$s), " + i(3) + ");",
+				"Repeat UI row", "كرّر صف الواجهة",
+				"Shows this many copies of a widget designed once in the UI Maker (with everything inside it): a list, a shop grid, a level picker. The widgets of copy n get the designed id + _n (title_0, title_1...). Put the row in a Linear layout, a Grid or a Scroll view.",
+				"يعرض هذا العدد من نسخ عنصر صُمِّم مرة واحدة في صانع الواجهات (بكل ما بداخله): قائمة، شبكة متجر، اختيار مراحل. عناصر النسخة n تأخذ المعرّف المصمَّم + _n (مثل title_0 و title_1). ضع الصف في تخطيط خطي أو شبكة أو عرض قابل للتمرير.");
+		st("uiListTable", "holder(Body) rowId table", "current|\"row\"|\"units\"", UL + "fillFromTable(" + UH + "%1$s, String.valueOf(%2$s), String.valueOf(%3$s));",
+				"Fill UI list from table", "املأ قائمة الواجهة من جدول",
+				"One copy of the row for every row of a data table (data/NAME.csv). Inside each copy, a widget whose id equals a column name shows that cell: a label its text, an image its picture.",
+				"نسخة من الصف لكل صف في جدول بيانات (data/NAME.csv). داخل كل نسخة، العنصر الذي معرّفه يساوي اسم عمود يعرض تلك الخانة: النص للملصق، والصورة لعنصر الصورة.");
+		rp("UI id ___ of row ___", UL + "idOf(String.valueOf(%1$s), (int)(%2$s))", 't', "tn", "معرّف الواجهة ___ للصف ___",
+				"The id of a widget inside a repeated row (name + _ + row number, from 0), for the UI blocks.", "معرّف عنصر داخل صف مكرر (الاسم + _ + رقم الصف، من 0) لبلوكات الواجهة.");
+		String SH = "com.star4droid.template.d3.UserShader.";
+		fd("gname", "value name", "اسم القيمة");
+		st("shaderGlobal", "gname value", "\"wind\"|1", SH + "setGlobal(String.valueOf(%1$s), " + f(2) + ");",
+				"Set shared shader value", "اضبط قيمة مشتركة للمظللات",
+				"A number every shader of the project can read: declare uniform float u_NAME; in the shader code and set it here once (wind, danger, time of day).",
+				"رقم يستطيع كل مظلل في المشروع قراءته: عرّف uniform float u_NAME; في كود المظلل واضبطه هنا مرة واحدة (رياح، خطر، وقت اليوم).");
+		dims = SceneDims.D3;
+		st("canvasToShaders3D", "canvas", "\"fog\"", "com.star4droid.template.d3.Canvas3D.get(String.valueOf(%1$s)).showToShaders();",
+				"Show canvas to shaders", "اعرض اللوحة للمظللات",
+				"Lets shaders read the painted picture by place in the world. Give the built-in shader fogofwar to the ground and the units: they darken where the canvas covers them, with no sheet over the map.",
+				"يجعل المظللات تقرأ الصورة المرسومة حسب المكان في العالم. أعطِ المظلل الجاهز fogofwar للأرض والوحدات: تُعتَّم حيث تغطيها اللوحة، بلا سطح فوق الخريطة.");
+		fd("contrast", "contrast", "التباين");
+		fd("saturation", "saturation", "التشبع");
+		fd("warmth", "warmth", "الدفء");
+		fd("filmic", "soft highlights", "نعومة الإضاءة العالية");
+		st("mirror3D", "body(Body)", "current", "com.star4droid.template.d3.B3.setMirror(%1$s);",
+				"Make element the scene mirror", "اجعل العنصر مرآة المشهد",
+				"A real reflection of the scene on one level surface: a polished floor, a wet street, a calm lake. Give that element the built-in shader mirror (u_reflect 0..1 = strength, u_blur 0..1). One mirror per scene; it costs about half a frame more.",
+				"انعكاس حقيقي للمشهد على سطح مستوٍ واحد: أرضية مصقولة أو شارع مبلل أو بحيرة هادئة. أعطِ ذلك العنصر المظلل الجاهز mirror (القيمة u_reflect من 0 إلى 1 للقوة و u_blur من 0 إلى 1 للضبابية). مرآة واحدة لكل مشهد، وتكلف نحو نصف إطار إضافي.");
+		st("mirrorOff3D", "", "", "com.star4droid.template.d3.B3.setMirror(null);",
+				"Turn scene mirror off", "أوقف مرآة المشهد",
+				"Stops drawing the reflection (a low graphics setting, or a level without a mirror).",
+				"يوقف رسم الانعكاس (إعداد رسوميات منخفض أو مرحلة بلا مرآة).");
+		st("look3D", "contrast saturation warmth filmic", "1.1|1.15|0.1|0.5", "com.star4droid.template.d3.B3.setLook(" + f(1) + ", " + f(2) + ", " + f(3) + ", " + f(4) + ");",
+				"Set picture look", "اضبط مظهر الصورة",
+				"Colors of the whole 3D picture, with or without a screen effect: contrast and saturation (1 = unchanged), warmth from -1 cold to 1 warm, soft highlights 0..1 (a film-like curve).",
+				"ألوان الصورة ثلاثية الأبعاد كلها، مع تأثير شاشة أو بدونه: التباين والتشبع (1 = بلا تغيير)، الدفء من -1 بارد إلى 1 دافئ، ونعومة الإضاءة العالية من 0 إلى 1 (منحنى سينمائي).");
+		dims = BOTH;
+		String NA = "com.star4droid.template.nav.NavAreas.";
+		fd("area", "area number", "رقم المنطقة");
+		fd("height", "height", "الارتفاع");
+		fd("terrain", "terrain", "التضاريس");
+		st("navAreaRect", "x1 y1 x2 y2 area grid", "0|0|200|200|1|\"\"", NA + "setRect(%6$s, " + f(1) + ", " + f(2) + ", " + f(3) + ", " + f(4) + ", " + i(5) + ");",
+				"Set ground area of cells", "اضبط نوع أرض الخانات",
+				"Gives a kind of ground (area 0..15: 0 ordinary, and for example 1 water, 2 road) to the cells of the Path grid inside a rectangle. Group walkers limited to some areas only use those (boats on water, cars on roads).",
+				"يعطي نوع أرض (منطقة 0..15: 0 عادية، ومثلاً 1 ماء، 2 طريق) لخانات شبكة المسارات داخل مستطيل. المشاة ضمن مجموعة المحدودون بمناطق معينة يستخدمونها فقط (قوارب على الماء، سيارات على الطرق).");
+		dims = SceneDims.D3;
+		st("navAreaBelow", "terrain(Body) height area grid", "current|0|1|\"\"", NA + "markBelowHeight(%4$s, %1$s, " + f(2) + ", " + i(3) + ");",
+				"Set area of cells below height", "اضبط منطقة الخانات تحت ارتفاع",
+				"Gives an area to every cell of the Path grid whose terrain is lower than a height: the water of a whole map in one block.",
+				"يعطي منطقة لكل خانة في شبكة المسارات تضاريسها أدنى من ارتفاع معين: ماء الخريطة كلها ببلوك واحد.");
+		dims = BOTH;
+		rp("count with tag ___", G + "Query.count(String.valueOf(%1$s))", 'n', "t", "عدد أصحاب الوسم ___", "How many living elements carry the tag.", "كم عنصراً حياً يحمل الوسم.");
+		rp("nearest element to ___ with tag ___", G + "Query.nearest(%1$s, String.valueOf(%2$s))", 'n', "et", "الأقرب إلى ___ بالوسم ___", "The closest living element with the tag (nothing when there is none).", "أقرب عنصر حي يحمل الوسم (لا شيء إن لم يوجد).");
+		rp("table ___ row ___ text of ___", G + "Tables.text(String.valueOf(%1$s), String.valueOf(%2$s), String.valueOf(%3$s))", 't', "ttt", "الجدول ___ الصف ___ نص ___",
+				"A cell of the data table data/NAME.csv as text: table name, row name (first column), column name.", "خانة من جدول البيانات data/NAME.csv كنص: اسم الجدول، اسم الصف (العمود الأول)، اسم العمود.");
+		rp("table ___ row ___ number of ___", G + "Tables.number(String.valueOf(%1$s), String.valueOf(%2$s), String.valueOf(%3$s))", 'n', "ttt", "الجدول ___ الصف ___ رقم ___",
+				"A cell of a data table as a number (0 when empty). Rows with an inherits column take empty cells from the row named there.", "خانة من جدول بيانات كرقم (0 إن كانت فارغة). الصف الذي له عمود inherits يأخذ خاناته الفارغة من الصف المسمى فيه.");
+		rp("rows in table ___", G + "Tables.rowCount(String.valueOf(%1$s))", 'n', "t", "عدد صفوف الجدول ___", "How many rows the data table has.", "كم صفاً في جدول البيانات.");
+		rp("name of row ___ in table ___", G + "Tables.rowAt(String.valueOf(%2$s), (int)(%1$s))", 't', "nt", "اسم الصف ___ في الجدول ___", "Name of the n-th row (from 0): to walk a table with a repeat block.", "اسم الصف رقم n (من 0): للمرور على جدول ببلوك تكرار.");
+		rp("___ has tag ___", G + "Tags.has(%1$s, String.valueOf(%2$s))", 'b', "et", "___ له الوسم ___", "True when the element carries the tag.", "صحيح عندما يحمل العنصر الوسم.");
 		s = null;
 	}
 }

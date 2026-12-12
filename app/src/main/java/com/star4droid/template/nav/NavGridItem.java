@@ -55,6 +55,7 @@ public class NavGridItem extends Actor implements PlayerItem {
 		grid.diagonal = def.Diagonal;
 		grid.cutCorners = def.Cut_Corners;
 		grid.decode(def.Cells);
+		NavAreas.decode(grid, def.Areas);
 		grid.setAgentSize(def.Agent_Size);
 		float k = is3D ? 1 : StageImp.WORLD_SCALE;
 		setBounds(def.x * k, (is3D ? def.z : def.y) * k, def.width * k, def.height * k);

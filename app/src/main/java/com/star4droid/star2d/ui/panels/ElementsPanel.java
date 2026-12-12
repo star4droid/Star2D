@@ -90,7 +90,19 @@ public class ElementsPanel implements PanelHost.Panel {
         empty.setGravity(Gravity.CENTER);
         empty.setPadding(0, Ui.dp(c, 30), 0, 0);
         col.addView(empty, Ui.matchWrap());
-        list = new RecyclerView(c);
+        // always an exact width: inside the horizontal scroll the list is measured with an UNSPECIFIED width, and then each row
+        // took its own content width (rows of different widths, names and buttons out of line)
+        list = new RecyclerView(c) {
+            @Override
+            protected void onMeasure(int wSpec, int hSpec) {
+                if (MeasureSpec.getMode(wSpec) != MeasureSpec.EXACTLY) {
+                    int view = Math.max(MeasureSpec.getSize(wSpec), hscroll != null ? hscroll.getWidth() : 0);
+                    int w = Math.max(view, neededWidth(getContext()));
+                    wSpec = MeasureSpec.makeMeasureSpec(w, MeasureSpec.EXACTLY);
+                }
+                super.onMeasure(wSpec, hSpec);
+            }
+        };
         list.setLayoutManager(new LinearLayoutManager(c));
         list.setAdapter(adapter);
         // expand / collapse: the rows fade in / out and the ones below slide (insert / remove range, no full rebuild)
@@ -147,13 +159,17 @@ public class ElementsPanel implements PanelHost.Panel {
 
     private android.widget.HorizontalScrollView hscroll;
 
+    private int neededWidth(Context c) {
+        int maxDepth = 0;
+        for (Bridge.ItemInfo i : shown) maxDepth = Math.max(maxDepth, Math.min(i.depth, 30));
+        return Ui.dp(c, 8) + maxDepth * Ui.dp(c, 18) + Ui.dp(c, 26 + 32 + 14 + 170 + 38 * 3);
+    }
+
     /** Width a row needs at the deepest shown level (indent, arrow, icon, a readable name, eye, lock, menu). */
     private void fitWidth() {
         if (hscroll == null || list == null) return;
         Context c = list.getContext();
-        int maxDepth = 0;
-        for (Bridge.ItemInfo i : shown) maxDepth = Math.max(maxDepth, Math.min(i.depth, 30));
-        int need = Ui.dp(c, 8) + maxDepth * Ui.dp(c, 18) + Ui.dp(c, 26 + 32 + 14 + 170 + 38 * 3);
+        int need = neededWidth(c);
         int view = hscroll.getWidth();
         if (view <= 0) return;
         int w = Math.max(view, need);

@@ -43,6 +43,8 @@ public class star2dApp extends Application {
     		@Override
     		public void onAppNotResponding(ANRError error) {
         		// record it only: killing the app here closed it silently (lost work) whenever the UI was busy for a few seconds
+				// a UI thread that waits for messages is idle, not stuck: the system froze the app in the background and the watchdog woke up late
+				if (uiThreadIdle(error)) return;
 				com.star4droid.star2d.logs.Logs.editorError("not_responding", "The UI thread did not respond for 7 seconds", error);
 				//ExceptionHandler.saveException(error, new CrashManager());
     		}
@@ -72,5 +74,17 @@ public class star2dApp extends Application {
 		super.onCreate();
 		// SUDA3D: re-send Google Play purchases the server has not confirmed yet (it credits + consumes them)
 		try { com.star4droid.star2d.suda.SudaBilling.recover(this); } catch (Throwable ignored) {}
+	}
+
+	/** True when the UI thread of the report (or right now) is waiting in the message queue. */
+	static boolean uiThreadIdle(Throwable error) {
+		try {
+			Throwable main = error == null ? null : error.getCause();
+			StackTraceElement[] st = main != null && main.getStackTrace().length > 0 ? main.getStackTrace()
+					: android.os.Looper.getMainLooper().getThread().getStackTrace();
+			for (int i = 0; i < st.length && i < 3; i++)
+				if ("nativePollOnce".equals(st[i].getMethodName())) return true;
+		} catch (Throwable ignored) {}
+		return false;
 	}
 }

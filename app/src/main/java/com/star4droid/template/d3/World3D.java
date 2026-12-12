@@ -227,14 +227,22 @@ public class World3D implements Disposable {
 		postEffect = str(p, "Post Effect", "NONE").toUpperCase();
 		postParams = str(p, "Post Params", "");
 		PostFx3D.amount = 1f; // every scene starts at full strength ("amount=0.5" in Post Params)
+		PostFx3D.resetLook();
 		for (String part : postParams.split(";")) {
 			int eq = part.indexOf('=');
-			if (eq > 0 && "amount".equalsIgnoreCase(part.substring(0, eq).trim())) {
-				try {
-					PostFx3D.amount = Float.parseFloat(part.substring(eq + 1).trim());
-				} catch (Exception ignored) {
-				}
+			if (eq <= 0) continue;
+			String key = part.substring(0, eq).trim().toLowerCase();
+			float val;
+			try {
+				val = Float.parseFloat(part.substring(eq + 1).trim());
+			} catch (Exception ignored) {
+				continue;
 			}
+			if ("amount".equals(key)) PostFx3D.amount = val;
+			else if ("contrast".equals(key)) PostFx3D.contrast = val;
+			else if ("saturation".equals(key)) PostFx3D.saturation = val;
+			else if ("warmth".equals(key)) PostFx3D.warmth = val;
+			else if ("filmic".equals(key)) PostFx3D.filmic = val;
 		}
 		Shaders3D.toonBands = num(p, "Toon Bands", 3);
 		exposure = num(p, "Exposure", 1f);
@@ -613,6 +621,21 @@ public class World3D implements Disposable {
 	 */
 	public void render(Camera cam, int w, int h, boolean main) {
 		drawing = this;
+		if (main && !editor) {
+			try {
+				Reflect3D.capture(this, cam, w, h);
+			} catch (Throwable t) {
+				Gdx.app.error("Star2D-3D", "reflection: " + t);
+			}
+			drawing = this;
+		}
+		if (main) {
+			try {
+				Canvas3D.upload();
+			} catch (Throwable t) {
+				Gdx.app.error("Star2D-3D", "canvas: " + t);
+			}
+		}
 		ensureBatches();
 		ensureShadow();
 		if (!editor) Quality3D.apply();
@@ -623,6 +646,7 @@ public class World3D implements Disposable {
 			Object3D o = objects.get(i);
 			o.sync();
 			if (!o.isVisible() || o.instance == null) continue;
+			if (!editor && Gdx.graphics.getFrameId() - o.batchedFrame <= 2) continue; // drawn by a batch
 			o.center(tmp);
 			float maxD = o.def.Draw_Distance > 0 ? o.def.Draw_Distance : (o.water != null || "TERRAIN".equals(o.def.Mesh) ? viewDist * 4 : viewDist);
 			float dist = tmp.dst(cam.position) - o.radius;
@@ -648,6 +672,7 @@ public class World3D implements Disposable {
 					if (o.terrain != null && o.terrain.foliage != null && o.isVisible() && o.instance != null)
 						o.terrain.foliage.renderShadows(shadowBatch, shadowLight.getCamera(), center, shadowDistance, o);
 					if (!o.isVisible() || o.instance == null || !o.def.Cast_Shadows || o.water != null || o.def.Opacity <= 0.5f) continue;
+					if (!editor && Gdx.graphics.getFrameId() - o.batchedFrame <= 2) continue;
 					if (o.position.dst(center) - o.radius > shadowDistance) continue;
 					if (o.terrain != null) o.terrain.cull(shadowLight.getCamera(), o.instance, o.transform, o.scale);
 					shadowBatch.render(o.instance);
@@ -663,7 +688,7 @@ public class World3D implements Disposable {
 			}
 			shadowLight.end();
 		}
-		boolean useFbo = main && !editor && !fboFailed && (Quality3D.renderScale < 0.999f || (!"NONE".equals(postEffect) && Quality3D.postEffects));
+		boolean useFbo = main && !editor && !fboFailed && (Quality3D.renderScale < 0.999f || ((!"NONE".equals(postEffect) || PostFx3D.grading()) && Quality3D.postEffects));
 		int fw = w, fh = h;
 		if (useFbo) {
 			fw = Math.max(16, (int) (w * Quality3D.renderScale));
@@ -687,6 +712,8 @@ public class World3D implements Disposable {
 				fh = h;
 			} else fbo.begin();
 		}
+		UserShader.targetW = fw;
+		UserShader.targetH = fh;
 		if (main) Gdx.gl.glViewport(0, 0, fw, fh);
 		// sky
 		Gdx.gl.glClearColor(skyBottom.r, skyBottom.g, skyBottom.b, 1f);
@@ -726,11 +753,23 @@ public class World3D implements Disposable {
 			}
 			Outline3D.free(outlines);
 		}
+		// batched copies asked by the game (nothing to do when there are none)
+		try {
+			Batch3D.renderAll(this, cam);
+		} catch (Throwable t) {
+			Gdx.app.error("Star2D-3D", "batch: " + t);
+		}
 		// particle effects: after the solid elements, depth tested, without depth writes
 		try {
 			Particles3D.renderAll(cam, objects, editor);
 		} catch (Throwable t) {
 			Gdx.app.error("Star2D-3D", "particles: " + t);
+		}
+		// lines, trails and ground marks asked by the game (nothing to do when there are none)
+		try {
+			Draw3D.renderAll(this, cam, main);
+		} catch (Throwable t) {
+			Gdx.app.error("Star2D-3D", "shapes: " + t);
 		}
 		if (useFbo) {
 			fbo.end();
@@ -1093,6 +1132,10 @@ public class World3D implements Disposable {
 	}
 
 	public void dispose() {
+		Draw3D.dispose(this);
+		Canvas3D.disposeAll();
+		Batch3D.dispose(this);
+		Reflect3D.dispose(this);
 		if (!editor) {
 			Tween3D.clear();
 			Sounds3D.stopAll(); // engine loops, ambient hums, footsteps, B3 sounds: nothing plays after the scene is closed

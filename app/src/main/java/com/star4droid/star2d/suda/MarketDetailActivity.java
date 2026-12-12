@@ -166,11 +166,74 @@ public class MarketDetailActivity extends Activity {
                         } catch (Exception e) { runOnUiThread(() -> Ui.toast(this, Social.err(e))); }
                     })), Ui.margins(fullW(), this, 0, 10, 0, 0));
         }
+        if (Suda3D.isMod(this)) {
+            // review (when the admin turned review on) and delete, straight from the app
+            String st = Suda3D.str(m, "status");
+            if ("pending".equals(st) || "rejected".equals(st)) {
+                actions.addView(Ui.button(this, R.drawable.ic_s2_checkmark, Tr.t("mk_approve", "Approve and publish"), true, v -> review(true, null)),
+                        Ui.margins(fullW(), this, 0, 10, 0, 0));
+            }
+            if ("pending".equals(st)) {
+                actions.addView(Ui.button(this, R.drawable.ic_s2_dismiss_circle, Tr.t("mk_reject", "Reject"), false, v ->
+                        reasonDialog(Tr.t("mk_reject", "Reject"), true, r -> review(false, r))), Ui.margins(fullW(), this, 0, 10, 0, 0));
+            }
+            actions.addView(Ui.button(this, R.drawable.ic_s2_delete, Tr.t("mk_mod_delete", "Delete from the Market"), false, v ->
+                    reasonDialog(Tr.t("mk_mod_delete", "Delete from the Market"), false, this::modDelete)), Ui.margins(fullW(), this, 0, 10, 0, 0));
+        }
         if (!mine) actions.addView(Ui.button(this, R.drawable.ic_s2_flag, Tr.t("sc_report", "Report"), false, v -> PostView.reportDialog(this, "project", id)), Ui.margins(fullW(), this, 0, 10, 0, 0));
         col.addView(actions, Ui.margins(Ui.matchWrap(), this, 0, 20, 0, 0));
         sv.addView(col);
         root.addView(sv, new LinearLayout.LayoutParams(-1, 0, 1));
         SudaUi.setup(this, root);
+    }
+
+    interface OnText { void on(String s); }
+
+    /** A reason for the owner (required to reject, optional to delete). */
+    private void reasonDialog(String title, boolean required, OnText ok) {
+        android.widget.EditText e = Ui.input(this, "", Tr.t("mk_reason_hint", "Reason (the owner sees it)"));
+        e.setSingleLine(false);
+        e.setMinLines(2);
+        android.widget.FrameLayout box = new android.widget.FrameLayout(this);
+        box.setPadding(Ui.dp(this, 20), Ui.dp(this, 6), Ui.dp(this, 20), 0);
+        box.addView(e);
+        AlertDialog d = new AlertDialog.Builder(this).setTitle(title)
+                .setMessage(required ? null : Tr.t("mk_mod_delete_q", "The game, its files and pictures are deleted for good."))
+                .setView(box)
+                .setPositiveButton(title, null)
+                .setNegativeButton(Tr.t("cancel", "Cancel"), null).create();
+        d.setOnShowListener(x -> d.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+            String r = e.getText().toString().trim();
+            if (required && r.isEmpty()) { e.setError(Tr.t("ct_reason_needed", "Write the reason")); return; }
+            d.dismiss();
+            ok.on(r);
+        }));
+        d.show();
+        com.star4droid.star2d.ui.Ui.fitDialog(d);
+    }
+
+    private void review(boolean approve, String reason) {
+        Suda3D.IO.execute(() -> {
+            try {
+                JsonObject fresh = MarketApi.review(this, id, approve, reason);
+                MarketActivity.dirty = true;
+                runOnUiThread(() -> {
+                    Ui.toast(this, approve ? Tr.t("mk_approved", "Published") : Tr.t("mk_rejected_done", "Rejected. The owner was told the reason."));
+                    if (fresh != null && fresh.has("id")) { m = fresh; getIntent().putExtra("json", fresh.toString()); }
+                    recreate();
+                });
+            } catch (Exception e) { runOnUiThread(() -> Ui.toast(this, Social.err(e))); }
+        });
+    }
+
+    private void modDelete(String reason) {
+        Suda3D.IO.execute(() -> {
+            try {
+                MarketApi.modDelete(this, id, reason);
+                MarketActivity.dirty = true;
+                runOnUiThread(() -> { Ui.toast(this, Tr.t("mk_deleted", "Deleted")); finish(); });
+            } catch (Exception e) { runOnUiThread(() -> Ui.toast(this, Social.err(e))); }
+        });
     }
 
     private static LinearLayout.LayoutParams fullW() {
@@ -369,6 +432,16 @@ public class MarketDetailActivity extends Activity {
             long cid = (long) Suda3D.num(ct, "id", 0);
             t.setOnClickListener(v -> startActivity(new Intent(this, ContestActivity.class).putExtra("id", cid)));
             extraBox.addView(t, Ui.margins(new LinearLayout.LayoutParams(-2, -2), this, 0, 10, 0, 0));
+        }
+        String st = Suda3D.str(m, "status");
+        if ((mine || Suda3D.isMod(this)) && ("pending".equals(st) || "rejected".equals(st))) {
+            boolean rej = "rejected".equals(st);
+            String note = Suda3D.str(m, "review_note");
+            String tx = rej ? Tr.t("mk_rejected", "Not approved") + (note.isEmpty() ? "" : ": " + note)
+                    : Tr.t("mk_pending_note", "Awaiting review: it shows in the Market after a moderator approves it.");
+            TextView sp = ContestUi.pill(this, rej ? R.drawable.ic_s2_dismiss_circle : R.drawable.ic_s2_clock, rej ? 0xFFF87171 : 0xFFFFB74D, tx, 12.5f);
+            sp.setSingleLine(false);
+            extraBox.addView(sp, Ui.margins(Ui.matchWrap(), this, 0, 10, 0, 0));
         }
         if (mine && Suda3D.bool(m, "locked")) {
             TextView lk = ContestUi.pill(this, R.drawable.ic_s2_lock, 0xFFFBBF24, Tr.t("mk_locked", "In a contest being judged: it can be changed after the results."), 12.5f);

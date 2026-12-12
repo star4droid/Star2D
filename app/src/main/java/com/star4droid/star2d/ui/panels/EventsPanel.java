@@ -66,7 +66,7 @@ public class EventsPanel implements PanelHost.Panel {
 
     @Override
     public View[] headerActions(Context c) {
-        return new View[]{Ui.iconButton(c, R.drawable.ic_s2_help, Tr.t("ui_help", "Help"), v -> com.star4droid.star2d.ui.Help.show(c))};
+        return new View[0];
     }
 
     @Override

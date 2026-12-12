@@ -366,32 +366,79 @@ public class ContestActivity extends Activity {
                 List<JsonObject> ok = new ArrayList<>();
                 for (JsonElement e : all) {
                     JsonObject p = e.getAsJsonObject();
-                    if ("published".equals(Suda3D.str(p, "status")) && !"blocks".equals(Suda3D.str(p, "kind"))) ok.add(p);
+                    String st = Suda3D.str(p, "status");
+                    // a game still waiting for the Market's review can enter too (accepting the entry publishes it)
+                    if (("published".equals(st) || "pending".equals(st)) && !"blocks".equals(Suda3D.str(p, "kind"))) ok.add(p);
                 }
                 Ui.ui(() -> pickProject(ok));
             } catch (Exception e) { Ui.ui(() -> Ui.toast(this, Social.err(e))); }
         });
     }
 
+    static final int REQ_UPLOAD = 7301;
+
+    /** Upload a new game to the Market; when it is up, it enters this contest (see onActivityResult). */
+    private void uploadNew() {
+        Intent i = new Intent(this, MarketEditActivity.class).putExtra(MarketEditActivity.EXTRA_RETURN_ID, true);
+        startActivityForResult(i, REQ_UPLOAD);
+    }
+
+    @Override
+    protected void onActivityResult(int req, int res, Intent data) {
+        super.onActivityResult(req, res, data);
+        if (req != REQ_UPLOAD || res != RESULT_OK || data == null) return;
+        long pid = data.getLongExtra("id", 0);
+        if (pid > 0) submit(pid);
+    }
+
     private void pickProject(List<JsonObject> ok) {
-        if (ok.isEmpty()) {
-            com.star4droid.star2d.ui.Ui.fitDialog(new AlertDialog.Builder(this).setTitle(Tr.t("ct_enter", "Enter with your game"))
-                    .setMessage(Tr.t("ct_no_projects", "Publish your game in the store first, then enter it here."))
-                    .setPositiveButton(Tr.t("mk_upload", "Upload a project"), (d, w) -> startActivity(new Intent(this, MarketEditActivity.class)))
-                    .setNegativeButton(Tr.t("cancel", "Cancel"), null).show());
-            return;
-        }
         LinearLayout list = Ui.column(this);
         list.setPadding(Ui.dp(this, 12), Ui.dp(this, 8), Ui.dp(this, 12), Ui.dp(this, 8));
         AlertDialog[] dlg = new AlertDialog[1];
+        // first: upload a new game, then it enters at once
+        {
+            LinearLayout r = Ui.row(this);
+            r.setGravity(Gravity.CENTER_VERTICAL);
+            r.setPadding(Ui.dp(this, 8), Ui.dp(this, 8), Ui.dp(this, 8), Ui.dp(this, 8));
+            r.setBackground(Ui.ripple(0, Ui.dp(this, 12)));
+            android.widget.ImageView up = new android.widget.ImageView(this);
+            up.setImageResource(R.drawable.ic_s2_upload);
+            up.setImageTintList(android.content.res.ColorStateList.valueOf(SudaUi.ORANGE));
+            int pad = Ui.dp(this, 10);
+            up.setPadding(pad, pad, pad, pad);
+            up.setBackground(Ui.rounded(0x33F59E0B, Ui.dp(this, 12), SudaUi.ORANGE, 1));
+            r.addView(up, new LinearLayout.LayoutParams(Ui.dp(this, 44), Ui.dp(this, 44)));
+            LinearLayout tc = Ui.column(this);
+            TextView t1 = MarketUi.line(this, Tr.t("ct_upload_new", "Upload a new project"), 14.5f, SudaUi.ORANGE);
+            t1.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+            tc.addView(t1);
+            TextView t2 = Ui.text(this, Tr.t("ct_upload_new_hint", "Choose one of your projects, then it enters this contest"), 12, Ui.TEXT_3);
+            tc.addView(t2);
+            r.addView(tc, Ui.margins(new LinearLayout.LayoutParams(0, -2, 1), this, 12, 0, 0, 0));
+            r.setContentDescription(Tr.t("ct_upload_new", "Upload a new project"));
+            r.setOnClickListener(v -> { if (dlg[0] != null) dlg[0].dismiss(); uploadNew(); });
+            list.addView(r, Ui.matchWrap());
+        }
+        if (ok.isEmpty()) {
+            TextView none = Ui.text(this, Tr.t("ct_no_projects", "Publish your game in the store first, then enter it here."), 12.5f, Ui.TEXT_3);
+            none.setPadding(Ui.dp(this, 8), Ui.dp(this, 10), Ui.dp(this, 8), Ui.dp(this, 4));
+            list.addView(none, Ui.matchWrap());
+        } else {
+            View sep = new View(this);
+            sep.setBackgroundColor(Ui.BORDER);
+            list.addView(sep, Ui.margins(new LinearLayout.LayoutParams(-1, 1), this, 4, 6, 4, 6));
+        }
         for (JsonObject p : ok) {
             LinearLayout r = Ui.row(this);
             r.setGravity(Gravity.CENTER_VERTICAL);
             r.setPadding(Ui.dp(this, 8), Ui.dp(this, 8), Ui.dp(this, 8), Ui.dp(this, 8));
             r.setBackground(Ui.ripple(0, Ui.dp(this, 12)));
             r.addView(projectIcon(p, 44));
+            LinearLayout nc = Ui.column(this);
             TextView n = MarketUi.line(this, Suda3D.str(p, "name"), 14.5f, Ui.TEXT);
-            r.addView(n, Ui.margins(new LinearLayout.LayoutParams(0, -2, 1), this, 12, 0, 0, 0));
+            nc.addView(n);
+            if ("pending".equals(Suda3D.str(p, "status"))) nc.addView(MarketUi.line(this, Tr.t("mk_pending", "Awaiting review"), 11.5f, 0xFFFFB74D));
+            r.addView(nc, Ui.margins(new LinearLayout.LayoutParams(0, -2, 1), this, 12, 0, 0, 0));
             long pid = (long) Suda3D.num(p, "id", 0);
             r.setOnClickListener(v -> { if (dlg[0] != null) dlg[0].dismiss(); submit(pid); });
             list.addView(r, Ui.matchWrap());

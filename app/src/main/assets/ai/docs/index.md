@@ -4,7 +4,8 @@ Star2D is a 2D game-engine editor on an Android phone (LibGDX + Box2D). Do NOT r
 
 ## Rules
 1. The engine runs ONLY on the phone. Never compile/run/test anywhere else. The editor must stay open on screen.
-2. Blocks first: logic = `events` with `blocks` (user-editable). Java only when no block fits.
+2. Blocks or code, whichever is faster and clearer: blocks for short logic the user will tweak (taps, score, show / hide, a behavior event); Java (scene / body scripts, raw-Java events) for anything longer: loops, lists, AI, math, many elements. Do not force long logic into blocks, and do not avoid blocks for simple things. One script file beats dozens of block events.
+   Work in few calls: `steps {steps:[{tool, args}, ...]}` runs several tools in one round trip (a whole scene: assets, elements, variables, scripts, events, build). It stops at the first error and reports every step.
 3. Batch: many ops per call; every call costs shared quota. Check `status.scene_rev` before re-reading a scene. Change code with `files` search / read `from_line,to_line` / edit (and `events` edit), never by rewriting a file.
 4. Units: editor px, origin BOTTOM-LEFT, y UP, x/y = element's bottom-left corner. Raw Box2D/Java: world = px * 0.25. Names: letters, digits, `_`. FIRST read `status.frame` (orientation + width x height) and keep every element inside it; a new scene copies the project orientation, pass `orientation:'portrait'` to `scenes create` for vertical games.
 4b. Draw order: higher z = on top, UI is not automatically above the world. Background 0, ground 10, actors 20, effects 40, UI box 100, TEXT 110, JOYSTICK 120, never negative.
@@ -36,6 +37,7 @@ Star2D is a 2D game-engine editor on an Android phone (LibGDX + Box2D). Do NOT r
 - `groups`: the GROUP element and `parent`: children follow the parent (world/UI rules), hide/destroy cascade. Before building anything with moving parts (a car with wheels, a HUD panel).
 - `prefabs`: reusable groups of elements saved as files: the `prefabs` tool (create, add, apply, revert, unpack, link), overrides, scripts. Before repeating the same enemy/UI piece.
 - `navigation`: path finding: NAVGRID element (cells, obstacles, static walls), Smart Chase behaviors, Navigation blocks, PathHolder paths and patrols. Before any enemy that must find its way around walls, tap-to-walk, or patrols.
+- `game-tools`: tags on elements, finding elements by place (in a circle, a rectangle, on screen, the nearest), element lists, fixed-step game rules, moving a whole group over a Path grid (Crowd), state machines. Before any game with many units / enemies / pickups handled from code.
 - `timeline`: keyframe animations (timelines/*.s2tl, Timeline panel, record mode) and tween blocks. Before animating doors, coins, menus, cut-scenes.
 - `network`: local Wi-Fi multiplayer: NETWORK element, lobby, synced elements (net property), Network blocks and events. Before any multiplayer game.
 - `java-api`: Java API, file locations, package rules (only for raw Java).

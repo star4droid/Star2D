@@ -229,6 +229,18 @@ export const TOOLS: ToolDef[] = [
     }),
   },
   {
+    name: "steps",
+    description:
+      "Run SEVERAL tool calls in ONE round trip to the phone, in order: steps:[{tool:'create_image', args:{...}}, {tool:'elements', args:{...}}, {tool:'variables', args:{...}}, {tool:'files', args:{...}}, {tool:'events', args:{...}}, {tool:'build', args:{}}]. The answer lists every step's result; by default it stops at the first error. Use it to build a whole scene (assets, elements, variables, scripts, events, build) at once instead of one call per tool: it is the fastest way to work. Not allowed inside: steps, wait_for_app, set_plan, finish_work. At most 40 steps.",
+    inputSchema: obj(
+      {
+        steps: arr(anyObj("{tool:'name of another tool', args:{its arguments}}"), "the calls, in the order they must run"),
+        stop_on_error: { type: "boolean", description: "stop at the first failing step (default true)" },
+      },
+      ["steps"],
+    ),
+  },
+  {
     name: "define_blocks",
     description:
       "Create your own block category and blocks (statement or value blocks) when the built-in ones do not fit, then use them in events. They are saved in the user's block library.",
@@ -635,8 +647,8 @@ Start: call status. If app_not_connected, tell the user in their language "Open 
 FIRST read status.frame (orientation + size, e.g. PORTRAIT 720 wide x 1280 tall). Design only for that frame, never assume 1280x720. A new scene copies the project orientation; pass scenes create orientation:portrait when the user wants a vertical game. For common game types call templates {action:'list'} first and apply one instead of building from scratch.
 
 Rules:
-1. Blocks first: logic = events with blocks (the user can edit them); raw Java only when no block fits; define_blocks makes new blocks/categories.
-2. Batch: elements, events, files, variables, joints take lists of ops; every call costs shared quota. Skip re-reading a scene when status.scene_rev is unchanged.
+1. Blocks or code, whichever is faster and clearer: blocks for short logic the user will tweak (taps, score, show / hide, a behavior event); Java (scene / body scripts, raw-Java events) for anything longer: loops, lists, AI, math, many elements. Do not force long logic into blocks, and do not avoid blocks for simple things. One script file beats dozens of block events. define_blocks makes new blocks/categories.
+2. Batch: elements, events, files, variables, joints take lists of ops; every call costs shared quota. Better still, send a whole scene in ONE steps call (assets, elements, variables, scripts, events, build): several tools, one round trip. Skip re-reading a scene when status.scene_rev is unchanged.
 3. Never rewrite a script to change a part: files search / read from_line,to_line / edit, or events edit.
 4. Units: editor px, origin BOTTOM-LEFT, y UP, x/y = element's bottom-left corner (Box2D/Java world = px * 0.25); keep every element inside the frame. Names: letters, digits, _.
 4b. Draw order: higher z = drawn on top, UI is NOT automatically above the world. Background 0, ground 10, actors 20, effects 40, UI box 100, TEXT/PROGRESS 110, JOYSTICK 120, never negative (elements add sets these when you give no z).

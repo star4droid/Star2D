@@ -1341,9 +1341,13 @@ public class StageImp extends ApplicationAdapter {
 	
 	/** Path finding, timelines / tweens and multiplayer, once per frame (after physics, before OnStep). */
 	private void frameSystems(float dt){
+		if(playing) markActive();
 		try { com.star4droid.template.net.Net.update(this, dt); } catch(Throwable t){ Gdx.app.error("Star2D","network: "+t); }
 		try { com.star4droid.template.anim.Anim.update(this, dt, playing); } catch(Throwable t){ Gdx.app.error("Star2D","animation: "+t); }
 		try { com.star4droid.template.nav.Nav.update(this, dt, playing); } catch(Throwable t){ Gdx.app.error("Star2D","navigation: "+t); }
+		try { com.star4droid.template.nav.Crowd.update(this, dt, playing); } catch(Throwable t){ Gdx.app.error("Star2D","crowd: "+t); }
+		try { com.star4droid.template.game.Pool3D.update(this, dt, playing); } catch(Throwable t){ Gdx.app.error("Star2D","pool: "+t); }
+		try { com.star4droid.template.game.FixedStep.update(this, dt, playing); } catch(Throwable t){ Gdx.app.error("Star2D","fixed step: "+t); }
 	}
 
 	// ---- scene events of the navigation / animation / network systems (the generated scene code overrides the ones with blocks)
@@ -1465,6 +1469,17 @@ public class StageImp extends ApplicationAdapter {
 	
 	private static final java.util.WeakHashMap<Actor,StageImp> OWNERS = new java.util.WeakHashMap<Actor,StageImp>();
 	
+	private static java.lang.ref.WeakReference<StageImp> ACTIVE;
+	/** The scene that is being built or played right now (null before the first one). */
+	public static StageImp active(){
+		java.lang.ref.WeakReference<StageImp> r = ACTIVE;
+		return r == null ? null : r.get();
+	}
+	private void markActive(){
+		java.lang.ref.WeakReference<StageImp> r = ACTIVE;
+		if(r == null || r.get() != this) ACTIVE = new java.lang.ref.WeakReference<StageImp>(this);
+	}
+
 	/** The scene an element belongs to (null when unknown): used by PlayerItem.addBehavior. */
 	public static StageImp of(PlayerItem item){
 		try {
@@ -1473,6 +1488,7 @@ public class StageImp extends ApplicationAdapter {
 	}
 	
 	public void addActor(Actor actor) {
+		markActive();
 	    synchronized(OWNERS){ OWNERS.put(actor,this); }
 	    boolean isUi = false;
 		if(actor instanceof PlayerItem){

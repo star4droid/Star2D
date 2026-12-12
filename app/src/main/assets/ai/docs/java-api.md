@@ -1,6 +1,6 @@
 # Java API (use only when blocks cannot do it)
 
-Blocks first. Raw Java is for: key polling, text alignment, arrays/lists, string work, anything with `final` copies, reading files. Three places for Java:
+Blocks or code, whichever is faster and clearer: blocks for short logic the user will tweak (taps, score, show / hide, a behavior event); Java (scene / body scripts, raw-Java events) for anything longer: loops, lists, AI, math, many elements. Do not force long logic into blocks, and do not avoid blocks for simple things. One script file beats dozens of block events. Raw Java is also the only way for: key polling, text alignment, string work, anything with `final` copies, reading files. Three places for Java:
 
 1. A `codeLine` block or `"java"` in `events` (statements inside an event, no method header).
 2. `scripts/<scene>/<anything>.java`: members (fields and methods) pasted into the scene class. Write them with `files`.

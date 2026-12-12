@@ -92,7 +92,11 @@ public class ProfileActivity extends Activity implements PostView.Host {
         nm.setOnClickListener(null);
         head.addView(nm, Ui.margins(new LinearLayout.LayoutParams(-2, -2), this, 0, 10, 0, 0));
         String joined = Suda3D.str(prof, "joined_at");
-        if (joined.length() >= 10) head.addView(Ui.text(this, Tr.t("sc_joined", "Joined") + " " + joined.substring(0, 10), 12, Ui.TEXT_3));
+        if (joined.length() >= 10) {
+            TextView jt = Ui.text(this, Tr.t("sc_joined", "Joined") + " " + joined.substring(0, 10), 12, Ui.TEXT_3);
+            jt.setGravity(Gravity.CENTER);
+            head.addView(jt, Ui.matchWrap());
+        }
         // public id: shown to everybody, copied with one tap (used to add people as collaborators)
         String uid = Suda3D.str(prof, "uid");
         if (!uid.isEmpty()) head.addView(uidChip(uid), Ui.margins(new LinearLayout.LayoutParams(-2, -2), this, 0, 8, 0, 0));

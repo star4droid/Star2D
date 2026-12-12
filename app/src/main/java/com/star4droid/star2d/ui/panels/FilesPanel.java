@@ -495,6 +495,8 @@ public class FilesPanel implements PanelHost.Panel {
             Bridge.gl(() -> Bridge.app().getFileBrowser().openFontEditor(Gdx.files.absolute(f.getParent()), Gdx.files.absolute(f.getAbsolutePath())));
         } else if ((n.endsWith(".java") || n.endsWith(".njm")) && !logsMode) {
             shell.host().openJava(f.getAbsolutePath());
+        } else if (!logsMode && com.star4droid.star2d.ui.TableEditorDialog.canOpen(f)) {
+            com.star4droid.star2d.ui.TableEditorDialog.show(shell.activity(), f, this::reload);
         } else if (FilePickerDialog.isImage(n)) {
             imagePreview(c, f);
         } else if (com.star4droid.star2d.ui.PagedFileDialog.needsPaging(f)) {
@@ -755,7 +757,7 @@ public class FilesPanel implements PanelHost.Panel {
     private void createMenu(Context c, View anchor) {
         com.star4droid.star2d.ui.IconPopupMenu m = new com.star4droid.star2d.ui.IconPopupMenu(c, anchor);
         m.icon(1, R.drawable.flm_folder_add).icon(2, R.drawable.flm_document_add).icon(3, R.drawable.flm_filmstrip).icon(4, R.drawable.flm_text_font)
-                .icon(5, R.drawable.flm_cube).icon(7, R.drawable.flm_image_edit).icon(8, R.drawable.flm_icons).icon(9, R.drawable.flm_window_new)
+                .icon(5, R.drawable.flm_cube).icon(7, R.drawable.flm_image_edit).icon(8, R.drawable.flm_icons).icon(9, R.drawable.flm_window_new).icon(10, R.drawable.flm_apps_list)
                 .icon(31, R.drawable.flm_code).icon(32, R.drawable.flm_arrow_import).icon(33, R.drawable.flm_apps_list);
         m.getMenu().add(0, 1, 0, Tr.t("folder", "Folder"));
         m.getMenu().add(0, 2, 1, Tr.t("file", "File"));
@@ -765,6 +767,7 @@ public class FilesPanel implements PanelHost.Panel {
         m.getMenu().add(0, 7, 5, Tr.t("bm_menu", "Button Maker"));
         m.getMenu().add(0, 8, 6, Tr.t("icn_title", "Icons"));
         m.getMenu().add(0, 9, 7, Tr.t("uim_new", "New UI (UI Maker)"));
+        m.getMenu().add(0, 10, 8, Tr.t("tbl_new", "Data table (in data)"));
         m.getMenu().add(0, 31, 90, Tr.t("bhv_new", "New behavior"));
         m.getMenu().add(0, 32, 91, Tr.t("bhv_import", "Import behavior (.s2b)"));
         m.getMenu().add(0, 33, 89, Tr.t("pbh_title", "Project behaviors"));
@@ -792,6 +795,24 @@ public class FilesPanel implements PanelHost.Panel {
             }
             if (id == 5) {
                 createPrefab(c);
+                return true;
+            }
+            if (id == 10) {
+                final File data = new File(rootDir, "data");
+                Dialogs.input(c, Tr.t("tbl_new", "Data table (in data)"), Tr.t("name", "Name"), "units", v -> {
+                    if (!v.trim().matches("[A-Za-z0-9_]+")) return Tr.t("ui_bad_char", "Not allowed");
+                    if (new File(data, v.trim() + ".csv").exists()) return Tr.t("ui_name_used", "Name already used");
+                    return null;
+                }, v -> {
+                    File f = new File(data, v.trim() + ".csv");
+                    if (!com.star4droid.star2d.ui.TableEditorDialog.create(f)) {
+                        Ui.toast(c, Tr.t("error", "Error"));
+                        return;
+                    }
+                    dir = data;
+                    reload();
+                    com.star4droid.star2d.ui.TableEditorDialog.show(shell.activity(), f, this::reload);
+                });
                 return true;
             }
             if (id == 7) {

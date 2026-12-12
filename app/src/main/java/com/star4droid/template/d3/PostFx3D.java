@@ -19,6 +19,20 @@ public class PostFx3D implements Disposable {
 	private final ObjectMap<String, ShaderProgram> programs = new ObjectMap<String, ShaderProgram>();
 	/** Strength 0..1 of the effect (blocks). */
 	public static float amount = 1f;
+	/** Color look of the whole 3D picture, on top of any effect: contrast, saturation (1 = unchanged), warmth -1 cold .. 1 warm, filmic 0..1 (soft highlights). */
+	public static float contrast = 1f, saturation = 1f, warmth = 0f, filmic = 0f;
+
+	/** True when the picture needs the color pass even with no effect chosen. */
+	public static boolean grading() {
+		return Math.abs(contrast - 1f) > 0.005f || Math.abs(saturation - 1f) > 0.005f || Math.abs(warmth) > 0.005f || filmic > 0.005f;
+	}
+
+	public static void resetLook() {
+		contrast = 1f;
+		saturation = 1f;
+		warmth = 0f;
+		filmic = 0f;
+	}
 
 	static final String V = "attribute vec4 a_position;\nattribute vec4 a_color;\nattribute vec2 a_texCoord0;\nuniform mat4 u_projTrans;\nvarying vec2 v_uv;\nvoid main(){ v_uv = a_texCoord0; gl_Position = u_projTrans * a_position; }";
 
@@ -50,8 +64,13 @@ public class PostFx3D implements Disposable {
 		ShaderProgram p = programs.get(effect);
 		if (p != null) return p;
 		String b = effect.startsWith("CUSTOM:") ? effect.substring(7) : body(effect);
-		String f = "#ifdef GL_ES\nprecision mediump float;\n#endif\nvarying vec2 v_uv;\nuniform sampler2D u_texture;\nuniform float u_time;\nuniform float u_amount;\nuniform vec2 u_resolution;\n"
-				+ b + "\nvoid main(){ gl_FragColor = post(texture2D(u_texture, v_uv), v_uv); }";
+		String f = "#ifdef GL_ES\nprecision mediump float;\n#endif\nvarying vec2 v_uv;\nuniform sampler2D u_texture;\nuniform float u_time;\nuniform float u_amount;\nuniform vec2 u_resolution;\nuniform vec4 u_look;\n"
+				+ b + "\nvoid main(){ vec4 c = post(texture2D(u_texture, v_uv), v_uv); vec3 k = c.rgb;"
+				+ " k = mix(k, k * (2.51 * k + 0.03) / (k * (2.43 * k + 0.59) + 0.14), u_look.w);" // filmic curve
+				+ " k *= vec3(1.0 + 0.12 * u_look.z, 1.0, 1.0 - 0.12 * u_look.z);" // warm / cold
+				+ " float l = dot(k, vec3(0.3, 0.59, 0.11)); k = mix(vec3(l), k, u_look.y);" // saturation
+				+ " k = (k - 0.5) * u_look.x + 0.5;" // contrast
+				+ " gl_FragColor = vec4(clamp(k, 0.0, 1.0), c.a); }";
 		ShaderProgram.pedantic = false;
 		p = new ShaderProgram(V, f);
 		if (!p.isCompiled()) {
@@ -74,6 +93,7 @@ public class PostFx3D implements Disposable {
 			p.setUniformf("u_time", World3D.time);
 			p.setUniformf("u_amount", amount);
 			p.setUniformf("u_resolution", w, h);
+			p.setUniformf("u_look", contrast, saturation, warmth, filmic);
 		}
 		batch.draw(t, 0, 0, w, h, 0, 0, 1, 1);
 		batch.end();

@@ -1,5 +1,5 @@
-New: Contests. Enter your game, follow its review, see winners and ranking.
+New: Contests. Enter your game, follow its review, see the winners.
 New: Live chat with the Star3D team, with pictures and private projects.
-New: profile ID and links, Market collaborators, 18 new badges.
-New: 3D view gizmo; elements under a 3D camera now move with it.
-Fix: no crash dialog after Android closed the app in the background.
+New: profile ID and links, Market collaborators and review, 18 new badges.
+New: game icon from the phone in Export; 3D view gizmo.
+Fix: elements under a 3D camera move with it; no crash dialog after a background close.

@@ -117,11 +117,51 @@ public class UserShader implements Shader {
 		}
 	}
 
+	// ------------------------------------------------------------------ values shared by every shader
+
+	private static final ObjectMap<String, float[]> GLOBALS = new ObjectMap<String, float[]>();
+	static Texture worldTexture;
+	static Texture reflectTexture;
+	static int targetW = 1, targetH = 1;
+	static final float[] worldRect = {0, 0, 1, 1};
+
+	/**
+	 * A value every user shader can read: declare {@code uniform float u_NAME;} (or vec2 / vec3 / vec4) in the shader and
+	 * set it once here (wind strength, time of day, danger level). An element's own Shader Params of the same name win.
+	 */
+	public static void setGlobal(String name, float... value) {
+		if (name == null || value == null || value.length == 0 || value.length > 4) return;
+		synchronized (GLOBALS) {
+			GLOBALS.put(name.trim(), value.clone());
+		}
+	}
+
+	/** A color as a global vec4 ("#RRGGBBAA"). */
+	public static void setGlobalColor(String name, String hex) {
+		Color c = Materials3D.color(hex, Color.WHITE);
+		setGlobal(name, c.r, c.g, c.b, c.a);
+	}
+
+	/** The picture shaders read with worldTex(worldPos): it covers the ground from (x0, z0) to (x1, z1). null = none. */
+	static void setWorldTexture(Texture t, float x0, float z0, float x1, float z1) {
+		worldTexture = t;
+		worldRect[0] = x0;
+		worldRect[1] = z0;
+		worldRect[2] = x1 == x0 ? x0 + 1 : x1;
+		worldRect[3] = z1 == z0 ? z0 + 1 : z1;
+	}
+
 	// ------------------------------------------------------------------ built-in shaders
 
-	public static final String[] BUILTINS = {"glow", "hologram", "dissolve", "wave", "rim", "toon", "gradient", "pulse", "xray", "flag", "lava", "ghost"};
+	public static final String[] BUILTINS = {"glow", "hologram", "dissolve", "wave", "rim", "toon", "gradient", "pulse", "xray", "flag", "lava", "ghost", "fogofwar", "teamcolor", "mirror"};
 
 	public static String builtin(String n) {
+		if ("mirror".equals(n)) // a level floor or calm water that shows the mirror image of the scene (Reflect3D), stronger at grazing angles
+			return "uniform float u_reflect;\nuniform float u_blur;\nvec4 effect(vec4 color, vec2 uv, vec3 normal, vec3 worldPos){ vec3 base = color.rgb * lambert(normal); if (u_hasReflect < 0.5) return vec4(base, color.a); float k = u_reflect > 0.0 ? u_reflect : 0.5; vec3 v = normalize(u_cameraPos - worldPos); float fres = k * (0.3 + 0.7 * pow(1.0 - clamp(v.y, 0.0, 1.0), 3.0)); vec2 s = gl_FragCoord.xy / u_target; vec2 d = vec2(1.5 + u_blur * 4.0) / u_target; vec3 r = (texture2D(u_reflectTex, s).rgb * 2.0 + texture2D(u_reflectTex, s + vec2(d.x, 0.0)).rgb + texture2D(u_reflectTex, s - vec2(d.x, 0.0)).rgb + texture2D(u_reflectTex, s + vec2(0.0, d.y)).rgb + texture2D(u_reflectTex, s - vec2(0.0, d.y)).rgb) / 6.0; return vec4(mix(base, r, fres), color.a); }";
+		if ("fogofwar".equals(n)) // lit like the rest, darkened where the world picture (a paint canvas shown to shaders) covers the ground
+			return "uniform float u_dark;\nvec4 effect(vec4 color, vec2 uv, vec3 normal, vec3 worldPos){ float f = worldTex(worldPos).a; float k = u_dark > 0.0 ? u_dark : 0.85; return vec4(color.rgb * lambert(normal) * (1.0 - f * k), color.a); }";
+		if ("teamcolor".equals(n)) // paints the team color where the picture is marked: its alpha below 1, or (opaque pictures) its pure-magenta areas
+			return "uniform vec4 u_team;\nvec4 effect(vec4 color, vec2 uv, vec3 normal, vec3 worldPos){ vec3 t = u_team.a > 0.0 ? u_team.rgb : vec3(0.2, 0.45, 1.0); float m = 1.0 - color.a; float mg = clamp((min(color.r, color.b) - color.g) * 2.5, 0.0, 1.0); m = max(m, mg); float l = max(max(color.r, color.g), color.b); vec3 c = mix(color.rgb, t * (0.45 + 0.55 * l), m); return vec4(c * lambert(normal), 1.0); }";
 		if ("glow".equals(n))
 			return "vec4 effect(vec4 color, vec2 uv, vec3 normal, vec3 worldPos){ float p = 0.6 + 0.4 * sin(u_time * 3.0); return vec4(color.rgb * lambert(normal) + color.rgb * p * 0.8, color.a); }";
 		if ("hologram".equals(n))
@@ -213,6 +253,12 @@ public class UserShader implements Shader {
 		sb.append("uniform vec3 u_lightDir;\nuniform vec3 u_lightColor;\nuniform vec3 u_ambient;\nuniform vec3 u_cameraPos;\nuniform vec2 u_resolution;\n");
 		sb.append("varying vec2 v_uv;\nvarying vec3 v_normal;\nvarying vec3 v_worldPos;\n");
 		sb.append("bool hasTexture(){ return u_hasTexture > 0.5; }\n");
+		// a picture laid over the ground of the whole scene (a paint canvas: fog of war, territory), read by world position
+		sb.append("uniform sampler2D u_worldTex;\nuniform float u_hasWorldTex;\nuniform vec4 u_worldRect;\n");
+		sb.append("vec4 worldTex(vec3 p){ if (u_hasWorldTex < 0.5) return vec4(0.0); vec2 q = (p.xz - u_worldRect.xy) / (u_worldRect.zw - u_worldRect.xy); return texture2D(u_worldTex, clamp(q, 0.0, 1.0)); }\n");
+		// the mirror picture of the scene (Reflect3D) and the size of the picture being drawn, for screen-space lookups
+		sb.append("uniform sampler2D u_reflectTex;\nuniform float u_hasReflect;\nuniform vec2 u_target;\n");
+		sb.append("vec3 reflection(){ if (u_hasReflect < 0.5) return vec3(0.0); return texture2D(u_reflectTex, gl_FragCoord.xy / u_target).rgb; }\n");
 		sb.append("vec3 lambert(vec3 n){ return u_ambient + u_lightColor * max(dot(normalize(n), -u_lightDir), 0.0); }\n");
 		for (ObjectMap.Entry<String, float[]> e : p.params) {
 			String u = "u_" + e.key;
@@ -354,6 +400,30 @@ public class UserShader implements Shader {
 			sp.setUniformi("u_texture", context.textureBinder.bind(t));
 			sp.setUniformf("u_hasTexture", 1f);
 		} else sp.setUniformf("u_hasTexture", 0f);
+		Texture rt = reflectTexture;
+		if (rt != null && sp.fetchUniformLocation("u_reflectTex", false) >= 0) {
+			sp.setUniformi("u_reflectTex", context.textureBinder.bind(rt));
+			sp.setUniformf("u_hasReflect", 1f);
+			sp.setUniformf("u_target", Math.max(1, targetW), Math.max(1, targetH));
+		} else if (sp.fetchUniformLocation("u_hasReflect", false) >= 0) sp.setUniformf("u_hasReflect", 0f);
+		Texture wt = worldTexture;
+		if (wt != null && sp.fetchUniformLocation("u_worldTex", false) >= 0) {
+			sp.setUniformi("u_worldTex", context.textureBinder.bind(wt));
+			sp.setUniformf("u_hasWorldTex", 1f);
+			sp.setUniformf("u_worldRect", worldRect[0], worldRect[1], worldRect[2], worldRect[3]);
+		} else if (sp.fetchUniformLocation("u_hasWorldTex", false) >= 0) sp.setUniformf("u_hasWorldTex", 0f);
+		synchronized (GLOBALS) {
+			for (ObjectMap.Entry<String, float[]> e : GLOBALS) {
+				if (p.params.containsKey(e.key)) continue; // the element's own value wins
+				int loc = sp.fetchUniformLocation("u_" + e.key, false);
+				if (loc < 0) continue;
+				float[] v = e.value;
+				if (v.length == 1) sp.setUniformf(loc, v[0]);
+				else if (v.length == 2) sp.setUniformf(loc, v[0], v[1]);
+				else if (v.length == 3) sp.setUniformf(loc, v[0], v[1], v[2]);
+				else sp.setUniformf(loc, v[0], v[1], v[2], v[3]);
+			}
+		}
 		for (ObjectMap.Entry<String, float[]> e : p.params) {
 			int loc = sp.fetchUniformLocation("u_" + e.key, false);
 			if (loc < 0) continue;

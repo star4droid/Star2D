@@ -355,7 +355,9 @@ public final class BehaviorSection implements VarEditors.Host {
 		}
 		final View[] resetAll = {null};
 		final boolean car = "Car".equals(m.id);
+		if ("States".equals(m.id) || "States3D".equals(m.id)) addStatesRow(inner, entries, e, m);
 		for (VarSpec v : BehaviorText.vars(m)) {
+			if (v.name.equals("transitions") && ("States".equals(m.id) || "States3D".equals(m.id))) continue; // drawn in the States diagram
 			if (car && (v.name.equals("frontJoint") || v.name.equals("rearJoint"))) continue; // edited with the pencil button
 			addField(inner, inner.getChildCount(), v, entries, e, resetAll);
 			if (car && v.name.equals("rearWheel")) addWheelJointRow(inner, entries, e);
@@ -392,6 +394,31 @@ public final class BehaviorSection implements VarEditors.Host {
 		inner.addView(tools, Ui.matchWrap());
 	}
 
+
+	// ------------------------------------------------------------------------------------------------ states diagram
+
+	private static String param(BehaviorData.Entry e, BehaviorMeta m, String name, String fallback) {
+		Object v = e.params.get(name);
+		if (v != null) return String.valueOf(v);
+		for (VarSpec s : m.vars) if (s.name.equals(name) && s.def != null) return String.valueOf(s.def);
+		return fallback;
+	}
+
+	/** States: a button that opens the picture of the states and their automatic changes. */
+	private void addStatesRow(LinearLayout parent, List<BehaviorData.Entry> entries, BehaviorData.Entry e, BehaviorMeta m) {
+		android.app.Activity act = shell.activity();
+		LinearLayout b = Ui.button(ctx, R.drawable.ic_s2_link, Tr.t("st_open", "States diagram"), true, v ->
+				StatesDialog.show(act, Tr.t("st_title", "States diagram") + " · " + element, param(e, m, "states", "idle,patrol,chase"), param(e, m, "startState", ""),
+						param(e, m, "transitions", ""), (states, start, transitions) -> {
+							e.params.put("states", states);
+							if (start.isEmpty()) e.params.remove("startState"); else e.params.put("startState", start);
+							if (transitions.isEmpty()) e.params.remove("transitions"); else e.params.put("transitions", transitions);
+							saveBehaviorValues(entries, true);
+						}));
+		LinearLayout.LayoutParams lp = Ui.matchWrap();
+		lp.bottomMargin = Ui.dp(ctx, 6);
+		parent.addView(b, lp);
+	}
 
 	// ------------------------------------------------------------------------------------------------ car wheel joints
 

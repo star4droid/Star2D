@@ -1,1 +1,0 @@
-player.getActor().setVisible(true);

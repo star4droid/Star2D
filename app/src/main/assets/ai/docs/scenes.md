@@ -99,7 +99,7 @@ Add them with `elements` (`{"op":"add","type":"OBJ3D","name":"crate","props":{"M
 | `Shadows`, `Shadow Distance` | sun shadows on/off, how far they are drawn (m, 40) |
 | `Gravity X/Y/Z` | m/s², default 0, -9.81, 0 (moon -1.6, floaty 0) |
 | `Quality` | LOW MEDIUM HIGH ULTRA: the default graphics level (render scale, view distance, shadow size, per-pixel light, water detail, post effects). The player's own choice (3D Quality blocks) is saved and wins |
-| `Post Effect` | NONE VIGNETTE NIGHT_VISION GRAYSCALE SEPIA HORROR CHROMATIC PIXELATE BLOOM_LITE UNDERWATER DREAM (screen effect on the 3D picture, under the HUD); `Post Params` its values |
+| `Post Effect` | NONE VIGNETTE NIGHT_VISION GRAYSCALE SEPIA HORROR CHROMATIC PIXELATE BLOOM_LITE UNDERWATER DREAM (screen effect on the 3D picture, under the HUD); `Post Params` its values, also the picture look with or without an effect: `amount=0.5;contrast=1.1;saturation=1.15;warmth=0.1;filmic=0.5` |
 | `Exposure` | brightness multiplier (1) |
 
 Example: `{"action":"configure","config":{"Lighting Preset":"SUNSET","Render Mode":"SOFT","Post Effect":"VIGNETTE","Gravity Y":-9.81}}`. Wrong values are reported and ignored. `sceneColor`, `logicWidth/Height`, `or` keep their 2D meaning (the 2D layer).

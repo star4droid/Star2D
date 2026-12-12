@@ -153,7 +153,7 @@ public class EditorNavGridItem extends Actor implements EditorItem {
 	private String signature() {
 		return propertySet.getString("Cell Shape") + "|" + originX() + "|" + originY() + "|" + f("width", 1) + "|" + f("height", 1) + "|" + f("Cell Width", 32)
 				+ "|" + f("Cell Height", 32) + "|" + f("Agent Size", 0) + "|" + propertySet.getString("Diagonal") + "|" + propertySet.getString("Cut Corners")
-				+ "|" + propertySet.getString("Cells") + "|" + is3D();
+				+ "|" + propertySet.getString("Cells") + "|" + propertySet.getString("Areas") + "|" + is3D();
 	}
 
 	/** The grid of the current properties (rebuilt when they change; painting edits it in place). */
@@ -170,6 +170,7 @@ public class EditorNavGridItem extends Actor implements EditorItem {
 			g.cutCorners = "true".equals(propertySet.getString("Cut Corners"));
 			g.groundY = groundY();
 			g.decode(propertySet.getString("Cells"));
+			com.star4droid.template.nav.NavAreas.decode(g, propertySet.getString("Areas"));
 			g.setAgentSize(f("Agent Size", 0));
 			grid = g;
 			gridSig = sig;
@@ -183,6 +184,7 @@ public class EditorNavGridItem extends Actor implements EditorItem {
 		if (grid == null) return old;
 		String v = grid.encode();
 		propertySet.put("Cells", v);
+		propertySet.put("Areas", com.star4droid.template.nav.NavAreas.encode(grid));
 		gridSig = signature();
 		return old;
 	}
@@ -324,8 +326,14 @@ public class EditorNavGridItem extends Actor implements EditorItem {
 				int i = g.index(c, r);
 				boolean wall = g.isWall(i), near = !wall && !g.walkable(i);
 				int cost = g.costOf(i);
-				if (!wall && !near && cost <= 1) continue;
+				int area = com.star4droid.template.nav.NavAreas.area(g, i);
+				if (!wall && !near && cost <= 1 && area <= 0) continue;
 				if (wall) sr.setColor(0.95f, 0.2f, 0.2f, 0.55f * alpha);
+				else if (area > 0) {
+					float[] ac = com.star4droid.template.nav.NavAreas.COLORS;
+					int k = (area - 1) * 3;
+					sr.setColor(ac[k], ac[k + 1], ac[k + 2], (near ? 0.25f : 0.42f) * alpha);
+				}
 				else if (near) sr.setColor(0.95f, 0.4f, 0.35f, 0.2f * alpha);
 				else sr.setColor(0.98f, 0.62f, 0.12f, (0.12f + 0.06f * cost) * alpha);
 				if (g.shape == NavGrid.SQUARE) {

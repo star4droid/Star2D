@@ -1,1 +1,1 @@
-[{"EQUAL":"\u003d","SEMICOLON":";","SPACE":" ","accessModifer":"","name":"force","type":"float","value":"2000000"}]
+[{"EQUAL": "=", "SEMICOLON": ";", "SPACE": " ", "accessModifer": "", "name": "score", "type": "float", "value": "0"}]

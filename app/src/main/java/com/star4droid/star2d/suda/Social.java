@@ -45,16 +45,42 @@ public final class Social {
     public static final Pattern MENTION = Pattern.compile("@\\[project:(\\d+)\\]");
     private static final Pattern URL = Pattern.compile("https?://[^\\s<>\"']+", Pattern.CASE_INSENSITIVE);
 
-    /** key, emoji, colour. Titles come from the translations (bd_<key>). */
+    /** key, (unused), colour. Titles come from the translations (bd_<key>), the glyph from drawable bdg_<key>. */
     public static final String[][] BADGES = {
             {"first_upload", "", "#43A047"}, {"first_post", "", "#1E88E5"}, {"first_comment", "", "#00ACC1"},
             {"first_star", "", "#FDD835"}, {"editor_choice", "", "#FB8C00"},
+            {"contest_participant", "", "#26A69A"}, {"contest_winner", "", "#FFB300"},
             {"helper", "", "#7CB342"}, {"creative", "", "#EC407A"}, {"top_creator", "", "#FFB300"}, {"bug_hunter", "", "#E53935"},
-            {"early_supporter", "", "#7E57C2"}, {"translator", "", "#00897B"}, {"champion", "", "#FF7043"}, {"legend", "", "#F4511E"}};
+            {"early_supporter", "", "#7E57C2"}, {"translator", "", "#00897B"}, {"champion", "", "#FF7043"}, {"legend", "", "#F4511E"},
+            {"artist", "", "#AB47BC"}, {"musician", "", "#5C6BC0"}, {"storyteller", "", "#8D6E63"}, {"level_designer", "", "#26A69A"},
+            {"modeler", "", "#29B6F6"}, {"animator", "", "#EF5350"}, {"coder", "", "#00ACC1"}, {"tester", "", "#9CCC65"},
+            {"mentor", "", "#FFA726"}, {"teacher", "", "#3949AB"}, {"content_creator", "", "#E91E63"}, {"community_star", "", "#FBC02D"},
+            {"innovator", "", "#FFCA28"}, {"speedster", "", "#FF7043"}, {"veteran", "", "#78909C"}, {"partner", "", "#4DB6AC"}};
     /** The ones a moderator can give. */
-    public static final String[] MANUAL = {"helper", "creative", "top_creator", "bug_hunter", "early_supporter", "translator", "champion", "legend"};
-    private static final String[] BADGE_EN = {"First upload", "First post", "First comment", "First star", "Editor's Choice", "Helper", "Creative",
-            "Top creator", "Bug hunter", "Early supporter", "Translator", "Champion", "Legend"};
+    public static final String[] MANUAL = {"helper", "creative", "top_creator", "bug_hunter", "early_supporter", "translator", "champion", "legend",
+            "artist", "musician", "storyteller", "level_designer", "modeler", "animator", "coder", "tester", "mentor", "teacher",
+            "content_creator", "community_star", "innovator", "speedster", "veteran", "partner"};
+    private static final String[] BADGE_EN = {"First upload", "First post", "First comment", "First star", "Editor's Choice",
+            "Contest participant", "Contest winner", "Helper", "Creative",
+            "Top creator", "Bug hunter", "Early supporter", "Translator", "Champion", "Legend",
+            "Artist", "Musician", "Storyteller", "Level designer", "3D modeler", "Animator", "Coder", "Tester",
+            "Mentor", "Teacher", "Content creator", "Community star", "Innovator", "Speedster", "Veteran", "Partner"};
+
+    /** What each badge is for (shown when it is tapped). */
+    public static String badgeHint(String key) {
+        String en;
+        switch (key) {
+            case "first_upload": en = "Shared a first project in the store."; break;
+            case "first_post": en = "Wrote a first post in the community."; break;
+            case "first_comment": en = "Wrote a first comment."; break;
+            case "first_star": en = "Got a first star."; break;
+            case "editor_choice": en = "A game was picked as Editor's Choice."; break;
+            case "contest_participant": en = "Had a game accepted in a contest."; break;
+            case "contest_winner": en = "Won one of the first three places of a contest."; break;
+            default: return Tr.t("bdh_manual", "Given by the Star3D team.");
+        }
+        return Tr.t("bdh_" + key, en);
+    }
 
     public static final String[] NOTIF_CODES = {"ar", "en", "es", "fr", "pt", "ru"};
     public static final String[] NOTIF_NAMES = {"العربية", "English", "Español", "Français", "Português", "Русский"};
@@ -411,7 +437,25 @@ public final class Social {
     public static void setSeen(Context c, long serverMs) { if (serverMs > lastSeen(c)) prefs(c).edit().putLong(seenKey(c), serverMs).apply(); }
 
     /** Number of notifications newer than this device's last visit (blocking). First run on a device starts from "now". */
+    private static long unreadAt;
+    private static int unreadN;
+
+    /** Forget the saved count (the list was opened). */
+    public static void unreadSeen() { unreadAt = 0; unreadN = 0; }
+
     public static int unread(Context c) {
+        try {
+            if (!Suda3D.loggedIn(c)) return 0;
+            // asked at most every few minutes: opening screens again does not send new requests
+            if (unreadAt > 0 && android.os.SystemClock.uptimeMillis() - unreadAt < 180_000) return unreadN;
+            int n = unreadNow(c);
+            unreadAt = android.os.SystemClock.uptimeMillis();
+            unreadN = n;
+            return n;
+        } catch (Exception e) { return 0; }
+    }
+
+    private static int unreadNow(Context c) {
         try {
             if (!Suda3D.loggedIn(c)) return 0;
             long since = lastSeen(c);

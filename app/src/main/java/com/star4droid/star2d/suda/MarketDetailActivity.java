@@ -99,6 +99,10 @@ public class MarketDetailActivity extends Activity {
         }
         head.addView(hs, Ui.weight(1));
         col.addView(head, Ui.matchWrap());
+        // collaborators and the contest of the project (filled when the fresh data arrives)
+        extraBox = Ui.column(this);
+        col.addView(extraBox, Ui.matchWrap());
+        fillExtra();
         // numbers as tiles (downloads, size, engine version); they scroll sideways on a narrow screen
         java.util.List<LinearLayout> ts = new java.util.ArrayList<>();
         ts.add(MarketUi.tile(this, R.drawable.flm_arrow_download_filled, MarketUi.C_DOWNLOAD, MarketUi.compact((long) Suda3D.num(m, "downloads", 0)), Tr.t("mk_downloads", "downloads")));
@@ -178,7 +182,7 @@ public class MarketDetailActivity extends Activity {
         Suda3D.IO.execute(() -> {
             try {
                 JsonObject fresh = MarketApi.get(this, id);
-                runOnUiThread(() -> { if (!isFinishing()) { m = fresh; mine = fresh.has("mine") && fresh.get("mine").getAsBoolean(); } });
+                runOnUiThread(() -> { if (!isFinishing()) { m = fresh; mine = fresh.has("mine") && fresh.get("mine").getAsBoolean(); fillExtra(); } });
             } catch (Exception ignored) {}
         });
     }
@@ -302,4 +306,97 @@ public class MarketDetailActivity extends Activity {
     private void hideProgress() { if (progress != null) { try { progress.dismiss(); } catch (Exception ignored) {} progress = null; } }
 
     @Override protected void onDestroy() { hideProgress(); super.onDestroy(); }
+
+    private LinearLayout extraBox;
+
+    /** "With": the collaborators under the publisher (first ones + See all); the contest tag; the judging lock. */
+    private void fillExtra() {
+        if (extraBox == null) return;
+        extraBox.removeAllViews();
+        com.google.gson.JsonArray cs = m.has("collaborators") && m.get("collaborators").isJsonArray() ? m.getAsJsonArray("collaborators") : null;
+        if (cs != null && cs.size() > 0) {
+            LinearLayout r = Ui.row(this);
+            r.setGravity(Gravity.CENTER_VERTICAL);
+            r.setPadding(Ui.dp(this, 12), Ui.dp(this, 8), Ui.dp(this, 12), Ui.dp(this, 8));
+            r.setBackground(Ui.rounded(Ui.SURFACE, Ui.dp(this, 14), Ui.BORDER, 1));
+            TextView with = Ui.text(this, Tr.t("mk_with", "With"), 13, Ui.TEXT_3);
+            r.addView(with);
+            LinearLayout faces = Ui.row(this);
+            int shown = Math.min(5, cs.size());
+            long me = Suda3D.userId(this);
+            boolean iAm = false;
+            for (int i = 0; i < cs.size(); i++) if ((long) Suda3D.num(cs.get(i).getAsJsonObject(), "id", 0) == me) iAm = true;
+            for (int i = 0; i < shown; i++) {
+                JsonObject u = cs.get(i).getAsJsonObject();
+                ImageView av = new ImageView(this);
+                Social.avatar(this, av, u, 30);
+                long uid = (long) Suda3D.num(u, "id", 0);
+                av.setOnClickListener(v -> Social.openProfile(this, uid));
+                av.setContentDescription(Suda3D.str(u, "name"));
+                faces.addView(av, Ui.margins(new LinearLayout.LayoutParams(Ui.dp(this, 30), Ui.dp(this, 30)), this, i == 0 ? 8 : 4, 0, 0, 0));
+            }
+            r.addView(faces);
+            String names = cs.size() == 1 ? Suda3D.str(cs.get(0).getAsJsonObject(), "name")
+                    : Tr.t("mk_n_people", "{n} people").replace("{n}", String.valueOf(cs.size()));
+            TextView nt = MarketUi.line(this, names, 13, 0xFF64B5F6);
+            r.addView(nt, Ui.margins(new LinearLayout.LayoutParams(0, -2, 1), this, 8, 0, 0, 0));
+            if (cs.size() > 1) {
+                TextView all = MarketUi.line(this, Tr.t("ct_see_all", "See all"), 13, SudaUi.ORANGE);
+                all.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+                all.setPadding(Ui.dp(this, 8), Ui.dp(this, 4), Ui.dp(this, 4), Ui.dp(this, 4));
+                all.setOnClickListener(v -> collaboratorsDialog(cs));
+                r.addView(all);
+            } else if (cs.size() == 1) {
+                long uid = (long) Suda3D.num(cs.get(0).getAsJsonObject(), "id", 0);
+                nt.setOnClickListener(v -> Social.openProfile(this, uid));
+            }
+            extraBox.addView(r, Ui.margins(Ui.matchWrap(), this, 0, 12, 0, 0));
+            if (iAm) {
+                TextView leave = MarketUi.line(this, Tr.t("mk_leave", "Remove me from the collaborators"), 12.5f, 0xFFF87171);
+                leave.setPadding(Ui.dp(this, 4), Ui.dp(this, 6), Ui.dp(this, 4), Ui.dp(this, 2));
+                leave.setOnClickListener(v -> Suda3D.IO.execute(() -> {
+                    try { MarketApi.leave(this, id); runOnUiThread(() -> { PageCache.refresh(); refreshFromServer(); }); }
+                    catch (Exception e) { runOnUiThread(() -> Ui.toast(this, Social.err(e))); }
+                }));
+                extraBox.addView(leave, Ui.matchWrap());
+            }
+        }
+        JsonObject ct = m.has("contest") && m.get("contest").isJsonObject() ? m.getAsJsonObject("contest") : null;
+        if (ct != null) {
+            int place = (int) Suda3D.num(ct, "place", 0);
+            String label = Suda3D.str(ct, "title") + (place > 0 ? "  -  " + ContestUi.placeLabel(place) : "");
+            TextView t = ContestUi.pill(this, R.drawable.ic_s2_trophy, place > 0 ? ContestUi.placeColor(place) : ContestUi.GREEN, label, 13);
+            long cid = (long) Suda3D.num(ct, "id", 0);
+            t.setOnClickListener(v -> startActivity(new Intent(this, ContestActivity.class).putExtra("id", cid)));
+            extraBox.addView(t, Ui.margins(new LinearLayout.LayoutParams(-2, -2), this, 0, 10, 0, 0));
+        }
+        if (mine && Suda3D.bool(m, "locked")) {
+            TextView lk = ContestUi.pill(this, R.drawable.ic_s2_lock, 0xFFFBBF24, Tr.t("mk_locked", "In a contest being judged: it can be changed after the results."), 12.5f);
+            lk.setSingleLine(false);
+            extraBox.addView(lk, Ui.margins(Ui.matchWrap(), this, 0, 10, 0, 0));
+        }
+    }
+
+    private void collaboratorsDialog(com.google.gson.JsonArray cs) {
+        LinearLayout list = Ui.column(this);
+        list.setPadding(Ui.dp(this, 12), Ui.dp(this, 8), Ui.dp(this, 12), Ui.dp(this, 8));
+        for (com.google.gson.JsonElement e : cs) {
+            JsonObject u = e.getAsJsonObject();
+            LinearLayout r = Ui.row(this);
+            r.setGravity(Gravity.CENTER_VERTICAL);
+            r.setPadding(Ui.dp(this, 8), Ui.dp(this, 8), Ui.dp(this, 8), Ui.dp(this, 8));
+            r.setBackground(Ui.ripple(0, Ui.dp(this, 10)));
+            ImageView av = new ImageView(this);
+            Social.avatar(this, av, u, 38);
+            r.addView(av);
+            r.addView(MarketUi.line(this, Suda3D.str(u, "name"), 14.5f, Ui.TEXT), Ui.margins(new LinearLayout.LayoutParams(0, -2, 1), this, 12, 0, 0, 0));
+            long uid = (long) Suda3D.num(u, "id", 0);
+            r.setOnClickListener(v -> Social.openProfile(this, uid));
+            list.addView(r, Ui.matchWrap());
+        }
+        ScrollView s = new ScrollView(this);
+        s.addView(list);
+        com.star4droid.star2d.ui.Ui.fitDialog(new AlertDialog.Builder(this).setTitle(Tr.t("mk_collaborators", "Collaborators")).setView(s)
+                .setPositiveButton(Tr.t("close", "Close"), null).show());
+    }
 }

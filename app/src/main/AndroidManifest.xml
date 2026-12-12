@@ -201,5 +201,10 @@
         <activity android:name="com.star4droid.star2d.suda.ProfileActivity" android:theme="@style/AppTheme.FullScreen" />
         <activity android:name="com.star4droid.star2d.suda.NotificationsActivity" android:theme="@style/AppTheme.FullScreen" />
         <activity android:name="com.star4droid.star2d.suda.SupportActivity" android:theme="@style/AppTheme.FullScreen" />
+        <activity android:name="com.star4droid.star2d.suda.ContestsActivity" android:theme="@style/AppTheme.FullScreen" />
+        <activity android:name="com.star4droid.star2d.suda.ContestActivity" android:theme="@style/AppTheme.FullScreen" />
+        <activity android:name="com.star4droid.star2d.suda.ContestEditActivity" android:theme="@style/AppTheme.FullScreen" android:windowSoftInputMode="adjustResize" />
+        <activity android:name="com.star4droid.star2d.suda.SupportChatActivity" android:theme="@style/AppTheme.FullScreen" android:windowSoftInputMode="adjustResize" />
+        <activity android:name="com.star4droid.star2d.suda.SupportInboxActivity" android:theme="@style/AppTheme.FullScreen" />
     </application>
 </manifest>

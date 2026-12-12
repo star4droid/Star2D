@@ -291,7 +291,8 @@ public final class CommentsSheet {
         JsonObject c = r.c;
         long id = (long) Suda3D.num(c, "id", 0);
         boolean deleted = Suda3D.bool(c, "deleted");
-        PopupMenu m = new PopupMenu(a, anchor);
+        com.star4droid.star2d.ui.IconPopupMenu m = new com.star4droid.star2d.ui.IconPopupMenu(a, anchor);
+        m.icon(1, R.drawable.ic_s2_edit).icon(2, R.drawable.ic_s2_delete, true).icon(3, R.drawable.ic_s2_history).icon(4, R.drawable.ic_s2_flag);
         if (Suda3D.bool(c, "can_edit")) m.getMenu().add(0, 1, 0, Tr.t("edit", "Edit"));
         if (Suda3D.bool(c, "can_delete")) m.getMenu().add(0, 2, 0, Tr.t("delete", "Delete"));
         if (mod) m.getMenu().add(0, 3, 0, Tr.t("sc_history", "Edit history"));

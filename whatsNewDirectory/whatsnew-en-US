@@ -1,3 +1,5 @@
-New: 3D view gizmo. Tap an axis to turn the camera to it, drag to turn the view.
-Fix: elements under a 3D camera now move and turn with it.
-Fix: the crash dialog no longer opens after Android closed the app in the background.
+New: Contests. Enter your game, follow its review, see winners and ranking.
+New: Live chat with the Star3D team, with pictures and private projects.
+New: profile ID and links, Market collaborators, 18 new badges.
+New: 3D view gizmo; elements under a 3D camera now move with it.
+Fix: no crash dialog after Android closed the app in the background.

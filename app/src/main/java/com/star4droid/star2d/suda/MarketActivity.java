@@ -36,6 +36,12 @@ public class MarketActivity extends Activity {
 
     private final List<JsonObject> items = new ArrayList<>();
     private final List<JsonObject> featured = new ArrayList<>();
+    /** Projects taking part in contests: their own strip under Editor's Choice. */
+    private final List<JsonObject> contestItems = new ArrayList<>();
+    private volatile boolean exclContest;
+    /** "See all" of the contests strip: the contest entries first, then the other projects under a title. */
+    private boolean contestsFirst;
+    private int phase;
     private volatile boolean excl;
     private RecyclerView rv;
     private GridLayoutManager lm;
@@ -59,12 +65,13 @@ public class MarketActivity extends Activity {
         Tr.init(this);
         grid = Ui.prefs(this).getBoolean(PREF_GRID, true);
         blocks = getIntent().getBooleanExtra("blocks", false);
+        contestsFirst = getIntent().getBooleanExtra("contests_first", false);
         LinearLayout root = Ui.column(this);
         root.setBackgroundColor(Ui.BG);
 
         viewToggle = Ui.iconButton(this, grid ? R.drawable.ic_s2_view_list : R.drawable.ic_s2_view_grid, Tr.t("mk_view", "Grid / List"), v -> toggleView());
         ImageView upload = uploadBtn = Ui.iconButton(this, R.drawable.ic_s2_upload, Tr.t("mk_upload", "Upload a project"), v -> upload());
-        LinearLayout bar = SudaUi.topBar(this, Tr.t("mk_title", "Market"), viewToggle, upload);
+        LinearLayout bar = SudaUi.topBar(this, contestsFirst ? Tr.t("ct_from_contests", "From contests") : Tr.t("mk_title", "Market"), viewToggle, upload);
         // "Experimental" tag next to the title
         TextView exp = Ui.text(this, Tr.t("mk_experimental", "Experimental"), 10.5f, 0xFF1B1300);
         exp.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
@@ -107,7 +114,7 @@ public class MarketActivity extends Activity {
         hs.addView(chips);
         buildChips();
         sb.addView(hs, Ui.matchWrap());
-        root.addView(sb, Ui.matchWrap());
+        if (!contestsFirst) root.addView(sb, Ui.matchWrap());
 
         // list
         FrameLayout body = new FrameLayout(this);
@@ -117,7 +124,11 @@ public class MarketActivity extends Activity {
         adapter = new Adapter();
         lm = new GridLayoutManager(this, spans());
         lm.setSpanSizeLookup(new GridLayoutManager.SpanSizeLookup() {
-            @Override public int getSpanSize(int position) { return stripOn() && position == 0 ? lm.getSpanCount() : 1; }
+            @Override public int getSpanSize(int position) {
+                if (position < adapter.off()) return lm.getSpanCount();
+                int i = position - adapter.off();
+                return i < items.size() && items.get(i).has("_header") ? lm.getSpanCount() : 1;
+            }
         });
         rv.setLayoutManager(lm);
         rv.setAdapter(adapter);
@@ -126,7 +137,8 @@ public class MarketActivity extends Activity {
                 if (dy > 0 && more && !loading && lm.findLastVisibleItemPosition() >= adapter.getItemCount() - 4) load(false);
             }
         });
-        body.addView(rv, Ui.match());
+        com.star4droid.star2d.ui.PullRefresh pull = new com.star4droid.star2d.ui.PullRefresh(this, rv, () -> { PageCache.refresh(); reload(); });
+        body.addView(pull, Ui.match());
         state = Ui.text(this, "", 14, Ui.TEXT_3);
         state.setGravity(Gravity.CENTER);
         state.setPadding(Ui.dp(this, 24), 0, Ui.dp(this, 24), 0);
@@ -253,7 +265,8 @@ public class MarketActivity extends Activity {
     private void reload() { load(true); }
 
     private void load(boolean fresh) {
-        if (fresh) { page = 1; more = false; items.clear(); adapter.notifyDataSetChanged(); }
+        if (fresh) { page = 1; more = false; phase = 0; items.clear(); adapter.notifyDataSetChanged(); }
+        if (contestsFirst) { loadContestsFirst(); return; }
         final int my = ++gen;
         loading = true;
         state.setText(fresh ? Tr.t("mk_loading", "Loading…") : "");
@@ -271,8 +284,17 @@ public class MarketActivity extends Activity {
                         excl = !f.isEmpty();
                         runOnUiThread(() -> { featured.clear(); featured.addAll(f); });
                     } catch (Exception ignored) { excl = false; runOnUiThread(featured::clear); }
-                } else if (!plain) { excl = false; runOnUiThread(featured::clear); }
-                JsonObject o = mineReq ? MarketApi.mine(this, blk ? BlocksPack.KIND : "") : MarketApi.list(this, q, k, so, pg, 0, plain && excl);
+                    // projects of the contests: their own strip, not repeated in the list below
+                    if (!blk) {
+                        try {
+                            List<JsonObject> f = new ArrayList<>();
+                            for (JsonElement e : MarketApi.data(MarketApi.contestEntries(this, 1))) f.add(e.getAsJsonObject());
+                            exclContest = !f.isEmpty();
+                            runOnUiThread(() -> { contestItems.clear(); contestItems.addAll(f); });
+                        } catch (Exception ignored) { exclContest = false; runOnUiThread(contestItems::clear); }
+                    }
+                } else if (!plain) { excl = false; exclContest = false; runOnUiThread(() -> { featured.clear(); contestItems.clear(); }); }
+                JsonObject o = mineReq ? MarketApi.mine(this, blk ? BlocksPack.KIND : "") : MarketApi.list(this, q, k, so, pg, 0, plain && excl, plain && exclContest);
                 JsonArray arr = MarketApi.data(o);
                 int last = (int) Suda3D.num(o, "last_page", 1);
                 runOnUiThread(() -> {
@@ -307,13 +329,57 @@ public class MarketActivity extends Activity {
 
     // ------------------------------------------------------------ adapter
 
-    /** The Editor's Choice strip shows only in the plain "All" view (no search, filter or sort). */
-    private boolean stripOn() { return !featured.isEmpty() && kind.isEmpty() && sort.isEmpty() && !mineMode && search.getText().toString().trim().isEmpty(); }
+    /** The Editor's Choice / contests strips show only in the plain "All" view (no search, filter or sort). */
+    private boolean plainView() { return !contestsFirst && kind.isEmpty() && sort.isEmpty() && !mineMode && search.getText().toString().trim().isEmpty(); }
+    private boolean stripOn() { return !featured.isEmpty() && plainView(); }
+    private boolean contestStripOn() { return !contestItems.isEmpty() && plainView() && !blocks; }
+
+    /** "See all" of the contests strip: every contest entry, then the other projects under their own title. */
+    private void loadContestsFirst() {
+        final int my = ++gen;
+        loading = true;
+        final int pg = page, ph = phase;
+        if (items.isEmpty()) state.setText(Tr.t("mk_loading", "Loading…"));
+        Suda3D.IO.execute(() -> {
+            try {
+                JsonObject o = ph == 0 ? MarketApi.contestEntries(this, pg) : MarketApi.list(this, "", "", "", pg, 0, false, true);
+                JsonArray arr = MarketApi.data(o);
+                int last = (int) Suda3D.num(o, "last_page", 1);
+                runOnUiThread(() -> {
+                    if (my != gen || isFinishing()) return;
+                    if (ph == 1 && pg == 1 && arr.size() > 0) {
+                        JsonObject h = new JsonObject();
+                        h.addProperty("_header", Tr.t("ct_other_projects", "All projects"));
+                        items.add(h);
+                    }
+                    for (JsonElement e : arr) items.add(e.getAsJsonObject());
+                    adapter.notifyDataSetChanged();
+                    loading = false;
+                    if (pg < last) { page = pg + 1; more = true; }
+                    else if (ph == 0) { phase = 1; page = 1; more = true; }
+                    else more = false;
+                    state.setText(items.isEmpty() ? Tr.t("mk_empty", "Nothing here yet.") : "");
+                    // the first phase may be short: go on with the rest without waiting for a scroll
+                    if (more && lm.findLastVisibleItemPosition() >= adapter.getItemCount() - 4) rv.post(() -> load(false));
+                });
+            } catch (Exception e) {
+                runOnUiThread(() -> {
+                    if (my != gen || isFinishing()) return;
+                    loading = false;
+                    state.setText(items.isEmpty() ? Suda3D.message(e) + "\n\n" + Tr.t("mk_tap_retry", "Tap to retry") : "");
+                    state.setOnClickListener(v -> { state.setOnClickListener(null); reload(); });
+                });
+            }
+        });
+    }
 
     private final class Adapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
-        private int off() { return stripOn() ? 1 : 0; }
+        int off() { return (stripOn() ? 1 : 0) + (contestStripOn() ? 1 : 0); }
         @Override public int getItemCount() { return items.size() + off(); }
-        @Override public int getItemViewType(int pos) { return pos < off() ? 1 : 0; }
+        @Override public int getItemViewType(int pos) {
+            if (pos < off()) return pos == 0 && stripOn() ? 1 : 2;
+            return items.get(pos - off()).has("_header") ? 3 : 0;
+        }
 
         @Override public RecyclerView.ViewHolder onCreateViewHolder(ViewGroup p, int type) {
             FrameLayout f = new FrameLayout(MarketActivity.this);
@@ -326,7 +392,10 @@ public class MarketActivity extends Activity {
             FrameLayout f = (FrameLayout) h.itemView;
             f.removeAllViews();
             com.star4droid.star2d.ui.Motion.riseOnce(h.itemView, pos, risen);
-            if (getItemViewType(pos) == 1) { f.addView(strip()); return; }
+            int type = getItemViewType(pos);
+            if (type == 1) { f.addView(strip()); return; }
+            if (type == 2) { f.addView(contestStrip()); return; }
+            if (type == 3) { f.addView(header(Suda3D.str(items.get(pos - off()), "_header"))); return; }
             f.addView(card(items.get(pos - off()), grid, false));
         }
     }
@@ -353,6 +422,43 @@ public class MarketActivity extends Activity {
         }
         col.addView(hs, Ui.margins(Ui.matchWrap(), this, 0, 6, 0, 0));
         return col;
+    }
+
+    /** "From contests": the projects taking part in contests, with See all (contests first, then the rest). */
+    private View contestStrip() {
+        LinearLayout col = Ui.column(this);
+        col.setPadding(Ui.dp(this, 4), Ui.dp(this, 2), 0, Ui.dp(this, 6));
+        LinearLayout head = Ui.row(this);
+        head.setGravity(Gravity.CENTER_VERTICAL);
+        ImageView ic = new ImageView(this);
+        ic.setImageResource(R.drawable.ic_s2_trophy);
+        ic.setImageTintList(android.content.res.ColorStateList.valueOf(0xFF4ADE80));
+        head.addView(ic, new LinearLayout.LayoutParams(Ui.dp(this, 20), Ui.dp(this, 20)));
+        TextView t = MarketUi.line(this, Tr.t("ct_from_contests", "From contests"), 14, 0xFF4ADE80);
+        t.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        t.setPadding(Ui.dp(this, 6), 0, Ui.dp(this, 6), 0);
+        head.addView(t, new LinearLayout.LayoutParams(0, -2, 1));
+        TextView all = MarketUi.line(this, Tr.t("ct_see_all", "See all"), 13, SudaUi.ORANGE);
+        all.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        all.setPadding(Ui.dp(this, 10), Ui.dp(this, 6), Ui.dp(this, 10), Ui.dp(this, 6));
+        all.setBackground(Ui.ripple(0, Ui.dp(this, 10)));
+        all.setOnClickListener(v -> startActivity(new Intent(this, MarketActivity.class).putExtra("contests_first", true)));
+        head.addView(all, new LinearLayout.LayoutParams(-2, -2));
+        col.addView(head, Ui.margins(Ui.matchWrap(), this, 0, 6, 8, 0));
+        android.widget.HorizontalScrollView hs = new android.widget.HorizontalScrollView(this);
+        hs.setHorizontalScrollBarEnabled(false);
+        LinearLayout row = Ui.row(this);
+        hs.addView(row);
+        for (JsonObject m : contestItems) row.addView(card(m, true, true), new LinearLayout.LayoutParams(Ui.dp(this, 150), -2));
+        col.addView(hs, Ui.margins(Ui.matchWrap(), this, 0, 6, 0, 0));
+        return col;
+    }
+
+    private View header(String text) {
+        TextView t = MarketUi.line(this, text, 14, Ui.TEXT);
+        t.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        t.setPadding(Ui.dp(this, 8), Ui.dp(this, 14), Ui.dp(this, 8), Ui.dp(this, 4));
+        return t;
     }
 
     /** Cover of a grid card: as wide as the card, a fixed shape whatever the picture. */
@@ -411,6 +517,15 @@ public class MarketActivity extends Activity {
             FrameLayout.LayoutParams kl = new FrameLayout.LayoutParams(-2, -2, Gravity.TOP | Gravity.START);
             kl.setMargins(Ui.dp(this, 6), Ui.dp(this, 6), Ui.dp(this, 6), 0);
             cover.addView(kp, kl);
+        }
+        JsonObject ct = m.has("contest") && m.get("contest").isJsonObject() ? m.getAsJsonObject("contest") : null;
+        if (ct != null && gridMode) {
+            int place = (int) Suda3D.num(ct, "place", 0);
+            TextView cp = MarketUi.pill(this, R.drawable.ic_s2_trophy, place > 0 ? ContestUi.placeColor(place) : 0xFF4ADE80,
+                    place > 0 ? ContestUi.placeLabel(place) : Tr.t("ct_entry", "Contest"), true);
+            FrameLayout.LayoutParams cl = new FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.START);
+            cl.setMargins(Ui.dp(this, 6), 0, Ui.dp(this, 6), Ui.dp(this, 6));
+            cover.addView(cp, cl);
         }
         if (ed) {
             ImageView badge = new ImageView(this);

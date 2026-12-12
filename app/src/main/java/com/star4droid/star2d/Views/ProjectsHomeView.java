@@ -227,7 +227,7 @@ public class ProjectsHomeView extends FrameLayout {
             PILL_TEMPLATES = {0.473f, 0.644f, 0.976f, 0.954f}, PILL_MARKET = {0.539f, 0.644f, 0.972f, 0.954f},
             PILL_COMMUNITY = {0.594f, 0.626f, 0.976f, 0.953f}, PILL_NOTIF = {0.555f, 0.626f, 0.972f, 0.953f},
             PILL_SUPPORT = {0.590f, 0.632f, 0.972f, 0.943f}, PILL_PROFILE = {0.527f, 0.632f, 0.972f, 0.943f},
-            PILL_WIDE = {0.62f, 0.64f, 0.975f, 0.92f};
+            PILL_WIDE = {0.62f, 0.64f, 0.975f, 0.92f}, PILL_NEW = {0.511f, 0.640f, 0.972f, 0.939f};
 
     private void buildHomeGrid() {
         LinearLayout grid = findViewById(R.id.home_grid);
@@ -252,6 +252,9 @@ public class ProjectsHomeView extends FrameLayout {
 
         java.util.List<View> cards = new ArrayList<>();
         cards.add(artCard(R.drawable.home_card_projects, 497f / 226f, T("home_tab_projects", "Projects"), PILL_PROJECTS, 0xFF02634A, () -> selectTab(P_PROJECTS)));
+        // contests, next to the projects (the rest moved one cell on)
+        cards.add(artCard(R.drawable.home_card_contests, 499f / 214f, T("ct_title", "Contests"), PILL_NEW, 0xFF0B3D26,
+                () -> a.startActivity(new Intent(a, com.star4droid.star2d.suda.ContestsActivity.class))));
         cards.add(artCard(R.drawable.home_card_docs, 499f / 226f, T("docs_tile", "Docs"), PILL_DOCS, 0xFF013082, () -> com.star4droid.star2d.docs.DocsActivity.open(a, null)));
         cards.add(artCard(R.drawable.home_card_templates, 497f / 216f, T("home_tab_templates", "Templates"), PILL_TEMPLATES, 0xFF2D0A82, () -> selectTab(P_TEMPLATES)));
         cards.add(artCard(R.drawable.home_card_market, 499f / 216f, T("mk_title", "Market"), PILL_MARKET, 0xFF035C26,
@@ -266,6 +269,13 @@ public class ProjectsHomeView extends FrameLayout {
         cards.add(artCard(R.drawable.home_card_profile, 499f / 212f, T("sc_profile", "Profile"), PILL_PROFILE, 0xFF0E1783, () -> {
             if (com.star4droid.star2d.suda.Suda3D.loggedIn(a)) com.star4droid.star2d.suda.Social.openProfile(a, 0);
             else com.star4droid.star2d.suda.Paywall.login(a, () -> { if (com.star4droid.star2d.suda.Suda3D.loggedIn(a)) com.star4droid.star2d.suda.Social.openProfile(a, 0); });
+        }));
+        // live chat with the team (moderators: the list of conversations)
+        cards.add(artCard(R.drawable.home_card_livechat, 499f / 214f, T("lc_title", "Live chat"), PILL_NEW, 0xFF0E4250, () -> {
+            Runnable open = () -> a.startActivity(new Intent(a, com.star4droid.star2d.suda.Suda3D.isMod(a)
+                    ? com.star4droid.star2d.suda.SupportInboxActivity.class : com.star4droid.star2d.suda.SupportChatActivity.class));
+            if (com.star4droid.star2d.suda.Suda3D.loggedIn(a)) open.run();
+            else com.star4droid.star2d.suda.Paywall.login(a, () -> { if (com.star4droid.star2d.suda.Suda3D.loggedIn(a)) open.run(); });
         }));
 
         // live unread count on the bell (where the bell's own badge sits in the picture)
@@ -345,6 +355,13 @@ public class ProjectsHomeView extends FrameLayout {
         } else if (res == R.drawable.home_card_support) {
             sc.particles(CardScene.HEARTS, 6, 0.08f, 0.2f, 0.55f, 0.95f, 0xFFFF5C8A, 20)
               .particles(CardScene.SPARKLES, 6, 0.05f, 0.1f, 0.62f, 0.9f, W, 21);
+        } else if (res == R.drawable.home_card_contests) {
+            sc.sprite(R.drawable.home_spr_contests_trophy, 0.07f, 0.13f, 0.37f, 0.83f, CardScene.FLOAT, 0.05f, 1.5f, 0f)
+              .particles(CardScene.SPARKLES, 7, 0.04f, 0.08f, 0.6f, 0.9f, GOLD, 23);
+        } else if (res == R.drawable.home_card_livechat) {
+            sc.sprite(R.drawable.home_spr_livechat_bubbles, 0.07f, 0.13f, 0.37f, 0.83f, CardScene.FLOAT, 0.05f, 1.3f, 0.8f)
+              .particles(CardScene.BUBBLES, 3, 0.1f, 0.2f, 0.55f, 0.8f, W, 24)
+              .particles(CardScene.SPARKLES, 5, 0.04f, 0.08f, 0.6f, 0.9f, W, 25);
         } else if (res == R.drawable.home_card_profile) {
             sc.sprite(R.drawable.home_spr_profile_avatar, 0.2144f, 0.0896f, 0.5311f, 0.8255f, CardScene.PULSE, 0.03f, 1.8f, 0f)
               .particles(CardScene.SPARKLES, 6, 0.04f, 0.1f, 0.64f, 0.9f, W, 22);

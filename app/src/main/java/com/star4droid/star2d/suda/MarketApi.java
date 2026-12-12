@@ -57,6 +57,28 @@ public final class MarketApi {
         return Suda3D.exec(req(c, p.toString(), false).get().build());
     }
 
+    /** Store list without the Editor's Choice items and (optional) without the contest entries (they have their own strips). */
+    public static JsonObject list(Context c, String q, String kind, String sort, int page, long user, boolean excludeFeatured, boolean excludeContest) throws Exception {
+        if (!excludeContest) return list(c, q, kind, sort, page, user, excludeFeatured);
+        StringBuilder p = new StringBuilder("/projects?page=" + page + "&per_page=24&exclude_contest=1");
+        if (q != null && !q.trim().isEmpty()) p.append("&q=").append(URLEncoder.encode(q.trim(), "UTF-8"));
+        if (kind != null && !kind.isEmpty()) p.append("&kind=").append(kind);
+        if (sort != null && !sort.isEmpty()) p.append("&sort=").append(sort);
+        if (user > 0) p.append("&user=").append(user);
+        if (excludeFeatured) p.append("&exclude_featured=1");
+        return Suda3D.exec(req(c, p.toString(), false).get().build());
+    }
+
+    /** Projects taking part in contests (newest first). */
+    public static JsonObject contestEntries(Context c, int page) throws Exception {
+        return Suda3D.exec(req(c, "/projects?page=" + page + "&per_page=24&contest_entries=1", false).get().build());
+    }
+
+    /** A collaborator removes themself from a project. */
+    public static void leave(Context c, long id) throws Exception {
+        Suda3D.call(c, "DELETE", "/market/projects/" + id + "/collaborators/me", null, true);
+    }
+
     public static JsonObject mine(Context c) throws Exception { return Suda3D.exec(req(c, "/mine", true).get().build()); }
 
     /** My uploads of one store: "blocks" for the Blocks Store, anything else for projects and games. */
@@ -72,12 +94,18 @@ public final class MarketApi {
 
     /** Create (id = 0) or update (id > 0) with multipart; file/icon may be null on update. Returns the project JSON. */
     public static JsonObject save(Context c, long id, String name, String desc, String kind, File zip, File icon, Progress progress, Call[] cancel) throws Exception {
+        return save(c, id, name, desc, kind, zip, icon, progress, cancel, null);
+    }
+
+    /** collaborators: "UID1,UID2" (null = unchanged). */
+    public static JsonObject save(Context c, long id, String name, String desc, String kind, File zip, File icon, Progress progress, Call[] cancel, String collaborators) throws Exception {
         MultipartBody.Builder m = new MultipartBody.Builder().setType(MultipartBody.FORM)
                 .addFormDataPart("name", name)
                 .addFormDataPart("description", desc == null ? "" : desc)
                 .addFormDataPart("kind", kind)
                 .addFormDataPart("engine_version", com.star4droid.star2d.evo.BuildConfig.VERSION_NAME)
                 .addFormDataPart("engine_version_code", String.valueOf(com.star4droid.star2d.evo.BuildConfig.VERSION_CODE));
+        if (collaborators != null) m.addFormDataPart("collaborators", collaborators);
         if (icon != null) m.addFormDataPart("icon", "icon" + ext(icon), RequestBody.create(icon, MediaType.parse(Suda3D.mime(icon.getName()))));
         if (zip != null) m.addFormDataPart("file", "project.zip", progressBody(RequestBody.create(zip, MediaType.parse("application/zip")), progress));
         Request r = req(c, id > 0 ? "/projects/" + id : "/projects", true).post(m.build()).build();
@@ -95,6 +123,7 @@ public final class MarketApi {
                 if (resp.code() == 413) msg = Tr.t("mk_too_big", "The file is too large for the server.");
                 throw new Suda3D.ApiException(resp.code(), code, msg);
             }
+            PageCache.changed();
             return o == null ? new JsonObject() : o;
         }
     }

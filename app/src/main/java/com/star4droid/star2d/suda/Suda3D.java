@@ -48,6 +48,8 @@ public final class Suda3D {
     public static class ApiException extends Exception {
         public final int status;
         public final String code;
+        /** The server's extra detail (which field / which link was wrong), when it sends one. */
+        public String detail;
         public ApiException(int status, String code, String message) {
             super(message == null || message.isEmpty() ? code : message);
             this.status = status;
@@ -248,6 +250,7 @@ public final class Suda3D {
     }
 
     static Request.Builder base(Context c, String path, boolean auth) throws ApiException {
+        PageCache.init(c);
         if (auth) requireKey(c);
         Request.Builder b = new Request.Builder().url(baseUrl(c) + API_PREFIX + path)
                 .header("Accept", "application/json")
@@ -273,21 +276,50 @@ public final class Suda3D {
     static JsonObject exec(Request req) throws Exception { return exec(http(), req); }
 
     static JsonObject exec(OkHttpClient client, Request req) throws Exception {
+        // store / community / contests pages: from this session's copy, or checked against the saved copy (304 = unchanged)
+        boolean page = PageCache.cacheable(req);
+        String pkey = page ? PageCache.key(req) : null;
+        if (page) {
+            String mem = PageCache.sessionCopy(pkey);
+            if (mem != null) {
+                JsonElement el = JsonParser.parseString(mem);
+                if (el.isJsonObject()) return el.getAsJsonObject();
+            }
+            String tag = PageCache.savedEtag(pkey);
+            if (tag != null && PageCache.savedBody(pkey) != null) req = req.newBuilder().header("If-None-Match", tag).build();
+        }
         try (Response r = client.newCall(req).execute()) {
-            String txt = r.body() == null ? "" : r.body().string();
+            PageCache.clock(r);
+            String txt;
+            if (page && r.code() == 304) {
+                txt = PageCache.savedBody(pkey);
+                if (txt == null) txt = "{}";
+                PageCache.remember(pkey, txt);
+                JsonElement el = JsonParser.parseString(txt);
+                return el.isJsonObject() ? el.getAsJsonObject() : new JsonObject();
+            }
+            txt = r.body() == null ? "" : r.body().string();
+            if (r.isSuccessful()) {
+                if (page) {
+                    PageCache.remember(pkey, txt);
+                    PageCache.save(pkey, r.header("ETag"), txt);
+                } else if (!"GET".equals(req.method())) PageCache.changed(); // something changed: pages are checked again
+            }
             JsonObject o = null;
             try {
                 JsonElement el = JsonParser.parseString(txt);
                 if (el.isJsonObject()) o = el.getAsJsonObject();
             } catch (Exception ignored) {}
             if (!r.isSuccessful()) {
-                String code = "", msg = "";
+                String code = "", msg = "", detail = null;
                 JsonObject err = o == null ? null : obj(o, "error");
-                if (err != null) { code = str(err, "code"); msg = str(err, "message"); }
+                if (err != null) { code = str(err, "code"); msg = str(err, "message"); detail = err.has("detail") ? str(err, "detail") : null; }
                 else if (o != null) msg = str(o, "message");
                 if (code.isEmpty()) code = r.code() == 402 ? "insufficient_balance" : r.code() == 401 ? "unauthorized" : "http_" + r.code();
                 if (msg.isEmpty()) msg = friendly(code, r.code());
-                throw new ApiException(r.code(), code, msg);
+                ApiException ex = new ApiException(r.code(), code, msg);
+                ex.detail = detail;
+                throw ex;
             }
             return o == null ? new JsonObject() : o;
         }

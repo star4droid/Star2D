@@ -194,7 +194,8 @@ public final class PostView {
     private static void menu(Activity a, View anchor, JsonObject p, Host host) {
         long id = (long) Suda3D.num(p, "id", 0);
         boolean mod = Suda3D.isMod(a);
-        PopupMenu m = new PopupMenu(a, anchor);
+        com.star4droid.star2d.ui.IconPopupMenu m = new com.star4droid.star2d.ui.IconPopupMenu(a, anchor);
+        m.icon(1, R.drawable.ic_s2_edit).icon(2, R.drawable.ic_s2_delete, true).icon(3, R.drawable.ic_s2_pin).icon(4, R.drawable.ic_s2_pin).icon(5, R.drawable.ic_s2_flag);
         if (Suda3D.bool(p, "can_edit")) m.getMenu().add(0, 1, 0, Tr.t("edit", "Edit"));
         if (Suda3D.bool(p, "can_delete")) m.getMenu().add(0, 2, 0, Tr.t("delete", "Delete"));
         if (mod && Suda3D.bool(p, "pinned")) m.getMenu().add(0, 4, 0, Tr.t("sc_unpin", "Unpin"));

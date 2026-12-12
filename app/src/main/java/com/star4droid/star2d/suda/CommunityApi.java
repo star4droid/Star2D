@@ -42,6 +42,12 @@ public final class CommunityApi {
         return json(c, "POST", "/community/me", b);
     }
 
+    /** Any fields of my profile (links...). */
+    public static JsonObject updateMeRaw(Context c, JsonObject body) throws Exception { return json(c, "POST", "/community/me", body); }
+
+    /** A user by public id (name and picture), to add collaborators. */
+    public static JsonObject byUid(Context c, String uid) throws Exception { return Suda3D.exec(rd(c, "/community/uid/" + enc(uid.trim())).get().build()); }
+
     public static JsonObject setAvatar(Context c, File img) throws Exception {
         RequestBody m = new MultipartBody.Builder().setType(MultipartBody.FORM)
                 .addFormDataPart("avatar", "avatar.jpg", RequestBody.create(img, MediaType.parse("image/jpeg"))).build();

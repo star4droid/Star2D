@@ -68,7 +68,7 @@ public class CommunityActivity extends Activity implements PostView.Host {
         bellBadge.setPadding(Ui.dp(this, 3), 0, Ui.dp(this, 3), 0);
         bellBadge.setVisibility(View.GONE);
         bellWrap.addView(bellBadge, new FrameLayout.LayoutParams(-2, Ui.dp(this, 16), Gravity.TOP | Gravity.END));
-        ImageView refresh = Ui.iconButton(this, R.drawable.ic_s2_refresh, Tr.t("refresh", "Refresh"), v -> reload());
+        ImageView refresh = Ui.iconButton(this, R.drawable.ic_s2_refresh, Tr.t("refresh", "Refresh"), v -> { PageCache.refresh(); reload(); });
         LinearLayout bar = SudaUi.topBar(this, Tr.t("sc_community", "Community"), support, bellWrap, refresh);
         ((LinearLayout.LayoutParams) support.getLayoutParams()).setMarginEnd(Ui.dp(this, 4));
         root.addView(bar, Ui.matchWrap());
@@ -85,7 +85,7 @@ public class CommunityActivity extends Activity implements PostView.Host {
                 if (dy > 0 && more && !loading && lm.findLastVisibleItemPosition() >= adapter.getItemCount() - 3) load(false);
             }
         });
-        body.addView(rv, Ui.match());
+        body.addView(new com.star4droid.star2d.ui.PullRefresh(this, rv, () -> { PageCache.refresh(); reload(); }), Ui.match());
         state = Ui.text(this, "", 14, Ui.TEXT_3);
         state.setGravity(Gravity.CENTER);
         body.addView(state, new FrameLayout.LayoutParams(-2, -2, Gravity.CENTER));

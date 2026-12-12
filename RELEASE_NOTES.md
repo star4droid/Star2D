@@ -1,6 +1,22 @@
-## Star3D (next update)
+## Star3D 0.6.5 Beta
 
 ### What's new
+
+**Contests**
+- A new Contests card on the home screen: live, upcoming, judging, finished and stopped contests with banners, prizes and a countdown on server time.
+- Enter a published game, follow its state (pending, accepted, excluded) with notifications, withdraw while live. A contest page stays after the end: winners podium, ranking and all entries.
+- Market: a "From contests" strip under Editor's Choice; contest games carry a trophy tag. Entries can't be edited or deleted while their contest is judged.
+- Moderators create and edit contests (banner upload or link, colours, dates, prizes, games per person, saved payment methods), judge entries, end, stop with a reason, and announce results.
+
+**Live chat**
+- A Live chat card: talk with the Star3D team, send pictures and a private project (kept 3 days), read ticks, pull to refresh. Moderators get an inbox.
+
+**Profile and community**
+- Every account has a short ID (tap to copy) and profile links: GitHub, X, Facebook, Telegram, WhatsApp, itch.io, Discord.
+- Market collaborators: add people by ID; they show under the entry with See all.
+- Centered stat cards, badges in a horizontal strip with details, and 18 new badges (contest participant and winner, artist, musician, modeler, coder, tester, mentor and more). The give-badge dialog shows icons.
+- Menus of comments, posts and editor panels show an icon for each action. Lists refresh by pulling down.
+- Pages are cached and asked again only when they changed, so the app makes fewer requests.
 
 **3D editor**
 - Children follow their parent in the editor: moving, turning or scaling a model or a camera with the gizmo carries the elements under it (one undo step).
@@ -11,6 +27,22 @@
 - The crash dialog no longer opens when Android closed the app in the background to free memory (or when the phone's battery manager closed it): only real crashes (Java, native, app not responding) are shown. Those background closes are still written to logs/exits.txt.
 
 ### العربية
+
+**المسابقات**
+- بطاقة مسابقات جديدة في الصفحة الرئيسية: مسابقات جارية وقادمة وقيد التحكيم ومنتهية وموقوفة، مع بانرات وجوائز وعدّاد تنازلي بوقت الخادم.
+- شارك بلعبة منشورة وتابع حالتها (قيد المراجعة، مقبولة، مستبعدة) مع إشعارات، واسحبها أثناء المسابقة. صفحة المسابقة تبقى بعد انتهائها: منصة الفائزين والترتيب وكل المشاركات.
+- المتجر: شريط «من المسابقات» تحت اختيار المحرر، وألعاب المسابقات عليها شارة كأس. لا يمكن تعديل المشاركة أو حذفها أثناء التحكيم.
+- المشرفون ينشئون المسابقات ويعدّلونها (رفع بانر أو رابط، ألوان، تواريخ، جوائز، عدد الألعاب للشخص، وسائل دفع محفوظة)، ويحكّمون المشاركات، وينهونها أو يوقفونها مع ذكر السبب، ويعلنون النتائج.
+
+**تواصل مباشر**
+- بطاقة تواصل مباشر: تحدّث مع فريق Star3D وأرسل صوراً ومشروعاً خاصاً (يبقى 3 أيام)، مع علامات القراءة والسحب للتحديث. وللمشرفين صندوق محادثات.
+
+**الملف الشخصي والمجتمع**
+- لكل حساب معرّف قصير (انقره للنسخ) وروابط في الملف الشخصي: GitHub وX وFacebook وTelegram وWhatsApp وitch.io وDiscord.
+- المتعاونون في المتجر: أضف أشخاصاً بمعرّفهم، ويظهرون تحت المشروع مع «عرض الكل».
+- بطاقات الأرقام في الوسط، والشارات في شريط أفقي مع تفاصيلها، و18 شارة جديدة (مشارك وفائز في مسابقة، فنان، موسيقي، مصمم نماذج، مبرمج، مختبر، مرشد وغيرها). نافذة منح الشارة تظهر بأيقونات.
+- قوائم التعليقات والمنشورات ولوحات المحرر تظهر بأيقونة لكل إجراء. القوائم تتحدث بالسحب للأسفل.
+- الصفحات تُحفظ ولا تُطلب مرة أخرى إلا إذا تغيّرت، فيقل عدد الطلبات.
 
 **المحرر ثلاثي الأبعاد**
 - الأبناء تتبع الأب في المحرر: تحريك نموذج أو كاميرا أو تدويره أو تغيير حجمه بالمقابض يحرّك العناصر التي تحته معه (خطوة تراجع واحدة).

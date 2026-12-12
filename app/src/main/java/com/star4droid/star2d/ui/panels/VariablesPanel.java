@@ -111,7 +111,8 @@ public class VariablesPanel implements PanelHost.Panel {
             com.star4droid.star2d.ui.tutorial.Tut.tag(row, "var:" + m.getName());
             row.setOnLongClickListener(v -> {
                 if (dragging) return true;
-                PopupMenu pm = new PopupMenu(c, v);
+                com.star4droid.star2d.ui.IconPopupMenu pm = new com.star4droid.star2d.ui.IconPopupMenu(c, v);
+                pm.icon(1, R.drawable.ic_s2_edit).icon(2, R.drawable.ic_s2_copy).icon(3, R.drawable.ic_s2_delete, true);
                 pm.getMenu().add(0, 1, 0, Tr.t("edit", "Edit"));
                 pm.getMenu().add(0, 2, 1, Tr.t("copy", "Copy name"));
                 pm.getMenu().add(0, 3, 2, Tr.t("delete", "Delete"));

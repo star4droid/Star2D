@@ -70,7 +70,7 @@ public class NotificationsActivity extends Activity {
                     if (p == 1 && n == 0) state.setText(Tr.t("sc_no_notifications", "Nothing here yet."));
                     more = (int) Suda3D.num(r, "page", 1) < (int) Suda3D.num(r, "last_page", 1);
                     page = p + 1;
-                    if (p == 1 && now > 0) Social.setSeen(this, now);
+                    if (p == 1 && now > 0) { Social.setSeen(this, now); Social.unreadSeen(); }
                 });
             } catch (Exception e) { Ui.ui(() -> { loading = false; state.setText(Social.err(e)); }); }
         });
@@ -102,6 +102,20 @@ public class NotificationsActivity extends Activity {
             case "badge": def = "You earned a new badge: {badge}"; break;
             case "crash": def = "New error report: {project}"; break;
             case "renamed": def = reason.isEmpty() ? "A moderator changed your name to {project}" : "A moderator changed your name to {project}. Reason: {reason}"; break;
+            case "collaborator": def = "{name} added you as a collaborator on {project}"; break;
+            case "contest_results": def = "The results of {project} are out"; break;
+            case "contest_stopped": def = "The contest {project} was stopped. Reason: {reason}"; break;
+            case "support_message": def = count > 1 ? "{n} new messages from {name}" : "New message from {name}"; break;
+            case "support_reply": def = count > 1 ? "Support sent you {n} messages" : "Support replied to your message"; break;
+            case "contest_entry": {
+                String st = data == null ? "" : Suda3D.str(data, "status");
+                int place = data == null ? 0 : (int) Suda3D.num(data, "place", 0);
+                String contest = data == null ? "" : Suda3D.str(data, "contest");
+                String k2 = "nt_contest_entry_" + st + (st.equals("accepted") && place > 0 ? "_place" : "");
+                String d2 = st.equals("accepted") ? (place > 0 ? "Your entry {project} was accepted in {contest}: place {place}" : "Your entry {project} was accepted in {contest}")
+                        : st.equals("rejected") ? "Your entry {project} was not accepted in {contest}. Reason: {reason}" : "Your entry {project} in {contest} is waiting for review";
+                return Tr.t(k2, d2).replace("{project}", project).replace("{contest}", contest).replace("{reason}", reason).replace("{place}", String.valueOf(place));
+            }
             default: def = "{name}"; break;
         }
         String t = Tr.t(key + (count > 1 ? "_n" : ""), null);
@@ -123,6 +137,10 @@ public class NotificationsActivity extends Activity {
             case "renamed": icon = R.drawable.ic_s2_edit; tone = 0xFF78909C; break;
             case "reply": icon = R.drawable.ic_s2_reply; tone = 0xFF26A69A; break;
             case "crash": icon = R.drawable.ic_s2_bug; tone = 0xFFEF5350; break;
+            case "collaborator": icon = R.drawable.ic_s2_person_add; tone = 0xFF42A5F5; break;
+            case "contest_entry": case "contest_results": icon = R.drawable.ic_s2_trophy; tone = 0xFF4ADE80; break;
+            case "contest_stopped": icon = R.drawable.ic_s2_stop; tone = 0xFFEF5350; break;
+            case "support_message": case "support_reply": icon = R.drawable.ic_s2_chat; tone = 0xFF26C6DA; break;
             default: icon = R.drawable.ic_s2_comment; tone = 0xFF1E88E5;
         }
         FrameLayout disc = new FrameLayout(this);
@@ -199,6 +217,11 @@ public class NotificationsActivity extends Activity {
             }
             case "comment_project": case "star_project": case "editor_choice": Social.openProject(this, tid); break;
             case "crash": showCrash(data); break;
+            case "collaborator": Social.openProject(this, tid); break;
+            case "contest_entry": case "contest_results": case "contest_stopped":
+                startActivity(new Intent(this, ContestActivity.class).putExtra("id", tid)); break;
+            case "support_reply": startActivity(new Intent(this, SupportChatActivity.class)); break;
+            case "support_message": startActivity(new Intent(this, SupportChatActivity.class).putExtra("user", tid)); break;
             default: Social.openProfile(this, Suda3D.userId(this));
         }
     }

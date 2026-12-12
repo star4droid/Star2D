@@ -110,7 +110,8 @@ public class JointsPanel implements PanelHost.Panel {
     }
 
     private void menu(Context c, View anchor, String file, String type, String name) {
-        PopupMenu m = new PopupMenu(c, anchor);
+        com.star4droid.star2d.ui.IconPopupMenu m = new com.star4droid.star2d.ui.IconPopupMenu(c, anchor);
+        m.icon(1, R.drawable.ic_s2_edit).icon(2, R.drawable.ic_s2_delete, true);
         m.getMenu().add(0, 1, 0, Tr.t("edit", "Edit"));
         m.getMenu().add(0, 2, 1, Tr.t("delete", "Delete"));
         m.setOnMenuItemClickListener(it -> {

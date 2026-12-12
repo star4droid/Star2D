@@ -47,7 +47,8 @@ public class MarketEditActivity extends Activity {
     private java.util.List<BlocksPack.Item> chosenBlocks;
     private int limit = 2, used = 0, maxMb = 60;
 
-    private EditText name, desc;
+    private EditText name, desc, collab;
+    private com.star4droid.star2d.ui.FlowRow collabPreview;
     private ImageView icon;
     private TextView projectLabel, quota, kindProject, kindGame, kindNote;
     private AlertDialog dialog;
@@ -151,6 +152,23 @@ public class MarketEditActivity extends Activity {
             col.addView(Ui.text(this, Tr.t("mk_update_hint", "Pick one of your projects: it is compressed and uploaded to replace the files here. The compressed file is deleted when the upload ends."), 12.5f, Ui.TEXT_3), Ui.margins(Ui.matchWrap(), this, 0, 0, 0, 8));
             col.addView(Ui.button(this, R.drawable.ic_s2_upload, Tr.t("mk_update_btn", "Update project"), false, v -> chooseProject(this::updateFile)), new LinearLayout.LayoutParams(-1, -2));
         }
+
+        // people who made it with me (their IDs from their profiles)
+        col.addView(Ui.sectionLabel(this, Tr.t("mk_collaborators", "Collaborators")));
+        col.addView(Ui.text(this, Tr.t("mk_collab_hint", "The IDs of the people who made this with you (from their profiles), separated by commas. Leave empty for none."), 12.5f, Ui.TEXT_3), Ui.margins(Ui.matchWrap(), this, 0, 0, 0, 6));
+        StringBuilder cu = new StringBuilder();
+        if (m != null && m.has("collaborators") && m.get("collaborators").isJsonArray())
+            for (com.google.gson.JsonElement e : m.getAsJsonArray("collaborators")) { if (cu.length() > 0) cu.append(", "); cu.append(Suda3D.str(e.getAsJsonObject(), "uid")); }
+        collab = Ui.input(this, cu.toString(), "AB12CD34, EF56GH78");
+        collab.setTextDirection(View.TEXT_DIRECTION_LTR);
+        collab.setSingleLine(true);
+        collab.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS);
+        col.addView(collab, Ui.matchWrap());
+        collabPreview = new com.star4droid.star2d.ui.FlowRow(this, 6, 6).centered(false);
+        col.addView(collabPreview, Ui.margins(Ui.matchWrap(), this, 0, 6, 0, 0));
+        collab.setOnFocusChangeListener((v, has) -> { if (!has) checkCollaborators(); });
+        collabText = m == null ? null : cu.toString();
+        if (cu.length() > 0) checkCollaborators();
 
         quota = Ui.text(this, "", 12, Ui.TEXT_3);
         col.addView(quota, Ui.margins(Ui.matchWrap(), this, 2, 14, 2, 0));
@@ -340,6 +358,7 @@ public class MarketEditActivity extends Activity {
 
     /** Compress (if a project is given), upload, then delete the compressed file in every case. */
     private void packAndSend(File proj, long targetId) {
+        if (collab != null) collabText = collab.getText().toString().trim();
         String nm = name.getText().toString().trim(), ds = desc.getText().toString().trim();
         File zip = proj == null ? null : new File(getCacheDir(), "market_up/" + System.currentTimeMillis() + ".zip");
         cancel[0] = false;
@@ -354,7 +373,7 @@ public class MarketEditActivity extends Activity {
                     runOnUiThread(() -> setTitle2(Tr.t("mk_uploading", "Uploading…")));
                 }
                 JsonObject r = MarketApi.save(this, targetId, nm, ds, game ? "game" : "project", zip, iconFile,
-                        (d, t) -> runOnUiThread(() -> setBar(d, t, Tr.t("mk_uploading", "Uploading…"))), call);
+                        (d, t) -> runOnUiThread(() -> setBar(d, t, Tr.t("mk_uploading", "Uploading…"))), call, collabText);
                 MarketActivity.dirty = true;
                 runOnUiThread(() -> { hideDialog(); Ui.toast(this, Tr.t("mk_done", "Done")); finish(); });
             } catch (Exception e) {
@@ -408,4 +427,27 @@ public class MarketEditActivity extends Activity {
     private void hideDialog() { if (dialog != null) { try { dialog.dismiss(); } catch (Exception ignored) {} dialog = null; } }
 
     @Override protected void onDestroy() { hideDialog(); super.onDestroy(); }
+
+    private volatile String collabText;
+
+    /** Shows the name of each ID typed (or that it is unknown), so the publisher sees who will be listed. */
+    private void checkCollaborators() {
+        String txt = collab.getText().toString().trim();
+        collabPreview.removeAllViews();
+        if (txt.isEmpty()) return;
+        String[] ids = txt.toUpperCase(Locale.ROOT).split("[\\s,;]+");
+        for (String uid : ids) {
+            if (uid.isEmpty()) continue;
+            TextView chip = ContestUi.pill(this, R.drawable.ic_s2_person_add, Ui.TEXT_2, uid, 12);
+            collabPreview.addView(chip);
+            Suda3D.IO.execute(() -> {
+                try {
+                    JsonObject u = CommunityApi.byUid(this, uid);
+                    Ui.ui(() -> { chip.setText(Suda3D.str(u, "name") + "  (" + uid + ")"); chip.setTextColor(0xFF64B5F6); });
+                } catch (Exception e) {
+                    Ui.ui(() -> { chip.setText(uid + "  - " + Tr.t("mk_uid_unknown", "unknown ID")); chip.setTextColor(0xFFF87171); });
+                }
+            });
+        }
+    }
 }

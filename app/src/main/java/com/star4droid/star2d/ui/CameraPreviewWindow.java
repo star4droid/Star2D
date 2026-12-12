@@ -244,7 +244,8 @@ public final class CameraPreviewWindow extends FrameLayout {
 	}
 
 	private void chooseCamera(View anchor) {
-		PopupMenu pm = new PopupMenu(a, anchor);
+		com.star4droid.star2d.ui.IconPopupMenu pm = new com.star4droid.star2d.ui.IconPopupMenu(a, anchor);
+		for (int i = 0; i < names.size(); i++) pm.icon(i, (names.get(i).equals(chosen) || (chosen.isEmpty() || !names.contains(chosen)) && i == 0) ? R.drawable.ic_s2_checkmark : R.drawable.ic_s2_camera);
 		if (names.isEmpty()) {
 			pm.getMenu().add(Tr.t("cprev_none", "No camera in this scene")).setEnabled(false);
 		} else {

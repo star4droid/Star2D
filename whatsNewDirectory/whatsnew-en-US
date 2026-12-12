@@ -1,2 +1,3 @@
 New: 3D view gizmo. Tap an axis to turn the camera to it, drag to turn the view.
-Fix: the crash dialog no longer opens after Android closed the app in the background to save memory.
+Fix: elements under a 3D camera now move and turn with it.
+Fix: the crash dialog no longer opens after Android closed the app in the background.

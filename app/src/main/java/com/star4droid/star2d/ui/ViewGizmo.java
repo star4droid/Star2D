@@ -17,7 +17,7 @@ import com.star4droid.star2d.editor.three.Editor3D;
 /**
  * The view gizmo of the 3D editor (top right of the canvas): the X / Y / Z axes as seen by the editor camera, turning
  * live with it. Tap an axis to turn the camera smoothly to look along it (tap the axis you already look along to see
- * the other side); drag on the gizmo to turn the view. Hidden until turned on by its button beside Camera preview.
+ * the other side); drag on the gizmo to turn the view. Shown by default; its button beside Camera preview hides / shows it.
  */
 public final class ViewGizmo extends View {
 	private static final String PREFS = "star2d_editor3d", KEY = "viewGizmo";
@@ -58,7 +58,7 @@ public final class ViewGizmo extends View {
 		text.setTextSize(Ui.dp(a, 11.5f));
 		text.setColor(0xFF15171B);
 		setContentDescription(Tr.t("vg_title", "View gizmo") + ": " + Tr.t("vg_hint", "tap an axis to look along it, drag to turn the view"));
-		on = prefs().getBoolean(KEY, false);
+		on = prefs().getBoolean(KEY, true);
 		setVisibility(GONE);
 	}
 

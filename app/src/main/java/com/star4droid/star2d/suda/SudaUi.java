@@ -68,6 +68,36 @@ public final class SudaUi {
         return t;
     }
 
+    /**
+     * Wraps a send / publish button so {@link #busy} can show a small round progress in its place while the request
+     * runs: the button can't be tapped twice and the layout does not jump. Add the returned frame instead of the button.
+     */
+    public static android.widget.FrameLayout busyWrap(View btn) {
+        Context c = btn.getContext();
+        android.widget.FrameLayout f = new android.widget.FrameLayout(c);
+        f.addView(btn, new android.widget.FrameLayout.LayoutParams(android.view.ViewGroup.LayoutParams.WRAP_CONTENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT, android.view.Gravity.CENTER));
+        android.widget.ProgressBar pb = new android.widget.ProgressBar(c);
+        pb.setIndeterminate(true);
+        pb.setIndeterminateTintList(android.content.res.ColorStateList.valueOf(ORANGE));
+        int s = Ui.dp(c, 24);
+        pb.setVisibility(View.GONE);
+        pb.setContentDescription(Tr.t("sc_sending", "Sending..."));
+        f.addView(pb, new android.widget.FrameLayout.LayoutParams(s, s, android.view.Gravity.CENTER));
+        btn.setTag(com.star4droid.star2d.evo.R.id.busy_progress, pb);
+        return f;
+    }
+
+    /** Shows the round progress instead of the button (or the button again). */
+    public static void busy(View btn, boolean on) {
+        Object t = btn.getTag(com.star4droid.star2d.evo.R.id.busy_progress);
+        btn.setVisibility(on ? View.INVISIBLE : View.VISIBLE);
+        btn.setEnabled(!on);
+        if (t instanceof View) {
+            ((View) t).setVisibility(on ? View.VISIBLE : View.GONE);
+            if (on) ((View) t).announceForAccessibility(Tr.t("sc_sending", "Sending..."));
+        }
+    }
+
     public static LinearLayout card(Context c) {
         LinearLayout l = Ui.column(c);
         l.setBackground(Ui.rounded(Ui.SURFACE_2, Ui.dp(c, 12), Ui.BORDER, 1));

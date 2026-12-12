@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <item type="id" name="a11y_watched" />
+    <item type="id" name="busy_progress" />
     <item type="id" name="a11y_bubble" />
     <item type="id" name="a11y_panel" />
     <item type="id" name="a11y_act_up" />

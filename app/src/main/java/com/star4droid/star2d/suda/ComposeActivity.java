@@ -51,7 +51,7 @@ public class ComposeActivity extends Activity {
         postBtn.setPadding(Ui.dp(this, 16), Ui.dp(this, 7), Ui.dp(this, 16), Ui.dp(this, 7));
         postBtn.setBackground(Ui.rounded(Ui.ACCENT, Ui.dp(this, 16)));
         postBtn.setOnClickListener(v -> send());
-        root.addView(SudaUi.topBar(this, Tr.t("sc_new_post", "New post"), postBtn), Ui.matchWrap());
+        root.addView(SudaUi.topBar(this, Tr.t("sc_new_post", "New post"), SudaUi.busyWrap(postBtn)), Ui.matchWrap());
 
         ScrollView sv = new ScrollView(this);
         LinearLayout col = Ui.column(this);
@@ -208,8 +208,9 @@ public class ComposeActivity extends Activity {
         if (b.isEmpty() && images.isEmpty()) return;
         if (text.getText().length() > Social.cfgInt("max_post_len", 2000)) { Ui.toast(this, Tr.t("err_too_long", "The text is too long.")); return; }
         Social.needLogin(this, () -> {
+            if (sending) return;
             sending = true;
-            postBtn.setAlpha(0.5f);
+            SudaUi.busy(postBtn, true);
             Suda3D.IO.execute(() -> {
                 try {
                     JsonObject r = CommunityApi.createPost(this, b, new ArrayList<>(images));
@@ -219,7 +220,7 @@ public class ComposeActivity extends Activity {
                         finish();
                     });
                 } catch (Exception e) {
-                    Ui.ui(() -> { sending = false; postBtn.setAlpha(1f); Ui.toast(this, Social.err(e)); });
+                    Ui.ui(() -> { sending = false; SudaUi.busy(postBtn, false); Ui.toast(this, Social.err(e)); });
                 }
             });
         });

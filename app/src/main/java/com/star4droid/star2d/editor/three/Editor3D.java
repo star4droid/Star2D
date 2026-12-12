@@ -1188,6 +1188,7 @@ public class Editor3D {
 		}
 		partStartText = null;
 		startTransform = transform(ps);
+		grabKids(it);
 		startPos.set(ps.getFloat("x"), ps.getFloat("y"), ps.getFloat("z"));
 		startRot.set(ps.getFloat("Rotation X"), ps.getFloat("Rotation Y"), ps.getFloat("Rotation Z"));
 		startScale.set(ps.getFloat("Scale X"), ps.getFloat("Scale Y"), ps.getFloat("Scale Z"));
@@ -1251,6 +1252,7 @@ public class Editor3D {
 			}
 		}
 		it.update();
+		moveKids(ps);
 	}
 
 	/** Gizmo drag of the selected part: the node's own position / rotation / scale inside its parent node. */
@@ -1308,6 +1310,86 @@ public class Editor3D {
 		return snap ? Math.max(0.1f, MathUtils.round(v * 10f) / 10f) : MathUtils.round(v * 1000f) / 1000f;
 	}
 
+	// ------------------------------------------------------------------ children follow their parent's gizmo edits
+
+	private final java.util.ArrayList<Editor3DItem> kids = new java.util.ArrayList<>();
+	private final java.util.ArrayList<String[]> kidStart = new java.util.ArrayList<>();
+	private final java.util.ArrayList<Matrix4> kidOffset = new java.util.ArrayList<>();
+
+	/** Before a gizmo edit: the 3D elements under the dragged one and where each sits in its space. */
+	private void grabKids(Editor3DItem parent) {
+		kids.clear();
+		kidStart.clear();
+		kidOffset.clear();
+		Matrix4 inv = matrixOf(parent.getPropertySet(), new Matrix4());
+		try {
+			inv.inv();
+		} catch (Throwable t) { // a size of 0: the children can't follow
+			return;
+		}
+		for (com.badlogic.gdx.scenes.scene2d.Actor a : com.star4droid.star2d.editor.Hierarchy.descendantsOf(editor, parent.getName())) {
+			if (!(a instanceof Editor3DItem)) continue;
+			Editor3DItem k = (Editor3DItem) a;
+			PropertySet<String, Object> kp = k.getPropertySet();
+			if (kp == null) continue;
+			kids.add(k);
+			kidStart.add(transform(kp));
+			kidOffset.add(new Matrix4(inv).mul(matrixOf(kp, new Matrix4())));
+		}
+	}
+
+	private final Matrix4 kidTmp = new Matrix4(), parentNow = new Matrix4();
+	private final Vector3 kidPos = new Vector3(), kidScale = new Vector3();
+	private final Quaternion kidRot = new Quaternion();
+
+	/** During a gizmo edit: the children move, turn and scale with the parent, keeping their place in its space. */
+	private void moveKids(PropertySet<String, Object> parentPs) {
+		if (kids.isEmpty()) return;
+		matrixOf(parentPs, parentNow);
+		for (int i = 0; i < kids.size(); i++) {
+			Editor3DItem k = kids.get(i);
+			PropertySet<String, Object> kp = k.getPropertySet();
+			kidTmp.set(parentNow).mul(kidOffset.get(i));
+			kidTmp.getTranslation(kidPos);
+			kidTmp.getRotation(kidRot, true);
+			kidTmp.getScale(kidScale);
+			put(kp, "x", round3(kidPos.x));
+			put(kp, "y", round3(kidPos.y));
+			put(kp, "z", round3(kidPos.z));
+			if (kp.containsKey("Rotation X")) {
+				put(kp, "Rotation X", round3(kidRot.getPitch()));
+				put(kp, "Rotation Y", round3(kidRot.getYaw()));
+				put(kp, "Rotation Z", round3(kidRot.getRoll()));
+			}
+			if (kp.containsKey("Scale X")) {
+				put(kp, "Scale X", round3(kidScale.x));
+				put(kp, "Scale Y", round3(kidScale.y));
+				put(kp, "Scale Z", round3(kidScale.z));
+			}
+			k.update();
+		}
+	}
+
+	private static float round3(float v) {
+		return MathUtils.round(v * 1000f) / 1000f;
+	}
+
+	/** Position, rotation (X pitch, Y yaw, Z roll, like the elements) and scale of an element as a matrix. */
+	private static Matrix4 matrixOf(PropertySet<String, Object> ps, Matrix4 out) {
+		Quaternion q = new Quaternion().setEulerAngles(num(ps, "Rotation Y", 0), num(ps, "Rotation X", 0), num(ps, "Rotation Z", 0));
+		float sx = num(ps, "Scale X", 1), sy = num(ps, "Scale Y", 1), sz = num(ps, "Scale Z", 1);
+		return out.set(new Vector3(num(ps, "x", 0), num(ps, "y", 0), num(ps, "z", 0)), q, new Vector3(sx, sy, sz));
+	}
+
+	private static float num(PropertySet<String, Object> ps, String k, float def) {
+		if (!ps.containsKey(k)) return def;
+		try {
+			return Float.parseFloat(String.valueOf(ps.get(k)));
+		} catch (Exception e) {
+			return def;
+		}
+	}
+
 	private static void put(PropertySet<String, Object> ps, String k, float v) {
 		ps.put(k, String.valueOf(v));
 	}
@@ -1330,10 +1412,27 @@ public class Editor3D {
 		String m = mode();
 		String msg = "ROTATE".equals(m) ? "rotation" : ("SCALE".equals(m) ? "scale" : "position");
 		try {
-			EditorAction a = EditorAction.propertiesChanged(editor, it.getName(), msg, end, startTransform);
-			if (a != null) a.updateEditorProperties().updateItemProperties();
+			if (kids.isEmpty()) {
+				EditorAction a = EditorAction.propertiesChanged(editor, it.getName(), msg, end, startTransform);
+				if (a != null) a.updateEditorProperties().updateItemProperties();
+			} else {
+				// the parent and the children that moved with it: one undo step
+				java.util.ArrayList<EditorAction> subs = new java.util.ArrayList<>();
+				EditorAction a = EditorAction.propertiesChangedQuiet(editor, it.getName(), msg, end, startTransform);
+				if (a != null) subs.add(a.updateEditorProperties().updateItemProperties());
+				for (int i = 0; i < kids.size(); i++) {
+					Editor3DItem k = kids.get(i);
+					EditorAction ka = EditorAction.propertiesChangedQuiet(editor, k.getName(), msg, transform(k.getPropertySet()), kidStart.get(i));
+					if (ka != null) subs.add(ka.updateItemProperties());
+				}
+				if (subs.size() == 1) editor.pushUndoEvent(subs.get(0));
+				else if (!subs.isEmpty()) editor.pushUndoEvent(EditorAction.batch(editor, msg, subs));
+			}
 		} catch (Throwable ignored) {
 		}
+		kids.clear();
+		kidStart.clear();
+		kidOffset.clear();
 		editor.getSaveState();
 		editor.afterEdit3D();
 		startTransform = null;
@@ -1351,7 +1450,16 @@ public class Editor3D {
 			PropertySet<String, Object> ps = it.getPropertySet();
 			for (int i = 0; i < startTransform.length; i += 2) ps.put(startTransform[i], startTransform[i + 1]);
 			it.update();
+			for (int i = 0; i < kids.size(); i++) {
+				PropertySet<String, Object> kp = kids.get(i).getPropertySet();
+				String[] t = kidStart.get(i);
+				for (int j = 0; j < t.length; j += 2) if (kp.containsKey(t[j])) kp.put(t[j], t[j + 1]);
+				kids.get(i).update();
+			}
 		}
+		kids.clear();
+		kidStart.clear();
+		kidOffset.clear();
 		dragAxis = -1;
 		startTransform = null;
 	}

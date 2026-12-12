@@ -106,6 +106,7 @@ public class Light3D extends Actor implements PlayerItem {
 			position.set(c.cam.position);
 			direction.set(c.cam.direction);
 		}
+		else if (stage != null) followParent();
 		if (flicker > 0) {
 			flickT -= dt;
 			if (flickT <= 0) {
@@ -114,6 +115,52 @@ public class Light3D extends Actor implements PlayerItem {
 			}
 		} else flickNow = 1;
 		return intensity * flickNow;
+	}
+
+	// ------------------------------------------------------------------ parent (the element it was placed under)
+
+	private PlayerItem followed;
+	private boolean parentChecked;
+	private final Vector3 localPos = new Vector3(), localDir = new Vector3(), pr = new Vector3(), pu = new Vector3(), pb = new Vector3(), pp = new Vector3();
+
+	/** A light under a 3D model or a 3D camera moves and turns with it, keeping its offset (no "Attach To" needed). */
+	private void followParent() {
+		if (!parentChecked) {
+			parentChecked = true;
+			PlayerItem p = getParentItem();
+			if (p instanceof Object3D || p instanceof Camera3D) {
+				if (!parentFrame(p)) return;
+				followed = p;
+				localPos.set(position).sub(pp);
+				localPos.set(localPos.dot(pr), localPos.dot(pu), localPos.dot(pb));
+				localDir.set(direction.dot(pr), direction.dot(pu), direction.dot(pb));
+			}
+		}
+		if (followed == null || !parentFrame(followed)) return;
+		position.set(pp).mulAdd(pr, localPos.x).mulAdd(pu, localPos.y).mulAdd(pb, localPos.z);
+		direction.set(0, 0, 0).mulAdd(pr, localDir.x).mulAdd(pu, localDir.y).mulAdd(pb, localDir.z).nor();
+	}
+
+	/** The parent's place (pp) and axes (pr right, pu up, pb back); false when it is gone. */
+	private boolean parentFrame(PlayerItem p) {
+		if (p instanceof Camera3D) {
+			com.badlogic.gdx.graphics.Camera c = ((Camera3D) p).cam;
+			pb.set(c.direction).nor().scl(-1f);
+			pr.set(c.up).crs(pb);
+			if (pr.isZero(1e-6f)) pr.set(Vector3.X);
+			pr.nor();
+			pu.set(pb).crs(pr).nor();
+			pp.set(c.position);
+			return true;
+		}
+		Object3D o = (Object3D) p;
+		if (o.isDestroyed()) return false;
+		o.sync();
+		pr.set(Vector3.X).mul(o.rotation);
+		pu.set(Vector3.Y).mul(o.rotation);
+		pb.set(Vector3.Z).mul(o.rotation);
+		pp.set(o.position);
+		return true;
 	}
 
 	// ------------------------------------------------------------------ API

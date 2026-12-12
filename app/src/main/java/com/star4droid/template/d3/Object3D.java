@@ -74,6 +74,8 @@ public class Object3D extends Actor implements PlayerItem {
 	float radius = 1;
 	// follow a 3D parent
 	private Object3D parent3d;
+	// or follow a 3D camera (a weapon / hands / a HUD model that turns and moves with the view)
+	private Camera3D parentCam;
 	private final Matrix4 offsetFromParent = new Matrix4();
 	private boolean destroyed;
 	private boolean started;
@@ -397,7 +399,7 @@ public class Object3D extends Actor implements PlayerItem {
 	/** Called by the world before drawing: transform, parent, animation. */
 	void sync() {
 		// Static Object: scenery that never moves keeps its matrices (no work per frame) until something moves it
-		if (started && !transformDirty && def.Static_Object && (rigid == null || isStaticBody())) {
+		if (started && !transformDirty && def.Static_Object && (rigid == null || isStaticBody()) && parentCam == null) {
 			if (parent3d == null) return;
 			// static scenery in a static group: only when the group itself moved (a part of the parent may be animated: never skipped)
 			if (!parent3d.destroyed && parent3d.def.Static_Object && !followsPart()) {
@@ -409,10 +411,14 @@ public class Object3D extends Actor implements PlayerItem {
 			started = true;
 			PlayerItem p = getParentItem();
 			if (p instanceof Object3D && p != this) attachTo((Object3D) p);
+			else if (p instanceof Camera3D) attachTo((Camera3D) p);
 		}
-		if (parent3d != null && !parent3d.destroyed) {
-			parent3d.sync();
-			seenParentVersion = parent3d.syncVersion;
+		boolean followCam = parentCam != null;
+		if (followCam || (parent3d != null && !parent3d.destroyed)) {
+			if (!followCam) {
+				parent3d.sync();
+				seenParentVersion = parent3d.syncVersion;
+			}
 			transform.set(parentMatrix(tmpPM)).mul(offsetFromParent);
 			transform.getTranslation(position);
 			transform.getRotation(rotation, true);
@@ -453,6 +459,7 @@ public class Object3D extends Actor implements PlayerItem {
 
 	/** Keeps following another element (keeping the current offset). null = stop. */
 	public void attachTo(Object3D parent) {
+		parentCam = null;
 		if (parent == null || parent == this) {
 			parent3d = null;
 			return;
@@ -463,8 +470,32 @@ public class Object3D extends Actor implements PlayerItem {
 		offsetFromParent.set(parentMatrix(tmpPM)).inv().mul(transform);
 	}
 
+	/** Keeps following a 3D camera (keeping the current offset from it): it moves and turns with the view. null = stop. */
+	public void attachTo(Camera3D camera) {
+		parent3d = null;
+		parentCam = null;
+		if (camera == null) return;
+		transform.set(position, rotation, safeScale(scale, tmpScale));
+		parentCam = camera;
+		offsetFromParent.set(parentMatrix(tmpPM)).inv().mul(transform);
+	}
+
 	public void detach3D() {
 		parent3d = null;
+		parentCam = null;
+	}
+
+	private final Vector3 camRight = new Vector3(), camUp = new Vector3(), camBack = new Vector3();
+
+	/** The camera's place and turn as a matrix (x = right, y = up, z = back: the camera looks along -z). */
+	private Matrix4 cameraMatrix(Matrix4 out) {
+		com.badlogic.gdx.graphics.Camera c = parentCam.cam;
+		camBack.set(c.direction).nor().scl(-1f);
+		camRight.set(c.up).crs(camBack);
+		if (camRight.isZero(1e-6f)) camRight.set(Vector3.X);
+		camRight.nor();
+		camUp.set(camBack).crs(camRight).nor();
+		return out.set(camRight, camUp, camBack, c.position);
 	}
 
 	private final Matrix4 tmpPM = new Matrix4();
@@ -475,6 +506,7 @@ public class Object3D extends Actor implements PlayerItem {
 
 	/** The matrix this element hangs on: its parent, or one part (node) of the parent's model when "Parent Node" names one. */
 	private Matrix4 parentMatrix(Matrix4 out) {
+		if (parentCam != null) return cameraMatrix(out);
 		out.set(parent3d.transform);
 		if (followsPart()) {
 			Node n = parent3d.nodeOf(def.Parent_Node);
@@ -1288,7 +1320,7 @@ public class Object3D extends Actor implements PlayerItem {
 		def.Anchor_X = ax;
 		def.Anchor_Y = ay;
 		def.Anchor_Z = az;
-		if (parent3d != null) {
+		if (parent3d != null || parentCam != null) {
 			position.set(w);
 			transform.set(position, rotation, safeScale(scale, tmpScale));
 			offsetFromParent.set(parentMatrix(tmpPM)).inv().mul(transform);
@@ -1467,7 +1499,7 @@ public class Object3D extends Actor implements PlayerItem {
 
 	/** A point of the element's own space (meters, before scale) -> the world. */
 	public Vector3 localToWorld(float x, float y, float z, Vector3 out) {
-		if (parent3d != null) return out.set(x, y, z).mul(transform);
+		if (parent3d != null || parentCam != null) return out.set(x, y, z).mul(transform);
 		return out.set(x, y, z).scl(scale).mul(rotation).add(position);
 	}
 }

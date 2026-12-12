@@ -454,7 +454,7 @@ public class EditorShell extends FrameLayout implements ControlLayer.NativeUi, T
         into.addView(cameraBtn);
         paintCameraBtn();
         cameraBtn.setVisibility(GONE); // shown by refresh3DButtons in a 3D scene
-        // 3D scenes: the X / Y / Z view gizmo at the top right of the canvas (hidden until turned on here)
+        // 3D scenes: the X / Y / Z view gizmo at the top right of the canvas (shown by default, this button hides / shows it)
         gizmoBtn = EdIcons.button(c, R.drawable.ic_s2_axes, Tr.t("vg_title", "View gizmo"), v -> {
             viewGizmo().toggle();
             paintGizmoBtn();

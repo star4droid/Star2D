@@ -118,8 +118,8 @@ public final class CommentsSheet {
         input.setMaxLines(4);
         input.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE | android.text.InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
         bar.addView(input, Ui.weight(1));
-        ImageView send = Ui.iconButton(a, R.drawable.ic_s2_send, Tr.t("sc_send", "Send"), v -> send());
-        bar.addView(send);
+        sendBtn = Ui.iconButton(a, R.drawable.ic_s2_send, Tr.t("sc_send", "Send"), v -> send());
+        bar.addView(SudaUi.busyWrap(sendBtn));
         root.addView(bar, Ui.matchWrap());
 
         dlg.setContentView(root);
@@ -234,17 +234,28 @@ public final class CommentsSheet {
     }
 
     // ------------------------------------------------------------------ sending / editing
+    private ImageView sendBtn;
+    private boolean sending;
+
+    private void sending(boolean on) {
+        sending = on;
+        input.setEnabled(!on);
+        if (sendBtn != null) SudaUi.busy(sendBtn, on);
+    }
+
     private void send() {
+        if (sending) return;
         String t = input.getText().toString().trim();
         if (t.isEmpty()) return;
         Social.needLogin(a, () -> {
+            if (sending) return;
             final long edit = editing, to = replyTo, par = replyParent;
-            input.setEnabled(false);
+            sending(true);
             Suda3D.IO.execute(() -> {
                 try {
                     JsonObject r = edit > 0 ? CommunityApi.editComment(a, edit, t) : CommunityApi.addComment(a, type, targetId, t, to);
                     Ui.ui(() -> {
-                        input.setEnabled(true);
+                        sending(false);
                         clearMode();
                         if (edit > 0) {
                             for (Row x : rows) if (x.c != null && (long) Suda3D.num(x.c, "id", 0) == edit) x.c = r;
@@ -256,7 +267,7 @@ public final class CommentsSheet {
                         empty.setVisibility(View.GONE);
                         if (par == 0 && edit == 0) rv.scrollToPosition(0);
                     });
-                } catch (Exception e) { Ui.ui(() -> { input.setEnabled(true); Ui.toast(a, Social.err(e)); }); }
+                } catch (Exception e) { Ui.ui(() -> { sending(false); Ui.toast(a, Social.err(e)); }); }
             });
         });
     }

@@ -3,17 +3,21 @@
 ### What's new
 
 **3D editor**
-- View gizmo: the X / Y / Z axes at the top right of the 3D view, turning live with the editor camera. Tap an axis to turn the camera smoothly to look along it (tap it again to see the other side); drag on it to turn the view. Hidden by default: the axes button beside Camera preview shows or hides it.
+- Children follow their parent in the editor: moving, turning or scaling a model or a camera with the gizmo carries the elements under it (one undo step).
+- View gizmo: the X / Y / Z axes at the top right of the 3D view, turning live with the editor camera. Tap an axis to turn the camera smoothly to look along it (tap it again to see the other side); drag on it to turn the view. The axes button beside Camera preview hides or shows it.
 
 **Fixes**
+- 3D: elements placed under a camera now move and turn with it (a weapon or hands in front of the view, a model on the HUD); lights placed under a camera or a model follow it too.
 - The crash dialog no longer opens when Android closed the app in the background to free memory (or when the phone's battery manager closed it): only real crashes (Java, native, app not responding) are shown. Those background closes are still written to logs/exits.txt.
 
 ### العربية
 
 **المحرر ثلاثي الأبعاد**
-- محاور العرض: محاور X / Y / Z أعلى يمين العرض ثلاثي الأبعاد، تدور مباشرة مع كاميرا المحرر. انقر محوراً لتدور الكاميرا بسلاسة لتنظر من جهته (انقره مرة أخرى لترى الجهة المقابلة)، واسحب عليها لتدوير العرض. مخفية في الأصل، ويظهرها أو يخفيها زر المحاور بجانب زر معاينة الكاميرا.
+- الأبناء تتبع الأب في المحرر: تحريك نموذج أو كاميرا أو تدويره أو تغيير حجمه بالمقابض يحرّك العناصر التي تحته معه (خطوة تراجع واحدة).
+- محاور العرض: محاور X / Y / Z أعلى يمين العرض ثلاثي الأبعاد، تدور مباشرة مع كاميرا المحرر. انقر محوراً لتدور الكاميرا بسلاسة لتنظر من جهته (انقره مرة أخرى لترى الجهة المقابلة)، واسحب عليها لتدوير العرض. ظاهرة في الأصل، ويخفيها أو يظهرها زر المحاور بجانب زر معاينة الكاميرا.
 
 **إصلاحات**
+- ثلاثي الأبعاد: العناصر الموضوعة تحت كاميرا صارت تتحرك وتدور معها (سلاح أو يدان أمام العرض، نموذج على الواجهة)، والأضواء الموضوعة تحت كاميرا أو نموذج تتبعه أيضاً.
 - نافذة التحطم لم تعد تظهر عندما يغلق أندرويد التطبيق في الخلفية لتوفير الذاكرة (أو يغلقه مدير البطارية في الهاتف): تظهر فقط الأعطال الحقيقية (Java، أعطال native، وعدم الاستجابة). هذه الإغلاقات تبقى مسجّلة في logs/exits.txt.
 
 ## Star3D 0.6.4 Beta

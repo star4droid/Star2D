@@ -221,7 +221,11 @@ public final class B3 {
 
 	public static void attach(Object child, Object parent) {
 		Object3D o = o(child), p = o(parent);
-		if (o != null) o.attachTo(p);
+		if (o != null) {
+			Camera3D cp = p == null ? c(parent) : null;
+			if (cp != null) o.attachTo(cp);
+			else o.attachTo(p);
+		}
 		Light3D l = l(child);
 		if (l != null && parent instanceof PlayerItem) l.attachTo((PlayerItem) parent);
 	}

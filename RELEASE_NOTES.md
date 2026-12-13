@@ -42,8 +42,8 @@
 - Scene mirror (3D): a real reflection on one level surface (floor, wet street, calm lake) with the built-in shader mirror. Picture look: contrast, saturation, warmth and soft highlights for the whole 3D picture (block or Post Params).
 - Shaders: values shared by every shader, built-in teamcolor and fogofwar shaders, and the paint canvas readable from shaders by place in the world.
 - UI lists: one row of a UI holder repeated for every item, or filled from a data table.
-- Data table editor: a .csv file opens as a grid (Files, Create, Data table), saved after every change.
-- States diagram: the States behavior shows its states as boxes with arrows for automatic changes (after some seconds, or on a signal sent with a new block).
+- Data table editor: a .csv file opens as a grid (Files, Create, Data table), saved after every change. A new table starts empty or as a units table with example rows.
+- States diagram: the States behavior shows its states as boxes with arrows for automatic changes (after some seconds, or on a signal sent with a new block). Drag the boxes, move the view with two fingers, pinch to zoom, and Show all; the places of the boxes are saved.
 - Path grid painter: a Ground kind tool paints water, roads and other kinds (0 to 15) that Group Walker can be limited to; saved with the scene.
 - AI assistants connected to the editor can send many steps in one call (faster building).
 - Tags on elements, finding elements by place (in a circle, a rectangle, a box on the screen, the nearest one), element lists that drop destroyed elements, and rules that run at a fixed rate on every phone.
@@ -59,6 +59,7 @@
 - The crash dialog no longer opens when Android closed the app in the background to free memory (or when the phone's battery manager closed it): only real crashes (Java, native, app not responding) are shown. Those background closes are still written to logs/exits.txt.
 - The UI Maker, Git pages and the comments sheet fill the screen again (no empty band above and below).
 - No error message when a project is closed while the Properties panel is loading a picture.
+- A game no longer freezes at loading when it looks for every element with a tag (the search walked a huge empty area).
 
 ### العربية
 
@@ -102,8 +103,8 @@
 - مرآة المشهد (ثلاثي الأبعاد): انعكاس حقيقي على سطح مستوٍ واحد (أرضية، شارع مبلل، بحيرة هادئة) بالمظلل الجاهز mirror. ومظهر الصورة: التباين والتشبع والدفء ونعومة الإضاءة العالية للصورة كلها (بلوك أو إعداد المشهد).
 - المظللات: قيم مشتركة بين كل المظللات، ومظللان جاهزان للون الفريق وضباب الحرب، ولوحة الرسم تُقرأ من المظللات حسب المكان في العالم.
 - قوائم الواجهة: صف واحد في حامل الواجهة يتكرر لكل عنصر، أو يُملأ من جدول بيانات.
-- محرر جداول البيانات: ملف ‎.csv‏ يفتح كشبكة (الملفات، إنشاء، جدول بيانات) ويُحفظ بعد كل تغيير.
-- مخطط الحالات: سلوك الحالات يعرض حالاته كصناديق بينها أسهم للتغييرات التلقائية (بعد ثوانٍ، أو عند إشارة تُرسل ببلوك جديد).
+- محرر جداول البيانات: ملف ‎.csv‏ يفتح كشبكة (الملفات، إنشاء، جدول بيانات) ويُحفظ بعد كل تغيير. الجدول الجديد يبدأ فارغاً أو جدول وحدات بصفوف مثال.
+- مخطط الحالات: سلوك الحالات يعرض حالاته كصناديق بينها أسهم للتغييرات التلقائية (بعد ثوانٍ، أو عند إشارة تُرسل ببلوك جديد). اسحب الصناديق، وحرّك العرض بإصبعين، وكبّر وصغّر بالقرص، وزر «عرض الكل»؛ وتُحفظ أماكن الصناديق.
 - رسام شبكة المسارات: أداة «نوع الأرض» ترسم الماء والطرق وأنواعاً أخرى (من 0 إلى 15) يمكن تقييد مشي المجموعة بها، وتُحفظ مع المشهد.
 - مساعدو الذكاء الاصطناعي المتصلون بالمحرر يرسلون خطوات كثيرة في طلب واحد (بناء أسرع).
 - وسوم للعناصر، وإيجاد العناصر حسب المكان (داخل دائرة أو مستطيل أو مربع على الشاشة، أو الأقرب)، وقوائم عناصر تحذف المدمَّر تلقائياً، وقواعد تعمل بمعدل ثابت على كل الهواتف.
@@ -119,6 +120,7 @@
 - نافذة التحطم لم تعد تظهر عندما يغلق أندرويد التطبيق في الخلفية لتوفير الذاكرة (أو يغلقه مدير البطارية في الهاتف): تظهر فقط الأعطال الحقيقية (Java، أعطال native، وعدم الاستجابة). هذه الإغلاقات تبقى مسجّلة في logs/exits.txt.
 - صانع الواجهات وصفحات Git ونافذة التعليقات تملأ الشاشة من جديد (بلا شريط فارغ أعلاها وأسفلها).
 - لا تظهر رسالة خطأ عند إغلاق مشروع أثناء تحميل لوحة الخصائص لصورة.
+- لم تعد اللعبة تتجمد عند التحميل حين تبحث عن كل العناصر التي تحمل وسماً (كان البحث يمر على مساحة فارغة ضخمة).
 
 ## Star3D 0.6.4 Beta
 

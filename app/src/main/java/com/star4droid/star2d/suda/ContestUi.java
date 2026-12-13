@@ -99,6 +99,12 @@ public final class ContestUi {
         return t;
     }
 
+    /** A prize written as a plain number ("1000", "1,500") is money: "1000 $". Any other text is shown as it was written. */
+    public static String amount(String prize) {
+        String t = prize == null ? "" : prize.trim();
+        return t.matches("[0-9][0-9.,\\s]*") ? t + " $" : t;
+    }
+
     /** Prize chips: the first three places in gold / silver / bronze, then "N winners". Nothing when there are no prizes. */
     public static View prizes(Context c, JsonArray prizes, boolean big) {
         FlowRow row = new FlowRow(c, 8, 8);
@@ -107,7 +113,7 @@ public final class ContestUi {
         for (JsonElement e : prizes) {
             JsonObject p = e.getAsJsonObject();
             int place = (int) Suda3D.num(p, "place", 0);
-            String title = Suda3D.str(p, "title");
+            String title = amount(Suda3D.str(p, "title"));
             if (title.isEmpty()) continue;
             if (shown >= 3) break;
             int col = place > 0 ? placeColor(place) : GREEN;

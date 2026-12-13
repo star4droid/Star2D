@@ -26,9 +26,12 @@ public final class Reflect3D {
 	public static boolean allowed = true;
 
 	private Object3D floor;
+	/** The floor came from its shader (auto), not from a block: it stops when the shader is changed. */
+	private boolean autoFloor;
 	private FrameBuffer fbo;
 	private boolean failed, busy;
 	private final PerspectiveCamera cam = new PerspectiveCamera();
+	private final PerspectiveCamera cullCam = new PerspectiveCamera();
 	private final Matrix4 flip = new Matrix4();
 	private long frame;
 
@@ -47,6 +50,26 @@ public final class Reflect3D {
 		}
 		if (r == null) ALL.put(w, r = new Reflect3D());
 		r.floor = o;
+		r.autoFloor = false;
+	}
+
+	/**
+	 * Engine: an element got (on = true) or lost the shader builtin:mirror. The first such element of the world becomes
+	 * its mirror without any block, in the game and in the editor.
+	 */
+	static synchronized void auto(Object3D o, boolean on) {
+		World3D w = o == null ? null : o.world;
+		if (w == null) return;
+		Reflect3D r = ALL.get(w);
+		if (on) {
+			if (r == null) ALL.put(w, r = new Reflect3D());
+			if (r.floor == null || r.floor == o || r.floor.isDestroyed() || !w.objects.contains(r.floor, true) || (r.autoFloor && !"builtin:mirror".equals(r.floor.def.Shader))) {
+				r.floor = o;
+				r.autoFloor = true;
+			}
+		} else if (r != null && r.floor == o) {
+			r.floor = null;
+		}
 	}
 
 	/** Engine: at the start of the main picture. */
@@ -56,13 +79,24 @@ public final class Reflect3D {
 			r = ALL.get(w);
 		}
 		if (r == null || r.busy) return;
+		if (r.floor != null && (!w.objects.contains(r.floor, true) || (r.autoFloor && !"builtin:mirror".equals(r.floor.def.Shader)))) r.floor = null; // removed, or no longer a mirror
+		if (r.floor == null) {
+			// another element with the mirror shader takes over
+			for (Object3D o : w.objects)
+				if (!o.isDestroyed() && "builtin:mirror".equals(o.def.Shader)) { r.floor = o; r.autoFloor = true; break; }
+		}
 		if (r.floor == null || r.floor.isDestroyed() || !r.floor.isVisible() || !allowed || r.failed || !(main instanceof PerspectiveCamera)) {
 			UserShader.reflectTexture = null;
 			return;
 		}
 		r.frame++;
 		if (everyOtherFrame && (r.frame & 1) == 1 && r.fbo != null) return; // keep the last picture
-		int rw = Math.max(64, (int) (width * Math.max(0.25f, Math.min(1f, scale)))), rh = Math.max(64, (int) (height * Math.max(0.25f, Math.min(1f, scale))));
+		// the picture's size follows the graphics quality (LOW: small and every other frame)
+		String lv = Quality3D.level;
+		float q = Quality3D.LOW.equals(lv) ? 0.6f : (Quality3D.HIGH.equals(lv) ? 1.2f : (Quality3D.ULTRA.equals(lv) ? 1.5f : 0.9f));
+		float sc = Math.max(0.25f, Math.min(1f, scale * q));
+		if (Quality3D.LOW.equals(lv) && (r.frame & 1) == 1 && r.fbo != null) return;
+		int rw = Math.max(64, (int) (width * sc)), rh = Math.max(64, (int) (height * sc));
 		try {
 			if (r.fbo == null || r.fbo.getWidth() != rw || r.fbo.getHeight() != rh) {
 				if (r.fbo != null) r.fbo.dispose();
@@ -92,7 +126,20 @@ public final class Reflect3D {
 		c.view.mul(r.flip);
 		c.combined.set(c.projection).mul(c.view);
 		c.invProjectionView.set(c.combined).inv();
-		c.frustum.update(c.invProjectionView);
+		// culling: a mirrored matrix turns the frustum's planes inside out (every element was culled, the mirror showed
+		// only the sky). The camera standing at the mirrored place, looking the mirrored way, sees the same space.
+		PerspectiveCamera k = r.cullCam;
+		k.fieldOfView = m.fieldOfView;
+		k.viewportWidth = m.viewportWidth;
+		k.viewportHeight = m.viewportHeight;
+		k.near = m.near;
+		k.far = m.far;
+		k.position.set(m.position.x, 2 * planeY - m.position.y, m.position.z);
+		k.direction.set(m.direction.x, -m.direction.y, m.direction.z);
+		k.up.set(m.up.x, -m.up.y, m.up.z);
+		k.update();
+		for (int i = 0; i < c.frustum.planes.length; i++) c.frustum.planes[i].set(k.frustum.planes[i]);
+		for (int i = 0; i < c.frustum.planePoints.length; i++) c.frustum.planePoints[i].set(k.frustum.planePoints[i]);
 		c.position.y = 2 * planeY - m.position.y; // for fog and view distance
 		boolean shown = r.floor.isVisible();
 		r.busy = true;

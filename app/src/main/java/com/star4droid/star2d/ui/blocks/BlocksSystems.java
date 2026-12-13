@@ -384,8 +384,12 @@ public final class BlocksSystems {
 		fd("filmic", "soft highlights", "نعومة الإضاءة العالية");
 		st("mirror3D", "body(Body)", "current", "com.star4droid.template.d3.B3.setMirror(%1$s);",
 				"Make element the scene mirror", "اجعل العنصر مرآة المشهد",
-				"A real reflection of the scene on one level surface: a polished floor, a wet street, a calm lake. Give that element the built-in shader mirror (u_reflect 0..1 = strength, u_blur 0..1). One mirror per scene; it costs about half a frame more.",
-				"انعكاس حقيقي للمشهد على سطح مستوٍ واحد: أرضية مصقولة أو شارع مبلل أو بحيرة هادئة. أعطِ ذلك العنصر المظلل الجاهز mirror (القيمة u_reflect من 0 إلى 1 للقوة و u_blur من 0 إلى 1 للضبابية). مرآة واحدة لكل مشهد، وتكلف نحو نصف إطار إضافي.");
+				"A real reflection of the scene on one level surface: a polished floor, a wet street, a calm lake. An element with no shader gets the built-in mirror shader (choosing that shader in Properties does the same without this block). Shader Params: reflect 0..1, blur 0..1, streak 0..1 (long lights like wet asphalt), ripple 0..1 (moving water, rain), wet 0..1 (darker ground). One mirror per scene; it costs about half a frame more.",
+				"انعكاس حقيقي للمشهد على سطح مستوٍ واحد: أرضية مصقولة أو شارع مبلل أو بحيرة هادئة. العنصر الذي ليس له مظلل يأخذ مظلل المرآة الجاهز (واختيار هذا المظلل من الخصائص يفعل نفس الشيء بدون هذا البلوك). قيم المظلل: قوة الانعكاس والضبابية وتمدد الأضواء مثل الإسفلت المبلل وتموج الماء والمطر وغمق الأرض المبللة، كلها من 0 إلى 1. مرآة واحدة لكل مشهد، وتكلف نحو نصف إطار إضافي.");
+		st("bloom3D", "strength threshold radius", "1|0.7|1", "com.star4droid.template.d3.B3.setBloom(" + f(1) + ", " + f(2) + ", " + f(3) + ");",
+				"Set glow (bloom)", "اضبط التوهج",
+				"Glow around bright things: neon signs, lamps, lit windows, the sun on metal. Strength 0 = off, 1 = normal, up to 3; threshold 0..1 = how bright a pixel must be to glow (lower = more glows); radius 0.5..3 = how far it spreads. Works with any screen effect; off on LOW graphics quality.",
+				"توهج حول الأشياء المضيئة: لافتات النيون والمصابيح والنوافذ المضاءة ولمعان الشمس على المعدن. القوة 0 = إيقاف و1 = عادي حتى 3، والحد من 0 إلى 1 = مدى سطوع البكسل ليتوهج (الأقل = توهج أكثر)، والنصف قطر من 0.5 إلى 3 = مدى انتشاره. يعمل مع أي تأثير شاشة، ويتوقف في جودة الرسوميات المنخفضة.");
 		st("mirrorOff3D", "", "", "com.star4droid.template.d3.B3.setMirror(null);",
 				"Turn scene mirror off", "أوقف مرآة المشهد",
 				"Stops drawing the reflection (a low graphics setting, or a level without a mirror).",

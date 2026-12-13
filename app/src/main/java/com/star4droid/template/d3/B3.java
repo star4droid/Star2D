@@ -682,7 +682,21 @@ public final class B3 {
 
 	/** Makes this level surface (a PLANE floor, calm water) mirror the scene; give it the shader builtin:mirror. null = off. */
 	public static void setMirror(Object item) {
+		Object3D o = item == null ? null : o(item);
+		// an element without a shader gets the mirror shader (wet street values) so the block works by itself
+		if (o != null && (o.def.Shader == null || o.def.Shader.length() == 0))
+			o.setShader("builtin:mirror", "reflect=0.75;blur=0.15;streak=0.5;ripple=0;wet=0.5");
 		Reflect3D.set(item);
+	}
+
+	/**
+	 * Glow around bright things (neon, lamps, lit windows): strength 0 = off, 1 = normal, up to 3; threshold 0..1 = how
+	 * bright a pixel must be to glow (lower = more glows); radius 0.5..3 = how far the glow spreads. Works with any screen effect.
+	 */
+	public static void setBloom(float strength, float threshold, float radius) {
+		PostFx3D.bloom = Math.max(0f, Math.min(3f, strength));
+		PostFx3D.bloomThreshold = Math.max(0f, Math.min(0.98f, threshold));
+		PostFx3D.bloomRadius = Math.max(0.5f, Math.min(3f, radius));
 	}
 
 	public static void setPostCode(String code) {

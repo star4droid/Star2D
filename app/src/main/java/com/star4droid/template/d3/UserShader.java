@@ -156,8 +156,20 @@ public class UserShader implements Shader {
 	public static final String[] BUILTINS = {"glow", "hologram", "dissolve", "wave", "rim", "toon", "gradient", "pulse", "xray", "flag", "lava", "ghost", "fogofwar", "teamcolor", "mirror"};
 
 	public static String builtin(String n) {
-		if ("mirror".equals(n)) // a level floor or calm water that shows the mirror image of the scene (Reflect3D), stronger at grazing angles
-			return "uniform float u_reflect;\nuniform float u_blur;\nvec4 effect(vec4 color, vec2 uv, vec3 normal, vec3 worldPos){ vec3 base = color.rgb * lambert(normal); if (u_hasReflect < 0.5) return vec4(base, color.a); float k = u_reflect > 0.0 ? u_reflect : 0.5; vec3 v = normalize(u_cameraPos - worldPos); float fres = k * (0.3 + 0.7 * pow(1.0 - clamp(v.y, 0.0, 1.0), 3.0)); vec2 s = gl_FragCoord.xy / u_target; vec2 d = vec2(1.5 + u_blur * 4.0) / u_target; vec3 r = (texture2D(u_reflectTex, s).rgb * 2.0 + texture2D(u_reflectTex, s + vec2(d.x, 0.0)).rgb + texture2D(u_reflectTex, s - vec2(d.x, 0.0)).rgb + texture2D(u_reflectTex, s + vec2(0.0, d.y)).rgb + texture2D(u_reflectTex, s - vec2(0.0, d.y)).rgb) / 6.0; return vec4(mix(base, r, fres), color.a); }";
+		if ("mirror".equals(n)) // a level floor, wet street or calm water that shows the mirror image of the scene (Reflect3D), stronger at grazing angles
+			// u_reflect strength 0..1, u_blur 0..1, u_streak 0..1 (long lights like wet asphalt), u_ripple 0..1 (moving water / rain), u_wet 0..1 (darker, wet ground)
+			return "uniform float u_reflect;\nuniform float u_blur;\nuniform float u_streak;\nuniform float u_ripple;\nuniform float u_wet;\n"
+					+ "vec4 effect(vec4 color, vec2 uv, vec3 normal, vec3 worldPos){ vec3 base = color.rgb * lambert(normal) * (1.0 - 0.55 * clamp(u_wet, 0.0, 1.0)); if (u_hasReflect < 0.5) return vec4(base, color.a);"
+					+ " float k = u_reflect > 0.0 ? u_reflect : 0.5; vec3 v = normalize(u_cameraPos - worldPos); float fres = k * (0.3 + 0.7 * pow(1.0 - clamp(v.y, 0.0, 1.0), 3.0));"
+					+ " vec2 s = gl_FragCoord.xy / u_target;"
+					+ " vec2 w = vec2(sin(worldPos.x * 6.0 + worldPos.z * 2.3 + u_time * 2.1) + sin(worldPos.z * 9.0 - u_time * 3.3), cos(worldPos.z * 5.0 - worldPos.x * 1.7 + u_time * 1.6) + cos(worldPos.x * 11.0 + u_time * 2.7));"
+					+ " s += w * u_ripple * 0.006;"
+					+ " vec2 d = vec2(1.5 + u_blur * 4.0) / u_target; float ys = d.y * (1.0 + u_streak * 6.0);"
+					+ " vec3 r = texture2D(u_reflectTex, s).rgb * 0.24 + (texture2D(u_reflectTex, s + vec2(d.x, 0.0)).rgb + texture2D(u_reflectTex, s - vec2(d.x, 0.0)).rgb) * 0.1"
+					+ " + (texture2D(u_reflectTex, s + vec2(0.0, ys)).rgb + texture2D(u_reflectTex, s - vec2(0.0, ys)).rgb) * 0.14"
+					+ " + (texture2D(u_reflectTex, s + vec2(0.0, ys * 2.2)).rgb + texture2D(u_reflectTex, s - vec2(0.0, ys * 2.2)).rgb) * 0.09"
+					+ " + (texture2D(u_reflectTex, s + vec2(0.0, ys * 3.6)).rgb + texture2D(u_reflectTex, s - vec2(0.0, ys * 3.6)).rgb) * 0.05;"
+					+ " return vec4(mix(base, r, clamp(fres, 0.0, 1.0)) + r * fres * 0.15 * clamp(u_wet, 0.0, 1.0), color.a); }";
 		if ("fogofwar".equals(n)) // lit like the rest, darkened where the world picture (a paint canvas shown to shaders) covers the ground
 			return "uniform float u_dark;\nvec4 effect(vec4 color, vec2 uv, vec3 normal, vec3 worldPos){ float f = worldTex(worldPos).a; float k = u_dark > 0.0 ? u_dark : 0.85; return vec4(color.rgb * lambert(normal) * (1.0 - f * k), color.a); }";
 		if ("teamcolor".equals(n)) // paints the team color where the picture is marked: its alpha below 1, or (opaque pictures) its pure-magenta areas
@@ -230,7 +242,7 @@ public class UserShader implements Shader {
 		StringBuilder sb = new StringBuilder();
 		sb.append("attribute vec3 a_position;\nattribute vec3 a_normal;\n");
 		if (tex) sb.append("attribute vec2 a_texCoord0;\n");
-		sb.append("uniform mat4 u_projViewTrans;\nuniform mat4 u_worldTrans;\nuniform mat3 u_normalMatrix;\nuniform float u_time;\n");
+		sb.append("uniform mat4 u_projViewTrans;\nuniform mat4 u_worldTrans;\nuniform mat3 u_normalMatrix;\nuniform float u_time;\nuniform vec4 u_uvTransform;\n");
 		sb.append("varying vec2 v_uv;\nvarying vec3 v_normal;\nvarying vec3 v_worldPos;\n");
 		if (disp) {
 			// the user's displace() only sees the uniforms it declares + u_time
@@ -239,7 +251,8 @@ public class UserShader implements Shader {
 		sb.append("void main(){\n vec3 pos = a_position;\n");
 		if (disp) sb.append(" pos = displace(pos, a_normal);\n");
 		sb.append(" vec4 wp = u_worldTrans * vec4(pos, 1.0);\n v_worldPos = wp.xyz;\n v_normal = normalize(u_normalMatrix * a_normal);\n");
-		sb.append(tex ? " v_uv = a_texCoord0;\n" : " v_uv = vec2(0.0);\n");
+		// the element's texture tiling (Texture Repeat) and offset
+		sb.append(tex ? " v_uv = u_uvTransform.xy + a_texCoord0 * u_uvTransform.zw;\n" : " v_uv = vec2(0.0);\n");
 		sb.append(" gl_Position = u_projViewTrans * wp;\n}\n");
 		return sb.toString();
 	}
@@ -399,6 +412,8 @@ public class UserShader implements Shader {
 			Texture t = ta.textureDescription.texture;
 			sp.setUniformi("u_texture", context.textureBinder.bind(t));
 			sp.setUniformf("u_hasTexture", 1f);
+			if (sp.fetchUniformLocation("u_uvTransform", false) >= 0)
+				sp.setUniformf("u_uvTransform", ta.offsetU, ta.offsetV, ta.scaleU, ta.scaleV);
 		} else sp.setUniformf("u_hasTexture", 0f);
 		Texture rt = reflectTexture;
 		if (rt != null && sp.fetchUniformLocation("u_reflectTex", false) >= 0) {

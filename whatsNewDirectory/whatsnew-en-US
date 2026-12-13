@@ -1,5 +1,5 @@
-New: select several elements (Select in the element menu, round checks in the list).
-Move, turn and scale them together; shared properties change for all at once.
-Scaling a group now scales what is inside it.
-Contests are published hidden until a moderator shows them.
-Fix: crash when deleting a behavior.
+Fixed: floor mirrors now reflect the whole scene, also in the editor.
+New: wet street look (light streaks, ripples) for mirror floors.
+New: real glow (bloom) around neon, lamps and bright lights.
+New: 15 real sky pictures to choose from, shown as a grid.
+New 3D projects start with a sky and a steel floor that mirrors the cube.

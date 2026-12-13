@@ -1,0 +1,1 @@
+steel_floor.jpg: made from Poly Haven texture metal_plate (CC0, https://polyhaven.com/a/metal_plate), turned grey.

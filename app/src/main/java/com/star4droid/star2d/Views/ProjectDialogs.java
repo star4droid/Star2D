@@ -93,17 +93,39 @@ public final class ProjectDialogs {
         return three;
     }
 
-    /** First scene of a new 3D project: 3D settings + a ground, a cube, a sun-lit camera view. */
+    /** First scene of a new 3D project: a real sky picture, a steel floor that mirrors the scene, a cube and a camera. */
     static void write3D(Activity a, File project) {
         try {
             File cfg = new File(project, "configs/scene1.json");
             JsonObject o = JsonParser.parseString(BlockModel.read(cfg)).getAsJsonObject();
             o.addProperty("sceneType", "3D");
             for (String[] f : com.star4droid.star2d.ui.Scene3DSettings.FIELDS) if (!o.has(f[0])) o.addProperty(f[0], f[2]);
+            // the first sky sample and a steel floor, copied into the project (images/skies, images/textures)
+            File images = new File(project, "images");
+            String sky = com.star4droid.star2d.ui.SkySamples.copy(a, "01_day_clouds", images.getAbsolutePath());
+            if (sky != null) {
+                o.addProperty("Sky", "IMAGE");
+                o.addProperty("Sky Image", sky);
+            }
+            o.addProperty("Bloom", "0.35");
             BlockModel.write(cfg, o.toString());
+            String floorTex = "";
+            try (InputStream in = a.getAssets().open("textures/steel_floor.jpg")) {
+                File t = new File(images, "textures/steel_floor.jpg");
+                t.getParentFile().mkdirs();
+                try (java.io.FileOutputStream out = new java.io.FileOutputStream(t)) {
+                    byte[] b = new byte[16384];
+                    int r;
+                    while ((r = in.read(b)) > 0) out.write(b, 0, r);
+                }
+                floorTex = "/textures/steel_floor.jpg";
+            } catch (Exception ignored) {
+            }
             String def = asset(a, "items/default.json");
             com.google.gson.JsonArray arr = new com.google.gson.JsonArray();
-            arr.add(item(def, asset(a, "items/obj3d.json"), "ground", new String[]{"Mesh", "PLANE", "Scale X", "20", "Scale Z", "20", "Color", "#7CB65A", "Body", "STATIC"}));
+            arr.add(item(def, asset(a, "items/obj3d.json"), "ground", new String[]{"Mesh", "PLANE", "Scale X", "20", "Scale Z", "20", "Color", "#C9CED6", "Body", "STATIC",
+                    "Texture", floorTex, "Texture Repeat X", "8", "Texture Repeat Y", "8", "Metallic", "1", "Roughness", "0.35",
+                    "Shader", "builtin:mirror", "Shader Params", "reflect=0.6;blur=0.3;streak=0;ripple=0;wet=0"}));
             arr.add(item(def, asset(a, "items/obj3d.json"), "cube", new String[]{"Mesh", "CUBE", "y", "0.5", "Color", "#4FA3F7", "Body", "DYNAMIC"}));
             arr.add(item(def, asset(a, "items/camera3d.json"), "camera", new String[]{"y", "4", "z", "9", "Rotation X", "-20", "Active", "true"}));
             File scene = new File(project, "scenes/scene1");

@@ -228,6 +228,10 @@ public class World3D implements Disposable {
 		postParams = str(p, "Post Params", "");
 		PostFx3D.amount = 1f; // every scene starts at full strength ("amount=0.5" in Post Params)
 		PostFx3D.resetLook();
+		PostFx3D.resetBloom();
+		PostFx3D.bloom = Math.max(0f, num(p, "Bloom", 0f));
+		PostFx3D.bloomThreshold = num(p, "Bloom Threshold", 0.7f);
+		PostFx3D.bloomRadius = num(p, "Bloom Radius", 1f);
 		for (String part : postParams.split(";")) {
 			int eq = part.indexOf('=');
 			if (eq <= 0) continue;
@@ -243,6 +247,9 @@ public class World3D implements Disposable {
 			else if ("saturation".equals(key)) PostFx3D.saturation = val;
 			else if ("warmth".equals(key)) PostFx3D.warmth = val;
 			else if ("filmic".equals(key)) PostFx3D.filmic = val;
+			else if ("bloom".equals(key)) PostFx3D.bloom = Math.max(0f, val);
+			else if ("bloom_threshold".equals(key)) PostFx3D.bloomThreshold = val;
+			else if ("bloom_radius".equals(key)) PostFx3D.bloomRadius = val;
 		}
 		Shaders3D.toonBands = num(p, "Toon Bands", 3);
 		exposure = num(p, "Exposure", 1f);
@@ -621,7 +628,7 @@ public class World3D implements Disposable {
 	 */
 	public void render(Camera cam, int w, int h, boolean main) {
 		drawing = this;
-		if (main && !editor) {
+		if (main) { // the editor shows the mirror too
 			try {
 				Reflect3D.capture(this, cam, w, h);
 			} catch (Throwable t) {
@@ -688,7 +695,7 @@ public class World3D implements Disposable {
 			}
 			shadowLight.end();
 		}
-		boolean useFbo = main && !editor && !fboFailed && (Quality3D.renderScale < 0.999f || ((!"NONE".equals(postEffect) || PostFx3D.grading()) && Quality3D.postEffects));
+		boolean useFbo = main && !editor && !fboFailed && (Quality3D.renderScale < 0.999f || ((!"NONE".equals(postEffect) || PostFx3D.grading() || PostFx3D.bloomOn()) && Quality3D.postEffects));
 		int fw = w, fh = h;
 		if (useFbo) {
 			fw = Math.max(16, (int) (w * Quality3D.renderScale));
@@ -776,6 +783,15 @@ public class World3D implements Disposable {
 			if (post == null) post = new PostFx3D();
 			Gdx.gl.glViewport(0, 0, w, h);
 			post.draw(fbo.getColorBufferTexture(), Quality3D.postEffects ? postEffect : "NONE", postParams, w, h);
+		} else if (main && editor && PostFx3D.bloomOn() && Quality3D.postEffects) {
+			// the editor keeps drawing on the screen (its grid and handles need the depth of the scene): the glow is added on top
+			if (post == null) post = new PostFx3D();
+			try {
+				post.glowOver(w, h);
+			} catch (Throwable t) {
+				Gdx.app.error("Star2D-3D", "editor bloom: " + t);
+			}
+			Gdx.gl.glViewport(0, 0, w, h);
 		}
 		drawing = null;
 	}

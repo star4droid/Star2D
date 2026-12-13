@@ -1,3 +1,39 @@
+## Star3D 0.6.7 Beta
+
+### What's new
+
+**Reflections**
+- Fixed: the floor mirror showed only the sky. Elements, cars and signs now reflect in it.
+- A floor becomes a mirror just by choosing the mirror shader in its Properties; no block needed. It shows in the editor too.
+- Wet street look for the mirror: long streaks of light like wet asphalt, moving ripples for water and rain, and a darker wet ground (Shader Params streak, ripple, wet).
+- The mirror picture follows the graphics quality (smaller and every other frame on LOW).
+- Textures on elements with a shader now keep their tiling (Texture Repeat).
+
+**Glow (bloom)**
+- A real glow around bright things: neon signs, lamps, lit windows, the sun on metal. Three new 3D scene settings: Bloom, Bloom Threshold and Bloom Radius, and a new block "Set glow (bloom)".
+- Works with any screen effect, shows in the editor, and turns off on LOW graphics quality.
+
+**Skies**
+- 15 real sky pictures come with the engine (day, clouds, sunrise, sunset, overcast, mist, night stars, Milky Way, moon). Choosing a sky picture now offers "Choose from the project" or "Choose from the samples", shown as a grid of pictures; the chosen one is copied into the project.
+- A new 3D project starts with a cloudy day sky and a steel floor that mirrors the cube.
+
+### العربية
+
+**الانعكاسات**
+- إصلاح: مرآة الأرضية كانت تعكس السماء فقط. الآن تنعكس العناصر والسيارات واللافتات فيها.
+- تصبح الأرضية مرآة بمجرد اختيار مظلل المرآة من خصائصها، بدون بلوك، وتظهر في المحرر أيضاً.
+- مظهر الشارع المبلل للمرآة: تمدد الأضواء طولياً مثل الإسفلت المبلل، وتموج متحرك للماء والمطر، وغمق الأرض المبللة.
+- صورة الانعكاس تتبع جودة الرسوميات (أصغر وكل إطارين مرة في الجودة المنخفضة).
+- صور العناصر التي لها مظلل تحتفظ الآن بتكرارها.
+
+**التوهج**
+- توهج حقيقي حول الأشياء المضيئة: لافتات النيون والمصابيح والنوافذ المضاءة ولمعان الشمس على المعدن. ثلاثة إعدادات جديدة في المشهد ثلاثي الأبعاد للقوة والحد والانتشار، وبلوك جديد «اضبط التوهج».
+- يعمل مع أي تأثير شاشة، ويظهر في المحرر، ويتوقف في جودة الرسوميات المنخفضة.
+
+**السماء**
+- 15 صورة سماء حقيقية مع المحرك (نهار وغيوم وشروق وغروب وغائم وضباب ونجوم ودرب التبانة وقمر). عند اختيار صورة للسماء يظهر خياران: «اختيار من المشروع» أو «اختيار من العينات» كشبكة صور، والصورة المختارة تُنسخ إلى المشروع.
+- المشروع ثلاثي الأبعاد الجديد يبدأ بسماء نهار غائم وأرضية حديدية تعكس المكعب.
+
 ## Star3D 0.6.6 Beta
 
 ### What's new

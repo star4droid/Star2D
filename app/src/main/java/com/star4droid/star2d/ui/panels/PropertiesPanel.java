@@ -73,6 +73,9 @@ public class PropertiesPanel implements PanelHost.Panel {
     /** Whether the 3D animation preview (Play/Stop button) is currently running for the selected element. */
     private boolean anim3dPlaying = false;
     private LinkedHashMap<String, String> values = new LinkedHashMap<>();
+    /** Shader Params a new mirror floor starts with: a wet street. */
+    private static final String MIRROR_PARAMS = "reflect=0.75;blur=0.15;streak=0.5;ripple=0;wet=0.5";
+
     /** How many elements are selected (select mode); 1 = the normal panel. */
     private int multiCount = 1;
     private final HashMap<String, View> editors = new HashMap<>();
@@ -1220,13 +1223,19 @@ public class PropertiesPanel implements PanelHost.Panel {
                         return;
                     }
                     String nv = i == 0 ? "" : opts.get(i);
+                    // a mirror floor starts with values that look like a wet street (when it has none yet)
+                    final boolean mirror = "builtin:mirror".equals(nv) && String.valueOf(values.get("Shader Params")).trim().isEmpty() && values.containsKey("Shader Params");
                     Bridge.query(() -> {
                         com.star4droid.template.d3.UserShader.forget(nv);
+                        if (mirror) PanelEdits.applyString(Bridge.app(), "Shader Params", MIRROR_PARAMS);
                         return PanelEdits.applyString(Bridge.app(), f, nv);
                     }, err -> {
                         if (err != null) { Ui.toast(c, err); return; }
                         values.put(f, nv);
                         t.setText(nv.isEmpty() ? "—" : nv);
+                        if ("builtin:mirror".equals(nv)) {
+                            Ui.toast(c, Tr.t("mirror_hint", "This element now reflects the scene (one mirror per scene, keep it level). Tune it in Shader Params: reflect, blur, streak, ripple, wet."));
+                        }
                     });
                 })));
                 // the shader library (World Builder's element shaders, with pictures) next to the chooser

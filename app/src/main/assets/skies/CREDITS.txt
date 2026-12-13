@@ -1,0 +1,16 @@
+Sky panoramas from Poly Haven (https://polyhaven.com), CC0 - free for any use. Sources:
+01_day_clouds.jpg: kloofendal_48d_partly_cloudy_puresky
+02_clear_day.jpg: kloofendal_43d_clear_puresky
+03_puffy_clouds.jpg: sunflowers_puresky
+04_sunrise.jpg: kloppenheim_06_puresky
+05_pink_sunset.jpg: belfast_sunset_puresky
+06_golden_sunset.jpg: industrial_sunset_puresky
+07_dusk.jpg: qwantani_dusk_2_puresky
+08_bright_clouds.jpg: table_mountain_2_puresky
+09_evening_clouds.jpg: wasteland_clouds_puresky
+10_overcast.jpg: overcast_soil_puresky
+11_misty.jpg: kloofendal_misty_morning_puresky
+12_grey_sky.jpg: snow_field_puresky
+13_night_stars.jpg: kloppenheim_02_puresky
+14_milky_way.jpg: qwantani_night_puresky
+15_moon_night.jpg: qwantani_moonrise_puresky

@@ -59,6 +59,9 @@ public final class Scene3DSettings {
 			{"Gravity Z", "float", "0", ""},
 			{"Quality", "choice", "MEDIUM", "LOW,MEDIUM,HIGH,ULTRA"},
 			{"Post Effect", "choice", "NONE", "NONE,VIGNETTE,NIGHT_VISION,GRAYSCALE,SEPIA,HORROR,CHROMATIC,PIXELATE,BLOOM_LITE,UNDERWATER,DREAM"},
+			{"Bloom", "float", "0", ""},
+			{"Bloom Threshold", "float", "0.7", ""},
+			{"Bloom Radius", "float", "1", ""},
 	};
 
 	/** Values a new 3D scene starts with. */
@@ -155,7 +158,8 @@ public final class Scene3DSettings {
 				row.addView(clear);
 				row.setOnClickListener(x -> {
 					if (imgs == null) return;
-					FilePickerDialog.show(a, label(key), imgs, new String[]{"jpg", "png", "jpeg", "webp"}, true, (file, rel) -> {
+					// two ways: the project's own pictures, or the sky samples that come with the engine
+					SkySamples.choose(a, label(key), imgs, (file, rel) -> {
 						out.put(key, rel);
 						name.setText(rel);
 						FilePickerDialog.thumb(iv, file, Ui.dp(a, 40));

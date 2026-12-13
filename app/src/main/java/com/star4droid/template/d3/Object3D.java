@@ -985,6 +985,8 @@ public class Object3D extends Actor implements PlayerItem {
 	public void setShader(String name, String params) {
 		def.Shader = name;
 		def.Shader_Params = params == null ? "" : params;
+		// a mirror floor reflects the scene by itself (no block needed)
+		Reflect3D.auto(this, "builtin:mirror".equals(name));
 		if (instance == null) return;
 		if (name == null || name.length() == 0) {
 			program = null;

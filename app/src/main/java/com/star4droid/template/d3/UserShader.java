@@ -159,7 +159,7 @@ public class UserShader implements Shader {
 		if ("mirror".equals(n)) // a level floor, wet street or calm water that shows the mirror image of the scene (Reflect3D), stronger at grazing angles
 			// u_reflect strength 0..1, u_blur 0..1, u_streak 0..1 (long lights like wet asphalt), u_ripple 0..1 (moving water / rain), u_wet 0..1 (darker, wet ground)
 			return "uniform float u_reflect;\nuniform float u_blur;\nuniform float u_streak;\nuniform float u_ripple;\nuniform float u_wet;\n"
-					+ "vec4 effect(vec4 color, vec2 uv, vec3 normal, vec3 worldPos){ vec3 base = color.rgb * lambert(normal) * (1.0 - 0.55 * clamp(u_wet, 0.0, 1.0)); if (u_hasReflect < 0.5) return vec4(base, color.a);"
+					+ "vec4 effect(vec4 color, vec2 uv, vec3 normal, vec3 worldPos){ vec3 base = color.rgb * lambert(normal) * (1.0 - 0.55 * clamp(u_wet, 0.0, 1.0)); if (u_hasReflect < 0.5 || normal.y < 0.5 || u_cameraPos.y < worldPos.y) return vec4(base, color.a);"
 					+ " float k = u_reflect > 0.0 ? u_reflect : 0.5; vec3 v = normalize(u_cameraPos - worldPos); float fres = k * (0.3 + 0.7 * pow(1.0 - clamp(v.y, 0.0, 1.0), 3.0));"
 					+ " vec2 s = gl_FragCoord.xy / u_target;"
 					+ " vec2 w = vec2(sin(worldPos.x * 6.0 + worldPos.z * 2.3 + u_time * 2.1) + sin(worldPos.z * 9.0 - u_time * 3.3), cos(worldPos.z * 5.0 - worldPos.x * 1.7 + u_time * 1.6) + cos(worldPos.x * 11.0 + u_time * 2.7));"

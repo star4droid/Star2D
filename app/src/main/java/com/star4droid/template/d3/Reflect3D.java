@@ -112,6 +112,11 @@ public final class Reflect3D {
 		}
 		PerspectiveCamera m = (PerspectiveCamera) main, c = r.cam;
 		float planeY = r.floor.position.y;
+		if (m.position.y <= planeY + 0.001f) {
+			// the camera is under the surface: only its underside is seen, no mirror picture to draw
+			UserShader.reflectTexture = null;
+			return;
+		}
 		c.fieldOfView = m.fieldOfView;
 		c.viewportWidth = m.viewportWidth;
 		c.viewportHeight = m.viewportHeight;

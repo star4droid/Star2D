@@ -468,9 +468,12 @@ public class World3D implements Disposable {
 
 	// ------------------------------------------------------------------ render
 
-	private void ensureBatches() {
+	private void ensureBatches(boolean main) {
 		boolean pixel = Quality3D.pixelLighting;
 		if (batch != null && renderMode.equals(batchMode) && pixel == batchPixel) return;
+		// a picture drawn into a frame buffer with other quality settings (the editor's camera preview): the existing batches
+		// (making new ones builds the light pictures in frame buffers, which binds the screen)
+		if (!main && batch != null && renderMode.equals(batchMode)) return;
 		if (batch != null) batch.dispose();
 		if (Shaders3D.PBR.equals(renderMode)) {
 			batch = new SafeBatch(Shaders3D.pbr());
@@ -672,9 +675,12 @@ public class World3D implements Disposable {
 		return sunEnabled && sunShadows && Quality3D.shadowSize > 0 && !Shaders3D.UNLIT.equals(renderMode);
 	}
 
-	private void ensureShadow() {
+	private void ensureShadow(boolean main) {
 		int size = useShadows() ? Quality3D.shadowSize : 0;
 		if (size == shadowSizeNow) return;
+		// only the screen picture may make it again: making a frame buffer binds the screen, and a picture drawn into a frame
+		// buffer (the editor's camera preview, a CAMERAVIEW, the mirror) would end up on the screen (it uses the existing one)
+		if (!main && shadowLight != null) return;
 		if (shadowLight != null) {
 			shadowLight.dispose();
 			shadowLight = null;
@@ -712,8 +718,10 @@ public class World3D implements Disposable {
 				Gdx.app.error("Star2D-3D", "canvas: " + t);
 			}
 		}
-		ensureBatches();
-		ensureShadow();
+		// the frame buffer this picture goes into (a preview, a CAMERAVIEW, the mirror): put back if a step below binds another
+		int outer = main ? -1 : boundFramebuffer();
+		ensureBatches(main);
+		ensureShadow(main);
 		if (!editor) Quality3D.apply();
 		// visible elements
 		float viewDist = Quality3D.viewDistance;
@@ -855,6 +863,10 @@ public class World3D implements Disposable {
 				fw = w;
 				fh = h;
 			} else fbo.begin();
+		}
+		if (!main && outer >= 0 && boundFramebuffer() != outer) {
+			Gdx.gl.glBindFramebuffer(GL20.GL_FRAMEBUFFER, outer);
+			Gdx.gl.glViewport(0, 0, w, h);
 		}
 		UserShader.targetW = fw;
 		UserShader.targetH = fh;
@@ -1037,7 +1049,7 @@ public class World3D implements Disposable {
 				}
 				float r = Math.min(cam.far * 0.9f, 400f) * 2f;
 				skyDome.transform.setToTranslationAndScaling(cam.position.x, cam.position.y, cam.position.z, -r, r, r);
-				ensureBatches();
+				ensureBatches(false);
 				unlitBatch.begin(cam);
 				unlitBatch.render(skyDome);
 				unlitBatch.end();
@@ -1166,6 +1178,14 @@ public class World3D implements Disposable {
 			SafeBatch.reset(shadowBatch);
 		}
 		light.end();
+	}
+
+	private final java.nio.IntBuffer fbBinding = com.badlogic.gdx.utils.BufferUtils.newIntBuffer(16);
+
+	private int boundFramebuffer() {
+		fbBinding.clear();
+		Gdx.gl.glGetIntegerv(GL20.GL_FRAMEBUFFER_BINDING, fbBinding);
+		return fbBinding.get(0);
 	}
 
 	private final Vector3 tmp3 = new Vector3();

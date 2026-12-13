@@ -256,6 +256,16 @@ public final class ContestUi {
         FrameLayout.LayoutParams cl = new FrameLayout.LayoutParams(-2, -2, Gravity.TOP | Gravity.START);
         cl.setMargins(Ui.dp(a, 10), Ui.dp(a, 10), Ui.dp(a, 10), 0);
         top.addView(chip, cl);
+        if (Suda3D.bool(c, "hidden")) {
+            // moderators only: users don't get hidden contests at all
+            TextView hc = MarketUi.line(a, Tr.t("ct_hidden_chip", "Hidden"), 12.5f, 0xFFE2E8F0);
+            hc.setTypeface(Typeface.DEFAULT_BOLD);
+            hc.setPadding(Ui.dp(a, 12), Ui.dp(a, 4), Ui.dp(a, 12), Ui.dp(a, 4));
+            hc.setBackground(Ui.rounded(0xCC0B1015, Ui.dp(a, 12), 0x88E2E8F0, 1));
+            FrameLayout.LayoutParams hl = new FrameLayout.LayoutParams(-2, -2, Gravity.TOP | Gravity.END);
+            hl.setMargins(Ui.dp(a, 10), Ui.dp(a, 10), Ui.dp(a, 10), 0);
+            top.addView(hc, hl);
+        }
         card.addView(top, new LinearLayout.LayoutParams(-1, -2));
 
         LinearLayout body = Ui.column(a);

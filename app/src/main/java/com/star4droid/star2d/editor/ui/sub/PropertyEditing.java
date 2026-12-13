@@ -196,6 +196,17 @@ public final class PropertyEditing {
                 if (kids.isEmpty()) kids = null;
                 else kidsBefore = com.star4droid.star2d.editor.Hierarchy.snapshot(kids);
             }
+            // the width / height of a group: what is inside scales with it
+            com.star4droid.star2d.editor.ScaleKids groupKids = null;
+            java.util.ArrayList<String[]> groupBefore = null;
+            float gw0 = 0, gh0 = 0;
+            if ((field.equals("width") || field.equals("height")) && editor.getSelectedActor() instanceof com.star4droid.star2d.editor.items.EditorGroupItem) {
+                gw0 = propertySet.getFloat("width");
+                gh0 = propertySet.getFloat("height");
+                groupKids = com.star4droid.star2d.editor.ScaleKids.ofGroup(editor, editor.getSelectedActor());
+                if (groupKids.isEmpty() || gw0 <= 0 || gh0 <= 0) groupKids = null;
+                else groupBefore = com.star4droid.star2d.editor.Hierarchy.snapshot(groupKids.elements());
+            }
             propertySet.put(field, f);
             if (kids != null) {
                 float oldF = 0;
@@ -228,7 +239,7 @@ public final class PropertyEditing {
                 oldArray[i] = oldValues.get(i);
                 newArray[i] = newValues.get(i);
             }
-            EditorAction action = kids == null
+            EditorAction action = kids == null && groupKids == null
                     ? EditorAction.propertiesChanged(editor, editor.getSelectedActor().getName(), field, newArray, oldArray)
                     : EditorAction.propertiesChangedQuiet(editor, editor.getSelectedActor().getName(), field, newArray, oldArray);
             editor.updateProperties();
@@ -241,6 +252,10 @@ public final class PropertyEditing {
                 if (action != null) action.updateItemProperties();
             }
             if (kids != null) com.star4droid.star2d.editor.Hierarchy.pushMove(editor, action, kidsBefore, field);
+            if (groupKids != null) {
+                groupKids.apply(propertySet.getFloat("width") / gw0, propertySet.getFloat("height") / gh0);
+                com.star4droid.star2d.editor.Hierarchy.pushMove(editor, action, groupBefore, field);
+            }
             editor.getSaveState();
         } catch (Exception ex) {
             Gdx.files.external("floatUndo.txt").writeString("error : " + Utils.getStackTraceString(ex) + "\n" + "_".repeat(15) + "\n", true);

@@ -26,6 +26,7 @@ import com.google.gson.reflect.TypeToken;
 import com.star4droid.star2d.Helpers.PropertySet;
 import com.star4droid.star2d.editor.TestApp;
 import com.star4droid.star2d.editor.ui.sub.PropertyEditing;
+import com.star4droid.star2d.editor.ui.sub.PanelEdits;
 import com.star4droid.star2d.evo.R;
 import com.star4droid.star2d.ui.Bridge;
 import com.star4droid.star2d.ui.ColorPickerDialog;
@@ -72,6 +73,8 @@ public class PropertiesPanel implements PanelHost.Panel {
     /** Whether the 3D animation preview (Play/Stop button) is currently running for the selected element. */
     private boolean anim3dPlaying = false;
     private LinkedHashMap<String, String> values = new LinkedHashMap<>();
+    /** How many elements are selected (select mode); 1 = the normal panel. */
+    private int multiCount = 1;
     private final HashMap<String, View> editors = new HashMap<>();
     private final HashSet<String> collapsed = new HashSet<>();
     private String fieldsSignature = "";
@@ -259,7 +262,19 @@ public class PropertiesPanel implements PanelHost.Panel {
         try { type = ((com.star4droid.star2d.editor.items.EditorItem) a).getTypeName(); } catch (Throwable ignored) {}
         boolean network = false;
         for (Actor o : Bridge.editor().getActors()) if (o instanceof com.star4droid.star2d.editor.items.EditorNetworkItem) network = true;
-        return new Object[]{a.getName(), Bridge.snapshot(ps), type, network};
+        LinkedHashMap<String, String> vals = Bridge.snapshot(ps);
+        int count = 1;
+        boolean mixed = false;
+        com.star4droid.star2d.editor.LibgdxEditor ed = Bridge.editor();
+        if (ed.isMulti()) {
+            // several elements: values they share, empty where they differ
+            java.util.List<Actor> sel = ed.getMultiSelection();
+            count = sel.size();
+            boolean d3 = com.star4droid.star2d.editor.MultiEdit.is3D(a);
+            for (Actor o : sel) if (com.star4droid.star2d.editor.MultiEdit.is3D(o) != d3) mixed = true;
+            vals = com.star4droid.star2d.editor.MultiEdit.sharedValues(ed, vals, typeOf);
+        }
+        return new Object[]{a.getName(), vals, type, network, count, mixed};
     }
 
     private void render(Object[] snap) {
@@ -285,9 +300,12 @@ public class PropertiesPanel implements PanelHost.Panel {
         }
         String name = (String) snap[0];
         LinkedHashMap<String, String> v = (LinkedHashMap<String, String>) snap[1];
-        String sig = name + "|" + android.text.TextUtils.join(",", v.keySet()) + "|" + shapeSignature(v);
+        multiCount = snap.length > 4 ? (Integer) snap[4] : 1;
+        boolean mixed = snap.length > 5 && Boolean.TRUE.equals(snap[5]);
+        String sig = name + "#" + multiCount + "|" + android.text.TextUtils.join(",", v.keySet()) + "|" + shapeSignature(v);
         selectedName = name;
-        updateInstanceBar(name, v, (String) snap[2]);
+        if (multiCount > 1) hideInstanceBar();
+        else updateInstanceBar(name, v, (String) snap[2]);
         if (sig.equals(fieldsSignature)) {
             updateValues(v);
             return;
@@ -303,10 +321,19 @@ public class PropertiesPanel implements PanelHost.Panel {
         behaviorSection = null;
         String type = (String) snap[2];
         header.setText(Tr.t("ui_type_" + (type == null ? "" : type.toLowerCase()), type) + " · " + name);
+        if (multiCount > 1) {
+            header.setText(String.format(java.util.Locale.US, Tr.t("multi_n_selected", "%d elements selected"), multiCount));
+            LinearLayout note = Ui.column(c);
+            note.setBackground(Ui.rounded(Ui.ACCENT_SOFT, Ui.dp(c, 10), Ui.ACCENT, 1));
+            note.setPadding(Ui.dp(c, 12), Ui.dp(c, 10), Ui.dp(c, 12), Ui.dp(c, 10));
+            note.addView(Ui.text(c, Tr.t("multi_props_note", "Empty fields differ between the selected elements. A change goes to every selected element that has the property."), 13, Ui.TEXT_2));
+            if (mixed) note.addView(Ui.text(c, Tr.t("multi_props_mixed", "2D and 3D elements are selected: place, turn and size go only to those of the same kind as the main one (") + name + ")", 12.5f, Ui.WARNING));
+            content.addView(note, Ui.margins(Ui.matchWrap(), c, 0, 4, 0, 8));
+        }
 
         LinkedHashMap<String, String[]> secs = is3dType(type) && sections3d != null && !sections3d.isEmpty() ? sections3d : sections;
         // the file an element shows (World File of a world, UI of a UI holder): choose / edit / new first, above the sections
-        final String top = topField(type, v);
+        final String top = multiCount > 1 ? null : topField(type, v);
         if (top != null) addTopCard(c, top);
         for (Map.Entry<String, String[]> sec : secs.entrySet()) {
             ArrayList<String> present = new ArrayList<>();
@@ -326,7 +353,7 @@ public class PropertiesPanel implements PanelHost.Panel {
         // public variables of the Body Script + "Additional behaviors" (stored in the element's scriptVars / behaviors)
         objectVarsSection = null;
         netSection = null;
-        if (!in(String.valueOf(v.get("TYPE")), "LIGHT", "NAVGRID", "NETWORK")) {
+        if (multiCount <= 1 && !in(String.valueOf(v.get("TYPE")), "LIGHT", "NAVGRID", "NETWORK")) {
             // object variables (property objectVars): fields of the element usable in all its events
             objectVarsSection = new com.star4droid.star2d.ui.behaviors.ObjectVarsSection(content, name, v.get(com.star4droid.star2d.behaviors.ObjectVarsGen.PROPERTY));
             // network games: the element's Network card (a scene with a NETWORK element, or an element already networked)
@@ -754,7 +781,7 @@ public class PropertiesPanel implements PanelHost.Panel {
                 s.setOnCheckedChangeListener((b, on) -> {
                     if (on == "true".equals(values.get(f))) return;
                     values.put(f, String.valueOf(on));
-                    commit(() -> PropertyEditing.applyBoolean(Bridge.app(), f, String.valueOf(on)));
+                    commit(() -> PanelEdits.applyBoolean(Bridge.app(), f, String.valueOf(on)));
                 });
                 editors.put(f, s);
                 String tip = PropertyTips.tip(f, Ui.isRtl(c));
@@ -768,6 +795,11 @@ public class PropertiesPanel implements PanelHost.Panel {
                 // A field holding tens of thousands of characters froze the editor while it was measured.
                 final boolean dialogText = type.equals("string") && !f.equals("name");
                 EditText e = Ui.input(c, dialogText ? preview(val) : display(type, val), "");
+                if (f.equals("name") && multiCount > 1) {
+                    // several elements: each keeps its own name
+                    e.setEnabled(false);
+                    e.setAlpha(0.5f);
+                }
                 final String[] fromDialog = {null};
                 if (type.equals("float"))
                     e.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL | InputType.TYPE_NUMBER_FLAG_SIGNED);
@@ -789,10 +821,10 @@ public class PropertiesPanel implements PanelHost.Panel {
                             return;
                         }
                         values.put(f, String.valueOf(fl));
-                        commit(() -> PropertyEditing.applyFloat(Bridge.app(), f, fl));
+                        commit(() -> PanelEdits.applyFloat(Bridge.app(), f, fl));
                     } else {
                         values.put(f, nv);
-                        Bridge.query(() -> PropertyEditing.applyString(Bridge.app(), f, nv), err -> {
+                        Bridge.query(() -> PanelEdits.applyString(Bridge.app(), f, nv), err -> {
                             if (err != null) {
                                 Ui.toast(c, err);
                                 values.put(f, old);
@@ -853,7 +885,7 @@ public class PropertiesPanel implements PanelHost.Panel {
                             if (nv.equals(values.get(f))) return;
                             values.put(f, nv);
                             t.setText(Tr.t(nv, nv));
-                            commit(() -> PropertyEditing.applySpinner(Bridge.app(), f, nv));
+                            commit(() -> PanelEdits.applySpinner(Bridge.app(), f, nv));
                             if (f.equals("Shape") || f.equals("Light Type")) {
                                 fieldsSignature = "";
                                 t.postDelayed(this::onSelectionChanged, 250);
@@ -884,7 +916,7 @@ public class PropertiesPanel implements PanelHost.Panel {
                     values.put(f, hex);
                     t.setText(hex);
                     sw.setBackground(Ui.rounded(ColorPickerDialog.parse(hex), Ui.dp(c, 6), Ui.BORDER, 1));
-                    commit(() -> PropertyEditing.applyColor(Bridge.app(), f, hex));
+                    commit(() -> PanelEdits.applyColor(Bridge.app(), f, hex));
                 }));
                 box.addView(r, Ui.matchWrap());
                 editors.put(f, r);
@@ -911,7 +943,7 @@ public class PropertiesPanel implements PanelHost.Panel {
                             @Override public void on(String rel) {
                                 values.put(f, rel);
                                 resetBtn.setVisibility(View.VISIBLE);
-                                commit(() -> PropertyEditing.applyImage(Bridge.app(), f, rel));
+                                commit(() -> PanelEdits.applyImage(Bridge.app(), f, rel));
                             }
                             @Override public void on(String rel, String pressedRel) {
                                 on(rel);
@@ -919,7 +951,7 @@ public class PropertiesPanel implements PanelHost.Panel {
                                 if (pressedRel != null && f.equals("image") && values.containsKey("Pressed Image")) {
                                     values.put("Pressed Image", pressedRel);
                                     fieldsSignature = "";
-                                    commit(() -> PropertyEditing.applyImage(Bridge.app(), "Pressed Image", pressedRel));
+                                    commit(() -> PanelEdits.applyImage(Bridge.app(), "Pressed Image", pressedRel));
                                 }
                             }
                         }))));
@@ -930,7 +962,7 @@ public class PropertiesPanel implements PanelHost.Panel {
                             t.setText(useAs);
                             FilePickerDialog.thumb(iv, file, Ui.dp(c, 40));
                             resetBtn.setVisibility(View.VISIBLE);
-                            commit(() -> PropertyEditing.applyImage(Bridge.app(), f, useAs));
+                            commit(() -> PanelEdits.applyImage(Bridge.app(), f, useAs));
                         })));
                 r.addView(iconLib);
                 r.addView(resetBtn);
@@ -939,7 +971,7 @@ public class PropertiesPanel implements PanelHost.Panel {
                     t.setText("[" + Tr.t("choose", "choose") + "]");
                     iv.setImageResource(R.drawable.ic_s2_image);
                     resetBtn.setVisibility(View.GONE);
-                    commit(() -> PropertyEditing.applyImage(Bridge.app(), f, ""));
+                    commit(() -> PanelEdits.applyImage(Bridge.app(), f, ""));
                 });
                 Bridge.query(() -> Bridge.editor().getProject().getImagesPath(), imgs -> {
                     File img = new File(imgs + values.get(f));
@@ -951,7 +983,7 @@ public class PropertiesPanel implements PanelHost.Panel {
                             t.setText(rel);
                             FilePickerDialog.thumb(iv, file, Ui.dp(c, 40));
                             resetBtn.setVisibility(View.VISIBLE);
-                            commit(() -> PropertyEditing.applyImage(Bridge.app(), f, rel));
+                            commit(() -> PanelEdits.applyImage(Bridge.app(), f, rel));
                         })));
                 box.addView(r, Ui.matchWrap());
                 editors.put(f, r);
@@ -979,7 +1011,7 @@ public class PropertiesPanel implements PanelHost.Panel {
                             }
                             values.put(f, rel);
                             t.setText(rel);
-                            commit(() -> PropertyEditing.applyFile(Bridge.app(), f, rel));
+                            commit(() -> PanelEdits.applyFile(Bridge.app(), f, rel));
                             if (animReset[0] != null) animReset[0].setVisibility(View.VISIBLE);
                         }, Tr.t("font_create", "Create"), fontCreate)));
                 if (f.equals("font")) {
@@ -1029,7 +1061,7 @@ public class PropertiesPanel implements PanelHost.Panel {
                         values.put(f, "");
                         t.setText("[" + Tr.t("choose", "choose") + "]");
                         v.setVisibility(View.GONE);
-                        commit(() -> PropertyEditing.applyFile(Bridge.app(), f, ""));
+                        commit(() -> PanelEdits.applyFile(Bridge.app(), f, ""));
                     });
                     rb.setVisibility(val.isEmpty() ? View.GONE : View.VISIBLE);
                     animReset[0] = rb;
@@ -1047,7 +1079,7 @@ public class PropertiesPanel implements PanelHost.Panel {
                             filesPath -> com.star4droid.star2d.ui.ParticleBrowser.show(shell.activity(), new File(filesPath), false, values.get(f), rel -> {
                                 values.put(f, rel);
                                 t.setText(rel);
-                                commit(() -> PropertyEditing.applyFile(Bridge.app(), f, rel));
+                                commit(() -> PanelEdits.applyFile(Bridge.app(), f, rel));
                             }))));
                     box.addView(pr, Ui.matchWrap());
                     editors.put(f, t);
@@ -1071,8 +1103,8 @@ public class PropertiesPanel implements PanelHost.Panel {
                             t.setText(nv);
                             Bridge.query(() -> {
                                 com.star4droid.template.d3.Assets3D.reload(nv);
-                                if (!"MODEL".equals(values.get("Mesh"))) PropertyEditing.applyString(Bridge.app(), "Mesh", "MODEL");
-                                return PropertyEditing.applyString(Bridge.app(), f, nv);
+                                if (!"MODEL".equals(values.get("Mesh"))) PanelEdits.applyString(Bridge.app(), "Mesh", "MODEL");
+                                return PanelEdits.applyString(Bridge.app(), f, nv);
                             }, err -> { if (err != null) Ui.toast(c, err); });
                         })));
                 box.addView(t, Ui.matchWrap());
@@ -1086,7 +1118,7 @@ public class PropertiesPanel implements PanelHost.Panel {
                 java.util.function.Consumer<String> setWorld = nv -> {
                     values.put(f, nv);
                     t.setText(nv.isEmpty() ? "[" + Tr.t("choose", "choose") + "]" : nv);
-                    commit(() -> PropertyEditing.applyString(Bridge.app(), f, nv));
+                    commit(() -> PanelEdits.applyString(Bridge.app(), f, nv));
                 };
                 Runnable choose = () -> Bridge.query(() -> Bridge.editor().getProject().getPath(), path -> chooseWorld(c, path, setWorld));
                 t.setOnClickListener(v -> choose.run());
@@ -1133,8 +1165,8 @@ public class PropertiesPanel implements PanelHost.Panel {
                             values.put(f, nv);
                             t.setText(nv);
                             Bridge.query(() -> {
-                                if (!"PARTICLES".equals(values.get("Mesh"))) PropertyEditing.applyString(Bridge.app(), "Mesh", "PARTICLES");
-                                return PropertyEditing.applyString(Bridge.app(), f, nv);
+                                if (!"PARTICLES".equals(values.get("Mesh"))) PanelEdits.applyString(Bridge.app(), "Mesh", "PARTICLES");
+                                return PanelEdits.applyString(Bridge.app(), f, nv);
                             }, err -> { if (err != null) Ui.toast(c, err); });
                         })));
                 // the effects library (pictures, sections, search) next to the file chooser
@@ -1148,8 +1180,8 @@ public class PropertiesPanel implements PanelHost.Panel {
                             values.put(f, nv);
                             t.setText(nv);
                             Bridge.query(() -> {
-                                if (!"PARTICLES".equals(values.get("Mesh"))) PropertyEditing.applyString(Bridge.app(), "Mesh", "PARTICLES");
-                                return PropertyEditing.applyString(Bridge.app(), f, nv);
+                                if (!"PARTICLES".equals(values.get("Mesh"))) PanelEdits.applyString(Bridge.app(), "Mesh", "PARTICLES");
+                                return PanelEdits.applyString(Bridge.app(), f, nv);
                             }, err -> { if (err != null) Ui.toast(c, err); });
                         }))));
                 box.addView(pr3, Ui.matchWrap());
@@ -1178,7 +1210,7 @@ public class PropertiesPanel implements PanelHost.Panel {
                             if (!fl.exists()) com.star4droid.star2d.Helpers.FileUtil.writeFile(fl.getAbsolutePath(), SHADER_TEMPLATE);
                             String nv = "shaders/" + nm;
                             com.star4droid.template.d3.UserShader.forget(nv);
-                            return PropertyEditing.applyString(Bridge.app(), f, nv) == null ? nv : null;
+                            return PanelEdits.applyString(Bridge.app(), f, nv) == null ? nv : null;
                         }, nv -> {
                             if (nv == null) return;
                             values.put(f, nv);
@@ -1190,7 +1222,7 @@ public class PropertiesPanel implements PanelHost.Panel {
                     String nv = i == 0 ? "" : opts.get(i);
                     Bridge.query(() -> {
                         com.star4droid.template.d3.UserShader.forget(nv);
-                        return PropertyEditing.applyString(Bridge.app(), f, nv);
+                        return PanelEdits.applyString(Bridge.app(), f, nv);
                     }, err -> {
                         if (err != null) { Ui.toast(c, err); return; }
                         values.put(f, nv);
@@ -1204,7 +1236,7 @@ public class PropertiesPanel implements PanelHost.Panel {
                         () -> Bridge.editor().getProject().getPath(),
                         path -> com.star4droid.star2d.ui.ShaderBrowser.show(shell.activity(), path, values.get(f), nv -> Bridge.query(() -> {
                             com.star4droid.template.d3.UserShader.forget(nv);
-                            return PropertyEditing.applyString(Bridge.app(), f, nv);
+                            return PanelEdits.applyString(Bridge.app(), f, nv);
                         }, err -> {
                             if (err != null) { Ui.toast(c, err); return; }
                             values.put(f, nv);
@@ -1225,11 +1257,11 @@ public class PropertiesPanel implements PanelHost.Panel {
                         Bridge.query(() -> ParentPicker.build(me), roots -> ParentPicker.show(c, Tr.t(f), roots, values.get("parent"), values.get("Parent Node"),
                                 (np, nn) -> Bridge.query(() -> {
                                     if (!nn.isEmpty()) return com.star4droid.star2d.editor.three.PartActions.attach(np, nn, me);
-                                    String e = PropertyEditing.applyBody(Bridge.app(), "parent", np);
+                                    String e = PanelEdits.applyBody(Bridge.app(), "parent", np);
                                     if (e == null) {
                                         // hanging on a part is over: the element follows its new parent itself
                                         PropertySet<String, Object> ps = PropertySet.getPropertySet(Bridge.editor().getSelectedActor());
-                                        if (ps != null && !ps.getString("Parent Node").isEmpty()) e = PropertyEditing.applyString(Bridge.app(), "Parent Node", "");
+                                        if (ps != null && !ps.getString("Parent Node").isEmpty()) e = PanelEdits.applyString(Bridge.app(), "Parent Node", "");
                                     }
                                     return e;
                                 }, err -> {
@@ -1255,7 +1287,7 @@ public class PropertiesPanel implements PanelHost.Panel {
                         for (int i = 0; i < bodies.size(); i++) opts[i + 1] = bodies.get(i);
                         Dialogs.choose(c, Tr.t(f), opts, i -> {
                             String nv = i == 0 ? "" : bodies.get(i - 1);
-                            Bridge.query(() -> PropertyEditing.applyBody(Bridge.app(), f, nv), err -> {
+                            Bridge.query(() -> PanelEdits.applyBody(Bridge.app(), f, nv), err -> {
                                 if (err != null) { Ui.toast(c, err); return; }
                                 values.put(f, nv);
                                 t.setText(nv.isEmpty() ? "—" : nv);
@@ -1280,7 +1312,7 @@ public class PropertiesPanel implements PanelHost.Panel {
                 java.util.function.Consumer<String> setUi = nv -> {
                     values.put(f, nv);
                     t.setText(nv);
-                    commit(() -> PropertyEditing.applyString(Bridge.app(), f, nv));
+                    commit(() -> PanelEdits.applyString(Bridge.app(), f, nv));
                 };
                 java.util.function.Consumer<String> openMaker = nv -> Bridge.query(
                         () -> Bridge.editor().getProject().getPath(),
@@ -1338,7 +1370,7 @@ public class PropertiesPanel implements PanelHost.Panel {
                         String nv = i == 0 ? "" : scenes.get(i - 1);
                         values.put(f, nv);
                         t.setText(nv.isEmpty() ? "—" : nv);
-                        Bridge.query(() -> PropertyEditing.applyBody(Bridge.app(), f, nv), err -> { if (err != null) Ui.toast(c, err); });
+                        Bridge.query(() -> PanelEdits.applyBody(Bridge.app(), f, nv), err -> { if (err != null) Ui.toast(c, err); });
                     });
                 }));
                 box.addView(t, Ui.matchWrap());
@@ -1452,8 +1484,8 @@ public class PropertiesPanel implements PanelHost.Panel {
             t.setText(animLabel(c, name));
             final String nm = name, md = model == null ? "" : model;
             commit(() -> {
-                PropertyEditing.applyString(Bridge.app(), "Animation Model", md);
-                PropertyEditing.applyString(Bridge.app(), "Animation", nm);
+                PanelEdits.applyString(Bridge.app(), "Animation Model", md);
+                PanelEdits.applyString(Bridge.app(), "Animation", nm);
             });
         };
 
@@ -1528,7 +1560,7 @@ public class PropertiesPanel implements PanelHost.Panel {
                     String nv = sb.toString();
                     values.put(f, nv);
                     t.setText(nv.isEmpty() ? "—" : nv);
-                    commit(() -> PropertyEditing.applyBody(Bridge.app(), f, nv));
+                    commit(() -> PanelEdits.applyBody(Bridge.app(), f, nv));
                 })
                 .setNegativeButton(Tr.t("cancel", "Cancel"), null)
                 .show());
@@ -1564,7 +1596,7 @@ public class PropertiesPanel implements PanelHost.Panel {
                 String v = target.equals(scene) ? bodies.get(i) : target + "/" + bodies.get(i);
                 values.put(f, v);
                 t.setText(v);
-                commit(() -> PropertyEditing.applyScript(Bridge.app(), f, v));
+                commit(() -> PanelEdits.applyScript(Bridge.app(), f, v));
             });
         });
     }
@@ -1795,7 +1827,7 @@ public class PropertiesPanel implements PanelHost.Panel {
                         pending[0] = true;
                         Bridge.gl(() -> {
                             pending[0] = false;
-                            PropertyEditing.previewFloat(Bridge.app(), f, latest[0]);
+                            PanelEdits.previewFloat(Bridge.app(), f, latest[0]);
                         });
                     }
                     return true;
@@ -1810,8 +1842,8 @@ public class PropertiesPanel implements PanelHost.Panel {
                     if (end != start) {
                         // back to the start value quietly, then one real change = one undo step
                         Bridge.gl(() -> {
-                            PropertyEditing.previewFloat(Bridge.app(), f, start);
-                            PropertyEditing.applyFloat(Bridge.app(), f, end);
+                            PanelEdits.previewFloat(Bridge.app(), f, start);
+                            PanelEdits.applyFloat(Bridge.app(), f, end);
                         });
                     }
                     return true;

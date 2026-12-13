@@ -54,6 +54,13 @@ public final class ContestApi {
         return Suda3D.exec(Suda3D.http().newBuilder().writeTimeout(120, java.util.concurrent.TimeUnit.SECONDS).build(), r);
     }
 
+    /** Moderators: a new contest is published hidden; show it to users (false) or hide it again (true). */
+    public static JsonObject setHidden(Context c, long id, boolean hidden) throws Exception {
+        JsonObject b = new JsonObject();
+        b.addProperty("hidden", hidden);
+        return Suda3D.call(c, "POST", "/contests/" + id + "/visibility", b, true);
+    }
+
     public static JsonObject end(Context c, long id) throws Exception { return Suda3D.call(c, "POST", "/contests/" + id + "/end", null, true); }
 
     public static JsonObject stop(Context c, long id, String reason) throws Exception {

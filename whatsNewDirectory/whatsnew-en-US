@@ -1,6 +1,5 @@
-New: Contests. Enter your game, follow its review, see the winners.
-New: Live chat with the Star3D team, with pictures and private projects.
-New: profile ID and links, Market collaborators and review, 18 new badges.
-New: game tools: tags, states, group movement, data tables, 3D drawing, mirror.
-New: game icon from the phone in Export; 3D view gizmo.
-Fix: elements under a 3D camera move with it; no crash dialog after a background close.
+New: select several elements (Select in the element menu, round checks in the list).
+Move, turn and scale them together; shared properties change for all at once.
+Scaling a group now scales what is inside it.
+Contests are published hidden until a moderator shows them.
+Fix: crash when deleting a behavior.

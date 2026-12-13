@@ -322,7 +322,7 @@ public class Editor3D {
 			if (a instanceof Editor3DItem) {
 				Editor3DItem it = (Editor3DItem) a;
 				if (it.obj != null) {
-					it.obj.selected = (a == editor.getSelectedActor());
+					it.obj.selected = (a == editor.getSelectedActor()) || editor.isInMulti(a.getName());
 					live.add(it.obj);
 				}
 				if (it.light != null) liveLights.add(it.light);
@@ -642,7 +642,7 @@ public class Editor3D {
 		for (Actor a : editor.getActors()) {
 			if (!(a instanceof Editor3DItem)) continue;
 			Editor3DItem it = (Editor3DItem) a;
-			boolean sel = a == editor.getSelectedActor();
+			boolean sel = a == editor.getSelectedActor() || editor.isInMulti(a.getName());
 			float s = iconSize(it.px(), it.py(), it.pz());
 			if (it.light != null) {
 				Color c = it.light.color;
@@ -708,6 +708,18 @@ public class Editor3D {
 
 	/** @param marker true = also in select mode (the plain axis lines that show what is selected) */
 	private boolean gizmoFrame(boolean marker) {
+		java.util.ArrayList<Editor3DItem> mt = multiDrag ? null : multiTargets();
+		if (multiDrag || mt != null) {
+			// several 3D elements selected: one gizmo in their middle, on the world axes
+			if (!marker && "GRID".equals(mode())) return false;
+			if (multiDrag) origin.set(num(virt, "x", 0), num(virt, "y", 0), num(virt, "z", 0));
+			else middle(mt, origin);
+			gizmoLen = cam.position.dst(origin) * 0.18f;
+			axes[0].set(1, 0, 0);
+			axes[1].set(0, 1, 0);
+			axes[2].set(0, 0, 1);
+			return true;
+		}
 		Editor3DItem it = selected3D();
 		if (it == null || (!marker && "GRID".equals(mode()))) return false;
 		com.badlogic.gdx.graphics.g3d.model.Node part = partNode();
@@ -1115,6 +1127,15 @@ public class Editor3D {
 		if (!moved) {
 			long now = System.currentTimeMillis();
 			Actor hit = pick(x, y);
+			if (editor.isMultiMode()) {
+				// select mode: a tap adds / removes the element; empty space keeps the selection
+				if (hit != null) {
+					clearPart();
+					editor.toggleMulti(hit);
+				}
+				lastTap = now;
+				return true;
+			}
 			if (now - lastTap < 320 && hit != null && hit == editor.getSelectedActor()) {
 				focusSelected();
 			} else if (hit != null) {
@@ -1157,7 +1178,97 @@ public class Editor3D {
 		return null;
 	}
 
+	// ------------------------------------------------------------------ several elements selected (select mode)
+
+	/** A gizmo edit of several elements: they follow this frame (their middle, no turn, size 1) like children follow a parent. */
+	private boolean multiDrag;
+	private PropertySet<String, Object> virt;
+
+	/** The 3D elements to edit together in select mode (unlocked), or null when the normal one-element gizmo applies. */
+	private java.util.ArrayList<Editor3DItem> multiTargets() {
+		if (!editor.isMulti()) return null;
+		java.util.ArrayList<Editor3DItem> out = new java.util.ArrayList<>();
+		for (Actor a : editor.getMultiSelection()) {
+			if (!(a instanceof Editor3DItem)) continue;
+			PropertySet<String, Object> ps = ((Editor3DItem) a).getPropertySet();
+			if (ps == null || com.star4droid.star2d.editor.Hierarchy.isLocked(ps)) continue;
+			out.add((Editor3DItem) a);
+		}
+		if (out.isEmpty() || (out.size() == 1 && out.get(0) == editor.getSelectedActor())) return null;
+		return out;
+	}
+
+	private static Vector3 middle(java.util.List<Editor3DItem> list, Vector3 out) {
+		out.setZero();
+		for (Editor3DItem it : list) out.add(it.px(), it.py(), it.pz());
+		return out.scl(1f / Math.max(1, list.size()));
+	}
+
+	private boolean beginMultiDrag(float x, float y) {
+		java.util.ArrayList<Editor3DItem> mt = multiTargets();
+		if (mt == null) return false;
+		Vector3 c = middle(mt, new Vector3());
+		virt = new PropertySet<>();
+		virt.put("x", String.valueOf(c.x));
+		virt.put("y", String.valueOf(c.y));
+		virt.put("z", String.valueOf(c.z));
+		virt.put("Rotation X", "0");
+		virt.put("Rotation Y", "0");
+		virt.put("Rotation Z", "0");
+		virt.put("Scale X", "1");
+		virt.put("Scale Y", "1");
+		virt.put("Scale Z", "1");
+		multiDrag = true;
+		partStartText = null;
+		startTransform = transform(virt);
+		// the picked elements and the 3D elements under them, each once (a child picked with its parent moves once)
+		kids.clear();
+		kidStart.clear();
+		kidOffset.clear();
+		Matrix4 inv = matrixOf(virt, new Matrix4()).inv();
+		java.util.LinkedHashSet<Editor3DItem> all = new java.util.LinkedHashSet<>(mt);
+		for (Editor3DItem it : mt)
+			for (Actor a : com.star4droid.star2d.editor.Hierarchy.descendantsOf(editor, it.getName()))
+				if (a instanceof Editor3DItem && ((Editor3DItem) a).getPropertySet() != null) all.add((Editor3DItem) a);
+		for (Editor3DItem k : all) {
+			PropertySet<String, Object> kp = k.getPropertySet();
+			kids.add(k);
+			kidStart.add(transform(kp));
+			kidOffset.add(new Matrix4(inv).mul(matrixOf(kp, new Matrix4())));
+		}
+		startPos.set(c);
+		startRot.setZero();
+		startScale.set(1, 1, 1);
+		accum = 0;
+		groundPoint(x, y, startPos.y, dragStartWorld);
+		return true;
+	}
+
+	private void endMultiDrag() {
+		String m = mode();
+		String msg = "ROTATE".equals(m) ? "rotation" : ("SCALE".equals(m) ? "scale" : "position");
+		java.util.ArrayList<EditorAction> subs = new java.util.ArrayList<>();
+		for (int i = 0; i < kids.size(); i++) {
+			Editor3DItem k = kids.get(i);
+			EditorAction ka = EditorAction.propertiesChangedQuiet(editor, k.getName(), msg, transform(k.getPropertySet()), kidStart.get(i));
+			if (ka != null) subs.add(ka.updateItemProperties());
+		}
+		if (subs.size() == 1) editor.pushUndoEvent(subs.get(0));
+		else if (!subs.isEmpty()) editor.pushUndoEvent(EditorAction.batch(editor, msg, subs));
+		multiDrag = false;
+		virt = null;
+		kids.clear();
+		kidStart.clear();
+		kidOffset.clear();
+		editor.updateProperties();
+		editor.getSaveState();
+		editor.afterEdit3D();
+		startTransform = null;
+	}
+
 	private void beginDrag(float x, float y) {
+		multiDrag = false;
+		if (beginMultiDrag(x, y)) return;
 		Editor3DItem it = selected3D();
 		if (it == null) {
 			dragAxis = -1;
@@ -1204,8 +1315,8 @@ public class Editor3D {
 
 	private void drag(float x, float y, float dx, float dy) {
 		Editor3DItem it = selected3D();
-		if (it == null) return;
-		PropertySet<String, Object> ps = it.getPropertySet();
+		if (it == null && !multiDrag) return;
+		PropertySet<String, Object> ps = multiDrag ? virt : it.getPropertySet();
 		String m = mode();
 		if (partStartText != null) {
 			dragPart(it, x, y, dx, dy, m);
@@ -1251,7 +1362,7 @@ public class Editor3D {
 				put(ps, "z", snapM(np.z));
 			}
 		}
-		it.update();
+		if (!multiDrag) it.update();
 		moveKids(ps);
 	}
 
@@ -1400,6 +1511,10 @@ public class Editor3D {
 	}
 
 	private void endDrag() {
+		if (multiDrag) {
+			endMultiDrag();
+			return;
+		}
 		Editor3DItem it = selected3D();
 		if (it != null && partStartText != null) {
 			String now = it.getPropertySet().getString(PartActions.KEY), old = partStartText;
@@ -1440,6 +1555,20 @@ public class Editor3D {
 
 	private void cancelDrag() {
 		if (dragAxis < 0) return;
+		if (multiDrag) {
+			for (int i = 0; i < kids.size(); i++) {
+				PropertySet<String, Object> kp = kids.get(i).getPropertySet();
+				String[] t = kidStart.get(i);
+				for (int j = 0; j < t.length; j += 2) if (kp.containsKey(t[j])) kp.put(t[j], t[j + 1]);
+				kids.get(i).update();
+			}
+			multiDrag = false;
+			virt = null;
+			startTransform = null;
+			kids.clear();
+			kidStart.clear();
+			kidOffset.clear();
+		}
 		Editor3DItem it = selected3D();
 		if (it != null && partStartText != null) {
 			it.getPropertySet().put(PartActions.KEY, partStartText);

@@ -215,20 +215,30 @@ public final class Hierarchy {
         }
     }
 
-    /** x, y, rotation of every element, as "name|x|y|rotation" (for undo). */
+    /** The place and size keys a move / turn / scale changes (those the element has are kept for undo). */
+    private static final String[] POSE = {"x", "y", "rotation", "width", "height", "radius", "Collider Width", "Collider Height", "Collider Radius"};
+
+    /** Place, turn and size of every element, as {name, key, value, key, value...} (for undo). */
     public static ArrayList<String[]> snapshot(List<Actor> kids) {
         ArrayList<String[]> out = new ArrayList<>();
         for (Actor a : kids) {
             PropertySet<String, Object> ps = props(a);
             if (ps == null) continue;
-            out.add(new String[]{a.getName(), ps.getString("x"), ps.getString("y"), ps.getString("rotation")});
+            ArrayList<String> row = new ArrayList<>();
+            row.add(a.getName());
+            for (String k : POSE) {
+                if (!ps.containsKey(k)) continue;
+                row.add(k);
+                row.add(ps.getString(k));
+            }
+            out.add(row.toArray(new String[0]));
         }
         return out;
     }
 
     /**
      * One undo step for everything that moved: the main element (already described by {@code main}, may be null)
-     * and the descendants, compared with their snapshot taken before the move.
+     * and the other elements, compared with their snapshot taken before the change.
      */
     public static void pushMove(LibgdxEditor ed, EditorAction main, ArrayList<String[]> before, String message) {
         ArrayList<EditorAction> subs = new ArrayList<>();
@@ -237,14 +247,23 @@ public final class Hierarchy {
             Actor a = ed.findActor(b[0]);
             PropertySet<String, Object> ps = a == null ? null : props(a);
             if (ps == null) continue;
-            if (ps.getString("x").equals(b[1]) && ps.getString("y").equals(b[2]) && ps.getString("rotation").equals(b[3])) continue;
-            EditorAction act = EditorAction.propertiesChangedQuiet(ed, b[0], message,
-                    new String[]{"x", ps.getString("x"), "y", ps.getString("y"), "rotation", ps.getString("rotation")},
-                    new String[]{"x", b[1], "y", b[2], "rotation", b[3]});
+            ArrayList<String> now = new ArrayList<>(), old = new ArrayList<>();
+            boolean changed = false;
+            for (int i = 1; i + 1 < b.length; i += 2) {
+                String k = b[i], v = ps.getString(k);
+                now.add(k);
+                now.add(v);
+                old.add(k);
+                old.add(b[i + 1]);
+                if (!v.equals(b[i + 1])) changed = true;
+            }
+            if (!changed) continue;
+            EditorAction act = EditorAction.propertiesChangedQuiet(ed, b[0], message, now.toArray(new String[0]), old.toArray(new String[0]));
             if (act != null) subs.add(act.updateItemProperties());
         }
         if (subs.isEmpty()) return;
         if (subs.size() == 1 && main != null) { ed.pushUndoEvent(main); return; }
+        if (subs.size() == 1) { ed.pushUndoEvent(subs.get(0)); return; }
         ed.pushUndoEvent(EditorAction.batch(ed, message, subs));
     }
 

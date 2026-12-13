@@ -428,7 +428,10 @@ public class ContestEditActivity extends Activity {
                 PageCache.refresh();
                 long nid = (long) Suda3D.num(r, "id", 0);
                 Ui.ui(() -> {
-                    if (id == 0 && nid > 0) startActivity(new Intent(this, ContestActivity.class).putExtra("id", nid));
+                    if (id == 0 && nid > 0) {
+                        Ui.toast(this, Tr.t("ct_published_hidden", "Published hidden. Press Show to users when it is ready."));
+                        startActivity(new Intent(this, ContestActivity.class).putExtra("id", nid));
+                    }
                     finish();
                 });
             } catch (Exception e) {

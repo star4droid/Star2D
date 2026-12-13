@@ -76,6 +76,12 @@ public class LibgdxEditor extends Stage {
 	// the descendants of the selected element move / rotate with it: they and their start pose (for one undo step)
 	private final ArrayList<Actor> dragKids = new ArrayList<>();
 	private ArrayList<String[]> dragKidsStart = new ArrayList<>();
+	/** Select mode: the gizmo moves / turns / scales all the selected 2D elements (and what is inside them) together. */
+	private boolean multiDrag2D;
+	private float multiCx, multiCy, multiW0, multiH0, multiW, multiH;
+	/** Scaling a group (or several elements): what is inside follows; null when not scaling. */
+	private ScaleKids scaleKids;
+	private float groupW0, groupH0;
 	/** Painting the cells of a NavGrid (path finding), off while its item is null. */
 	public final NavPaint navPaint = new NavPaint(this);
 	/** Drawing the points of a path (path variables), off while not active. */
@@ -296,6 +302,20 @@ public class LibgdxEditor extends Stage {
 			}
 		}
 	    // save the end position if touch type is grid and push it to the events for undo redo.. 
+		if(multiDrag2D){
+			String msg = touch_mode == TOUCHMODE.ROTATE ? "rotation" : (touch_mode == TOUCHMODE.SCALE ? "scale" : "position");
+			try { Hierarchy.pushMove(this, null, dragKidsStart, msg); } catch(Exception ignored){}
+			multiDrag2D = false;
+			scaleKids = null;
+			dragKids.clear();
+			dragKidsStart = new ArrayList<>();
+			updateProperties();
+			getSaveState();
+			if(controlLayer!=null) controlLayer.updateUndoRedo();
+			if(editorListener!=null) editorListener.onUpdateUndoRedo();
+			if(AUTO_SAVE) project.save(LibgdxEditor.this);
+			return super.touchUp(arg0, arg1, arg2, arg3);
+		}
 		if(touch_mode!=TOUCHMODE.GRID && getSelectedActor()!=null){
 			PropertySet<String,Object> ps = PropertySet.getPropertySet(selectedActor);
 			String[] endTransform = new String[]{
@@ -322,6 +342,7 @@ public class LibgdxEditor extends Stage {
 			} catch(Exception ex){}
 			dragKids.clear();
 			dragKidsStart = new ArrayList<>();
+			scaleKids = null;
 			getSaveState();
 			if(controlLayer!=null)
 				controlLayer.updateUndoRedo();
@@ -365,7 +386,24 @@ public class LibgdxEditor extends Stage {
 		}
 		dragKids.clear();
 		dragKidsStart = new ArrayList<>();
-		if(selectedActor!=null && (touch_mode == TOUCHMODE.MOVE || touch_mode == TOUCHMODE.ROTATE)){
+		multiDrag2D = false;
+		scaleKids = null;
+		if(touch_mode != TOUCHMODE.GRID && isMulti() && beginMulti2D()){
+			// several elements: handled by handleTouch / touchUp as one change
+		} else if(selectedActor instanceof EditorGroupItem && touch_mode == TOUCHMODE.SCALE){
+			// resizing a group: what is inside grows / shrinks with it
+			try {
+				PropertySet<String,Object> gp = PropertySet.getPropertySet(selectedActor);
+				groupW0 = gp.getFloat("width");
+				groupH0 = gp.getFloat("height");
+				ScaleKids sk = ScaleKids.ofGroup(this, selectedActor);
+				if(!sk.isEmpty() && groupW0 > 0 && groupH0 > 0){
+					scaleKids = sk;
+					dragKids.addAll(sk.elements());
+					dragKidsStart = Hierarchy.snapshot(dragKids);
+				}
+			} catch(Throwable ignored){}
+		} else if(selectedActor!=null && (touch_mode == TOUCHMODE.MOVE || touch_mode == TOUCHMODE.ROTATE)){
 			try {
 				dragKids.addAll(Hierarchy.descendantsOf(this,selectedActor.getName()));
 				dragKidsStart = Hierarchy.snapshot(dragKids);
@@ -467,6 +505,8 @@ public class LibgdxEditor extends Stage {
 	}
 	
 	private void loadFromPathInternal(){
+		multiMode = false;
+		multi.clear();
 		undoList.clear();
 		redoList.clear();
 		undoNStack.clear();
@@ -969,6 +1009,8 @@ public class LibgdxEditor extends Stage {
 	
 	public void selectActor(Actor actor){
 		selectedActor = actor;
+		// select mode: an element selected by the editor itself (added, pasted, undone) joins the selection
+		if(multiMode && actor != null && actor.getName() != null && actor instanceof EditorItem) multi.add(actor.getName());
 		if(actor == null){
 			for(Actor a:getActors()){
 				if(actor instanceof EditorItem)
@@ -1262,6 +1304,154 @@ public class LibgdxEditor extends Stage {
 	public Actor getSelectedActor(){
 		return selectedActor;
 	}
+
+	// ------------------------------------------------------------------ several elements selected at once
+
+	/** Select mode: a tap (on the canvas or in the list) adds or removes the element instead of selecting only it. */
+	private boolean multiMode;
+	private final java.util.LinkedHashSet<String> multi = new java.util.LinkedHashSet<>();
+
+	public boolean isMultiMode(){
+		return multiMode;
+	}
+
+	/** Turns select mode on (starting with the selected element, or the given one) or off (only the main element stays selected). */
+	public void setMultiMode(boolean on, Actor start){
+		multiMode = on;
+		multi.clear();
+		if(on){
+			if(start != null && start.getName() != null){
+				selectedActor = start;
+			}
+			if(selectedActor != null && selectedActor.getName() != null) multi.add(selectedActor.getName());
+		}
+		selectionChanged();
+	}
+
+	public boolean isInMulti(String name){
+		return multiMode && name != null && multi.contains(name);
+	}
+
+	/** The selected elements in the order they were picked (the main one is the last picked); only the main one outside select mode. */
+	public ArrayList<Actor> getMultiSelection(){
+		ArrayList<Actor> out = new ArrayList<>();
+		if(!multiMode){
+			if(selectedActor != null) out.add(selectedActor);
+			return out;
+		}
+		java.util.Iterator<String> it = multi.iterator();
+		while(it.hasNext()){
+			Actor a = findActor(it.next());
+			if(a instanceof EditorItem) out.add(a);
+			else it.remove(); // deleted or renamed: dropped
+		}
+		return out;
+	}
+
+	/** More than one element selected (select mode on). */
+	public boolean isMulti(){
+		return multiMode && getMultiSelection().size() > 1;
+	}
+
+	/** Adds the element to the selection, or takes it out when it is already in. */
+	public void toggleMulti(Actor a){
+		if(a == null || a.getName() == null || !(a instanceof EditorItem)) return;
+		String n = a.getName();
+		if(multi.remove(n)){
+			if(selectedActor == a){
+				Actor last = null;
+				for(Actor o : getMultiSelection()) last = o;
+				if(last != null) selectedActor = last;
+				else if(e3d != null && !e3d.edit2D) selectedActor = null;
+			}
+		} else {
+			multi.add(n);
+			selectedActor = a;
+		}
+		selectionChanged();
+	}
+
+	/** Selects only this one in select mode too (its name is the main one); no events. Used while a change is applied to each. */
+	public void setSelectedQuiet(Actor a){
+		selectedActor = a;
+	}
+
+	/** A tap on an element (canvas or list): in select mode it is added / removed, else only it is selected. */
+	public void tapSelect(Actor a){
+		if(multiMode) toggleMulti(a);
+		else selectActor(a);
+	}
+
+	private void selectionChanged(){
+		if(selectedActor != null) updateProperties();
+		if(controlLayer!=null) controlLayer.bodySelected();
+		if(editorListener!=null) editorListener.onBodySelected();
+		try { if(TestApp.nativeHooks != null) TestApp.nativeHooks.onEditorChanged(); } catch(Throwable ignored){}
+	}
+
+	/** Starts a gizmo edit of all the selected 2D elements (unlocked); false when fewer than two take part. */
+	private boolean beginMulti2D(){
+		ArrayList<Actor> picked = new ArrayList<>();
+		for(Actor a : getMultiSelection()){
+			if(a instanceof Editor3DItem) continue;
+			PropertySet<String,Object> ps = PropertySet.getPropertySet(a);
+			if(ps == null || Hierarchy.isLocked(ps)) continue;
+			picked.add(a);
+		}
+		if(picked.size() < 2 && !(picked.size() == 1 && picked.get(0) != selectedActor)) return false;
+		// the picked ones and everything inside them, each once (a child picked with its parent moves once)
+		java.util.LinkedHashSet<Actor> all = new java.util.LinkedHashSet<>(picked);
+		for(Actor a : picked) all.addAll(Hierarchy.descendantsOf(this, a.getName()));
+		for(Actor a : all) if(!(a instanceof Editor3DItem)) dragKids.add(a);
+		dragKidsStart = Hierarchy.snapshot(dragKids);
+		float minX = Float.MAX_VALUE, minY = Float.MAX_VALUE, maxX = -Float.MAX_VALUE, maxY = -Float.MAX_VALUE;
+		for(Actor a : picked){
+			minX = Math.min(minX, a.getX());
+			minY = Math.min(minY, a.getY());
+			maxX = Math.max(maxX, a.getX() + a.getWidth());
+			maxY = Math.max(maxY, a.getY() + a.getHeight());
+		}
+		multiCx = (minX + maxX) * 0.5f;
+		multiCy = (minY + maxY) * 0.5f;
+		multiW0 = multiW = Math.max(1f, maxX - minX);
+		multiH0 = multiH = Math.max(1f, maxY - minY);
+		if(touch_mode == TOUCHMODE.SCALE) scaleKids = ScaleKids.around(dragKids);
+		if(touch_mode == TOUCHMODE.ROTATE){
+			Vector2 in = screenToStageCoordinates(new Vector2(Gdx.input.getX(), Gdx.input.getY()));
+			startAngle = (float)Math.toDegrees(Math.atan2(in.y - multiCy, in.x - multiCx)) - 90;
+		}
+		multiDrag2D = true;
+		return true;
+	}
+
+	/** Select mode: the outlines of the other selected 2D elements (the main one is drawn by the normal selection). */
+	private void drawMultiOutlines(){
+		if(!multiMode || multi.size() < 2) return;
+		Gdx.gl.glLineWidth(2f);
+		shapeRenderer.begin(ShapeRenderer.ShapeType.Line);
+		for(Actor a : getMultiSelection()){
+			if(a == selectedActor || a instanceof Editor3DItem || !a.isVisible()) continue;
+			a.setDebug(true);
+			a.drawDebug(shapeRenderer);
+			a.setDebug(false);
+		}
+		shapeRenderer.end();
+		Gdx.gl.glLineWidth(1f);
+	}
+
+	/** Size of the undo list now: changes pushed after it can be joined into one step with {@link #joinUndo}. */
+	public int undoMark(){
+		return undoNStack.size();
+	}
+
+	/** Joins the undo steps pushed since the mark into one (a change made to several elements is undone at once). */
+	public void joinUndo(int mark, String message){
+		if(!newUndoRedoSystem || undoNStack.size() - mark <= 1) return;
+		ArrayList<EditorAction> subs = new ArrayList<>();
+		while(undoNStack.size() > mark) subs.add(0, undoNStack.pop());
+		undoNStack.push(EditorAction.batch(this, message, subs));
+		undoRedoUpdated();
+	}
 	
 	public boolean selectByName(String name){
 		for(Actor actor:getActors()){
@@ -1333,7 +1523,21 @@ public class LibgdxEditor extends Stage {
 			float deltaX = lockY ? 0 : (-Gdx.input.getDeltaX() * camera.zoom * 0.5f);
 			float deltaY = lockX ? 0 : (Gdx.input.getDeltaY() * camera.zoom * 0.5f);
 			boolean locked = propertySet != null && Hierarchy.isLocked(propertySet);
-			if(touch_mode == TOUCHMODE.GRID || activeTool() != null || com.star4droid.star2d.remote.RemoteSession.isLocked() || selectedActor == null || locked || !(selectedActor instanceof EditorItem)){
+			if(multiDrag2D && touch_mode != TOUCHMODE.GRID && activeTool() == null && !com.star4droid.star2d.remote.RemoteSession.isLocked()){
+				if(touch_mode == TOUCHMODE.MOVE){
+					Hierarchy.move(dragKids, -deltaX, -deltaY);
+				} else if(touch_mode == TOUCHMODE.ROTATE){
+					Vector2 in = screenToStageCoordinates(new Vector2(Gdx.input.getX(), Gdx.input.getY()));
+					double angle = Math.toDegrees(Math.atan2(in.y - multiCy, in.x - multiCx)) - 90;
+					float d = (float)(startAngle - angle);
+					startAngle = (float)angle;
+					Hierarchy.rotate(dragKids, multiCx, multiCy, d);
+				} else if(touch_mode == TOUCHMODE.SCALE && scaleKids != null){
+					multiW = Math.max(1f, multiW - deltaX);
+					multiH = Math.max(1f, multiH - deltaY);
+					scaleKids.apply(multiW / multiW0, multiH / multiH0);
+				}
+			} else if(touch_mode == TOUCHMODE.GRID || activeTool() != null || com.star4droid.star2d.remote.RemoteSession.isLocked() || selectedActor == null || locked || !(selectedActor instanceof EditorItem)){
 				//movement
 				camera.translate(deltaX,deltaY);
 			} else if(touch_mode == TOUCHMODE.MOVE){
@@ -1390,6 +1594,9 @@ public class LibgdxEditor extends Stage {
 				if(propertySet.containsKey("radius") || propertySet.containsKey("width")){
 					((EditorItem)selectedActor).update();
 				}
+				// a group: what is inside scales with it
+				if(scaleKids != null && groupW0 > 0 && groupH0 > 0)
+					scaleKids.apply(propertySet.getFloat("width") / groupW0, propertySet.getFloat("height") / groupH0);
 			}
 		}
 		
@@ -1480,6 +1687,7 @@ public class LibgdxEditor extends Stage {
 				selectedActor.setDebug(false);
 				Gdx.gl.glLineWidth(1f);
 			}
+			if(e3d.edit2D) drawMultiOutlines();
 			if(e3d.edit2D) try { pivotEdit.draw2D(shapeRenderer,camera); } catch(Throwable t){ Gdx.app.error("Star2D","pivot draw: "+t); }
 			// camera preview window (scene tools): on top of everything
 			try { com.star4droid.star2d.editor.three.CameraPreview3D.render(e3d); } catch(Throwable t){ Gdx.app.error("Star2D-3D", "camera preview: "+t); }
@@ -1552,6 +1760,7 @@ public class LibgdxEditor extends Stage {
 			selectedActor.setDebug(false);
 			Gdx.gl.glLineWidth(1f);
 		}
+		drawMultiOutlines();
 		
 		if(e3d==null) try {
 			rayHandler.setCombinedMatrix(camera.combined,0,0,1,1);

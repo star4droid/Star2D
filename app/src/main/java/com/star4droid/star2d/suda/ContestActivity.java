@@ -475,7 +475,14 @@ public class ContestActivity extends Activity {
     private View modTools(String st) {
         LinearLayout b = box();
         b.addView(title(Tr.t("ct_manage", "Manage"), R.drawable.ic_s2_shield, SudaUi.ORANGE));
+        final boolean hidden = Suda3D.bool(c, "hidden");
+        b.addView(Ui.text(this, hidden ? Tr.t("ct_hidden_note", "Hidden: only moderators see this contest. Show it when it is ready.")
+                : Tr.t("ct_shown_note", "Shown: everyone sees this contest."), 13, hidden ? SudaUi.ORANGE : Ui.TEXT_3));
         FlowRow f = new FlowRow(this, 8, 8);
+        f.addView(Ui.button(this, hidden ? R.drawable.ic_s2_visible : R.drawable.ic_s2_visible_off,
+                hidden ? Tr.t("ct_show", "Show to users") : Tr.t("ct_hide", "Hide from users"), hidden,
+                v -> confirm(hidden ? Tr.t("ct_show_q", "Show this contest to everyone?") : Tr.t("ct_hide_q", "Hide this contest from users? Only moderators will see it."),
+                        () -> ContestApi.setHidden(this, id, !hidden))));
         f.addView(Ui.button(this, R.drawable.ic_s2_edit, Tr.t("edit", "Edit"), false,
                 v -> { dirty = true; startActivity(new Intent(this, ContestEditActivity.class).putExtra("json", c.toString())); }));
         if ("running".equals(st)) f.addView(Ui.button(this, R.drawable.ic_s2_timer, Tr.t("ct_end_now", "End now"), false, v -> confirm(Tr.t("ct_end_now_q", "Close the entries now and start judging?"), () -> ContestApi.end(this, id))));

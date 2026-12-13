@@ -120,7 +120,10 @@ public class EventsPanel implements PanelHost.Panel {
             PropertySet ps2 = PropertySet.getPropertySet(sel);
             if (ps2.containsKey("behaviors")) behaviorEvents = com.star4droid.star2d.ui.behaviors.BehaviorEvents.listFor(selName, ps2.getString("behaviors"));
         }
-        return new Object[]{scene, selName, bodyInfo, scripts, withCode, uiEntries(p, scene, sel), behaviorEvents, p.getPath()};
+        // select mode with several elements: their events are shared only when they all use the same Script
+        int multi = Bridge.editor().isMulti() ? Bridge.editor().getMultiSelection().size() : 1;
+        boolean same = multi <= 1 || com.star4droid.star2d.editor.MultiEdit.sameScript(Bridge.editor());
+        return new Object[]{scene, selName, bodyInfo, scripts, withCode, uiEntries(p, scene, sel), behaviorEvents, p.getPath(), multi, same};
     }
 
     /**
@@ -192,6 +195,8 @@ public class EventsPanel implements PanelHost.Panel {
         final View.OnClickListener open;
         final String tutTag;
         View.OnLongClickListener longClick;
+        /** Several elements selected and this event can't be shared by them: shown dimmed, can't be opened. */
+        boolean off;
 
         Item(String key, String section, int icon, int color, String title, String desc, boolean code, String tutTag, View.OnClickListener open) {
             this.key = key; this.section = section; this.icon = icon; this.color = color; this.title = title; this.desc = desc;
@@ -272,6 +277,13 @@ public class EventsPanel implements PanelHost.Panel {
             };
             out.add(bs);
         }
+        int multi = st.length > 8 ? (Integer) st[8] : 1;
+        if (multi > 1) {
+            boolean same = Boolean.TRUE.equals(st[9]);
+            // shared events (same Script) stay; the behaviors' events and the Body Script are each element's own
+            for (Item it : out)
+                if (it.key.startsWith("be:") || (it.key.startsWith("b:") && (!same || it.key.endsWith(":Body Script")))) it.off = true;
+        }
         return out;
     }
 
@@ -316,7 +328,16 @@ public class EventsPanel implements PanelHost.Panel {
         if (shown == 0) list.addView(hint(c, Tr.t("ev_none_scene", "No scene events yet. Use \"Add event\" to add one.")));
 
         // element
-        list.addView(Ui.sectionLabel(c, Tr.t("ui_element_events", "Element events") + (sel == null ? "" : " · " + sel)));
+        int multi = st.length > 8 ? (Integer) st[8] : 1;
+        list.addView(Ui.sectionLabel(c, Tr.t("ui_element_events", "Element events") + (sel == null ? ""
+                : " · " + (multi > 1 ? String.format(java.util.Locale.US, Tr.t("multi_n_selected", "%d elements selected"), multi) : sel))));
+        if (multi > 1) {
+            TextView mt = Ui.text(c, Boolean.TRUE.equals(st[9])
+                    ? Tr.t("multi_events_same", "They all use the same Script: their shared events can be edited here.")
+                    : Tr.t("multi_events_diff", "They use different Scripts, so their events are off. Give them the same Script in Properties to edit their events together."), 12.5f, Ui.WARNING);
+            mt.setPadding(Ui.dp(c, 6), 0, Ui.dp(c, 6), Ui.dp(c, 6));
+            list.addView(mt);
+        }
         if (sel == null) {
             list.addView(hint(c, Tr.t("ui_select_for_events", "Select an element to add events to it (tap it on the canvas).")));
         } else {
@@ -378,6 +399,11 @@ public class EventsPanel implements PanelHost.Panel {
             com.star4droid.star2d.ui.a11y.A11y.action(r, Tr.t("delete", "Delete"), () -> it.longClick.onLongClick(r));
         }
         if (it.tutTag != null) com.star4droid.star2d.ui.tutorial.Tut.tag(r, it.tutTag);
+        if (it.off) {
+            r.setAlpha(0.4f);
+            r.setOnLongClickListener(null);
+            r.setOnClickListener(v -> Ui.toast(c, Tr.t("multi_events_off", "Several elements are selected: only events they share (the same Script) can be edited.")));
+        }
         return r;
     }
 
@@ -394,7 +420,7 @@ public class EventsPanel implements PanelHost.Panel {
         final String project = (String) st[7];
         java.util.Set<String> pins = pinned(c, project);
         ArrayList<Item> candidates = new ArrayList<>();
-        for (Item it : items(c, st)) if (!it.code && !pins.contains(it.key)) candidates.add(it);
+        for (Item it : items(c, st)) if (!it.code && !it.off && !pins.contains(it.key)) candidates.add(it);
         final java.util.LinkedHashSet<String> picked = new java.util.LinkedHashSet<>();
 
         final androidx.appcompat.app.AlertDialog d = new androidx.appcompat.app.AlertDialog.Builder(c).create();

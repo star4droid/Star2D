@@ -86,6 +86,7 @@ public class ElementsPanel implements PanelHost.Panel {
             @Override public void afterTextChanged(Editable s) { filter(); }
         });
         col.addView(search, Ui.matchWrap());
+        col.addView(buildPickBar(c), Ui.margins(Ui.matchWrap(), c, 0, 6, 0, 2));
         empty = Ui.text(c, Tr.t("ui_no_elements", "No elements yet.\nTap + to add your first one."), 14, Ui.TEXT_3);
         empty.setGravity(Gravity.CENTER);
         empty.setPadding(0, Ui.dp(c, 30), 0, 0);
@@ -144,6 +145,7 @@ public class ElementsPanel implements PanelHost.Panel {
             pending = false;
             all.clear();
             all.addAll(items);
+            updatePickBar();
             boolean reveal = revealSelection();
             filter();
             if (reveal) scrollToSelected();
@@ -471,6 +473,7 @@ public class ElementsPanel implements PanelHost.Panel {
     }
 
     private void bindPart(Holder h, Bridge.ItemInfo i, Context c) {
+        h.pick.setVisibility(View.GONE);
         h.icon.setTag(null);
         h.icon.setImageResource(R.drawable.ic_s2_view3d);
         h.icon.setImageTintList(android.content.res.ColorStateList.valueOf(i.partsEdited ? 0xFFFF8A65 : Ui.TEXT_3));
@@ -511,6 +514,15 @@ public class ElementsPanel implements PanelHost.Panel {
         com.star4droid.star2d.ui.IconMenu m = new com.star4droid.star2d.ui.IconMenu(c);
         m.add(R.drawable.ic_s2_properties, Ui.ACCENT, Tr.t("properties", "Properties"), () -> { select(info.name); shell.panels.show(shell.properties); });
         m.add(R.drawable.ic_s2_code, 0xFFAB47BC, Tr.t("events", "Events"), () -> { select(info.name); shell.panels.show(shell.events); });
+        m.add(R.drawable.ic_s2_select_all, 0xFF4DD0E1, Tr.t("multi_select", "Select"), () -> {
+            Bridge.gl(() -> {
+                Actor a = Bridge.actor(info.name);
+                com.star4droid.star2d.editor.three.PartActions.clear();
+                if (Bridge.editor().isMultiMode()) { if (a != null && !Bridge.editor().isInMulti(info.name)) Bridge.editor().toggleMulti(a); }
+                else Bridge.editor().setMultiMode(true, a);
+            });
+            refreshLater();
+        });
         m.add(R.drawable.ic_s2_edit, 0xFFFFB74D, Tr.t("rename", "Rename"), () ->
                 Dialogs.input(c, Tr.t("rename", "Rename"), Tr.t("name", "Name"), info.name, Dialogs::checkIdentifier, v ->
                         Bridge.query(() -> {
@@ -591,6 +603,138 @@ public class ElementsPanel implements PanelHost.Panel {
         });
     }
 
+    // ------------------------------------------------------------------ select mode (several elements)
+
+    private static void paintPick(ImageView v, Bridge.ItemInfo i) {
+        Context c = v.getContext();
+        if (!i.pickMode) { v.setVisibility(View.GONE); return; }
+        v.setVisibility(View.VISIBLE);
+        int inset = Ui.dp(c, 6);
+        android.graphics.drawable.GradientDrawable o = new android.graphics.drawable.GradientDrawable();
+        o.setShape(android.graphics.drawable.GradientDrawable.OVAL);
+        if (i.picked) {
+            o.setColor(Ui.ACCENT);
+            v.setImageResource(R.drawable.ic_s2_check);
+            v.setImageTintList(android.content.res.ColorStateList.valueOf(0xFFFFFFFF));
+        } else {
+            o.setColor(0);
+            o.setStroke(Ui.dp(c, 2), Ui.TEXT_3);
+            v.setImageDrawable(null);
+        }
+        v.setBackground(new android.graphics.drawable.InsetDrawable(o, inset));
+        v.setContentDescription(Tr.t("multi_select", "Select"));
+    }
+
+    private void togglePick(String name) {
+        Bridge.gl(() -> {
+            Actor a = Bridge.actor(name);
+            if (a != null) Bridge.editor().toggleMulti(a);
+        });
+        refreshLater();
+    }
+
+    private LinearLayout pickBar;
+    private TextView pickCount;
+
+    private View buildPickBar(Context c) {
+        pickBar = Ui.row(c);
+        pickBar.setGravity(Gravity.CENTER_VERTICAL);
+        pickBar.setPadding(Ui.dp(c, 10), Ui.dp(c, 4), Ui.dp(c, 4), Ui.dp(c, 4));
+        pickBar.setBackground(Ui.rounded(Ui.ACCENT_SOFT, Ui.dp(c, 10), Ui.ACCENT, 1));
+        pickCount = Ui.text(c, "", 14, Ui.TEXT);
+        pickCount.setTypeface(Typeface.DEFAULT_BOLD);
+        pickBar.addView(pickCount, Ui.weight(1));
+        pickBar.addView(Ui.iconButton(c, R.drawable.ic_s2_link, Tr.t("ui_move_into", "Move into..."), v -> moveSelectedInto(c)));
+        pickBar.addView(Ui.iconButton(c, R.drawable.ic_s2_delete, Tr.t("delete", "Delete"), v -> deleteSelected(c)));
+        pickBar.addView(Ui.iconButton(c, R.drawable.ic_s2_check, Tr.t("multi_done", "Done"), v -> {
+            Bridge.gl(() -> Bridge.editor().setMultiMode(false, null));
+            refreshLater();
+        }));
+        pickBar.setVisibility(View.GONE);
+        return pickBar;
+    }
+
+    private void updatePickBar() {
+        if (pickBar == null) return;
+        boolean mode = false;
+        int n = 0;
+        for (Bridge.ItemInfo i : all) {
+            if (i.part != null) continue;
+            if (i.pickMode) mode = true;
+            if (i.picked) n++;
+        }
+        pickBar.setVisibility(mode ? View.VISIBLE : View.GONE);
+        pickCount.setText(String.format(Locale.US, Tr.t("multi_n_selected", "%d elements selected"), n));
+    }
+
+    /** The picked elements whose parent (at any level) is not picked: what is inside a picked one goes with it. */
+    private static ArrayList<String> topPicked(com.star4droid.star2d.editor.LibgdxEditor ed) {
+        ArrayList<String> out = new ArrayList<>();
+        java.util.List<Actor> sel = ed.getMultiSelection();
+        for (Actor a : sel) {
+            boolean inside = false;
+            for (Actor p : sel)
+                if (p != a && com.star4droid.star2d.editor.Hierarchy.isSelfOrDescendant(ed, a.getName(), p.getName())) inside = true;
+            if (!inside) out.add(a.getName());
+        }
+        return out;
+    }
+
+    private void moveSelectedInto(Context c) {
+        Bridge.query(() -> {
+            com.star4droid.star2d.editor.LibgdxEditor ed = Bridge.editor();
+            ArrayList<String> names = new ArrayList<>();
+            java.util.HashSet<String> banned = new java.util.HashSet<>();
+            for (Actor s : ed.getMultiSelection()) {
+                banned.add(s.getName());
+                for (Actor a : com.star4droid.star2d.editor.Hierarchy.descendantsOf(ed, s.getName())) banned.add(a.getName());
+            }
+            for (Bridge.ItemInfo it : Bridge.items())
+                if (it.part == null && !banned.contains(it.name) && !it.isLight) names.add(it.name);
+            return names;
+        }, names -> {
+            String[] items = new String[names.size() + 1];
+            items[0] = Tr.t("ui_parent_none", "None (root)");
+            for (int k = 0; k < names.size(); k++) items[k + 1] = names.get(k);
+            Dialogs.choose(c, Tr.t("ui_move_into", "Move into..."), items, which -> {
+                String parent = which == 0 ? "" : names.get(which - 1);
+                Bridge.query(() -> {
+                    com.star4droid.star2d.editor.LibgdxEditor ed = Bridge.editor();
+                    int mark = ed.undoMark();
+                    String err = null;
+                    for (String n : topPicked(ed)) {
+                        String e = ItemActions.moveInto(Bridge.app(), n, parent);
+                        if (e != null && err == null) err = n + ": " + e;
+                    }
+                    ed.joinUndo(mark, "parent");
+                    return err;
+                }, err -> {
+                    if (err != null) Ui.toast(c, err);
+                    refresh();
+                });
+            });
+        });
+    }
+
+    private void deleteSelected(Context c) {
+        Bridge.query(() -> topPicked(Bridge.editor()), names -> {
+            if (names.isEmpty()) return;
+            Dialogs.confirm(c, Tr.t("delete", "Delete"), Tr.t("areYouSure", "Are you sure?") + "\n" + android.text.TextUtils.join(", ", names),
+                    Tr.t("delete", "Delete"), () -> {
+                        Bridge.gl(() -> {
+                            com.star4droid.star2d.editor.LibgdxEditor ed = Bridge.editor();
+                            int mark = ed.undoMark();
+                            for (String n : names) {
+                                Actor a = Bridge.actor(n);
+                                if (a != null && a.getStage() != null) ItemActions.delete(Bridge.app(), a);
+                            }
+                            ed.joinUndo(mark, "delete");
+                        });
+                        refreshLater();
+                    });
+        });
+    }
+
     private void refreshLater() {
         if (list != null) list.postDelayed(this::refresh, 150);
     }
@@ -599,13 +743,13 @@ public class ElementsPanel implements PanelHost.Panel {
 
     private class Holder extends RecyclerView.ViewHolder {
         final LinearLayout row;
-        final ImageView icon, eye, lock, more, chevron;
+        final ImageView icon, eye, lock, more, chevron, pick;
         final TextView name, type;
         final TreeLines indent;
-        Holder(LinearLayout row, TreeLines indent, ImageView chevron, ImageView icon, TextView name, TextView type, ImageView eye, ImageView lock, ImageView more) {
+        Holder(LinearLayout row, TreeLines indent, ImageView chevron, ImageView icon, TextView name, TextView type, ImageView pick, ImageView eye, ImageView lock, ImageView more) {
             super(row);
             this.row = row; this.indent = indent; this.chevron = chevron; this.icon = icon; this.name = name; this.type = type;
-            this.eye = eye; this.lock = lock; this.more = more;
+            this.pick = pick; this.eye = eye; this.lock = lock; this.more = more;
         }
     }
 
@@ -640,13 +784,20 @@ public class ElementsPanel implements PanelHost.Panel {
             texts.addView(name);
             texts.addView(type);
             row.addView(texts, Ui.weight(1));
+            // select mode: a round check before the eye
+            ImageView pick = new ImageView(c);
+            int ps = Ui.dp(c, 38), pp = Ui.dp(c, 9);
+            pick.setLayoutParams(new LinearLayout.LayoutParams(ps, ps));
+            pick.setPadding(pp, pp, pp, pp);
+            pick.setVisibility(View.GONE);
             ImageView eye = small(c, R.drawable.ic_s2_visible);
             ImageView lock = small(c, R.drawable.ic_s2_lock_open);
             ImageView more = small(c, R.drawable.ic_s2_more);
+            row.addView(pick);
             row.addView(eye);
             row.addView(lock);
             row.addView(more);
-            return new Holder(row, indent, chevron, icon, name, type, eye, lock, more);
+            return new Holder(row, indent, chevron, icon, name, type, pick, eye, lock, more);
         }
 
         private ImageView small(Context c, int res) {
@@ -705,7 +856,11 @@ public class ElementsPanel implements PanelHost.Panel {
             h.lock.setImageResource(lockedNow ? R.drawable.ic_s2_lock : R.drawable.ic_s2_lock_open);
             h.lock.setImageTintList(android.content.res.ColorStateList.valueOf(lockedNow ? Ui.WARNING : Ui.TEXT_3));
             h.lock.setAlpha(!i.locked && i.ancLocked ? 0.45f : 1f);
-            h.row.setOnClickListener(v -> select(i.name));
+            paintPick(h.pick, i);
+            h.pick.setOnClickListener(v -> togglePick(i.name));
+            h.row.setOnClickListener(v -> { if (i.pickMode) togglePick(i.name); else select(i.name); });
+            if (i.pickMode && i.picked && !i.selected)
+                h.row.setBackground(Ui.rounded(0x1AFFFFFF, Ui.dp(c, 8), Ui.ACCENT, Ui.dp(c, 1)));
             com.star4droid.star2d.ui.tutorial.Tut.tag(h.row, "elem:" + i.name);
             h.row.setOnLongClickListener(v -> { menu(h.more, i); return true; });
             h.more.setOnClickListener(v -> menu(h.more, i));

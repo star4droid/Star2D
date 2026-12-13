@@ -99,6 +99,8 @@ public final class Bridge {
         /** Prefab instance marks: pid of this element within its prefab ("" = not part of one), prefab path on the instance root. */
         public String pid = "", prefab = "";
         public boolean visible, locked, selected, isLight;
+        /** Select mode is on (the rows show a round check), and whether this element is picked. */
+        public boolean pickMode, picked;
         public int depth;
         /** direct children, and whether a parent above is hidden / locked (then this one is too, visually) */
         public int children;
@@ -164,6 +166,11 @@ public final class Bridge {
         i.visible = !"false".equals(ps.getString("Visible"));
         i.locked = "true".equals(ps.getString("lock"));
         i.selected = sel != null && name.equals(sel.getName());
+        try {
+            LibgdxEditor ed = editor();
+            i.pickMode = ed != null && ed.isMultiMode();
+            i.picked = i.pickMode && ed.isInMulti(name);
+        } catch (Throwable ignored) {}
         i.isLight = i.type != null && i.type.toLowerCase().contains("light");
         i.depth = depth;
         i.ancHidden = ancHidden;

@@ -21,7 +21,7 @@ public class ItemClickListener extends ClickListener {
 	@Override
 	public void clicked (InputEvent event, float x, float y) {
 		if(Math.abs(start - System.currentTimeMillis()) < 300)
-			libgdxEditor.selectActor(actor);
+			libgdxEditor.tapSelect(actor);
 	}
 	
 }

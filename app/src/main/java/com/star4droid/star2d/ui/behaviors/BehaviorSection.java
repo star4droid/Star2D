@@ -225,6 +225,7 @@ public final class BehaviorSection implements VarEditors.Host {
 		metaMemo.clear();
 		body.removeAllViews();
 		List<BehaviorData.Entry> entries = BehaviorData.parse(bjson);
+		shown = entries;
 		if (entries.isEmpty()) {
 			TextView t = Ui.text(ctx, Tr.t("bhv_empty", "None yet. Tap + to add ready-made behaviors (movement, shooting, effects...)."), 12.5f, Ui.TEXT_3);
 			t.setPadding(Ui.dp(ctx, 2), Ui.dp(ctx, 6), 0, Ui.dp(ctx, 6));
@@ -367,11 +368,15 @@ public final class BehaviorSection implements VarEditors.Host {
 		LinearLayout tools = Ui.row(ctx);
 		tools.setGravity(Gravity.CENTER_VERTICAL);
 		if (idx > 0) tools.addView(Ui.iconButton(ctx, R.drawable.ic_s2_arrow_up, Tr.t("bhv_up", "Move up (runs earlier)"), v -> {
-			entries.add(idx - 1, entries.remove(idx));
+			int i = current(entries, e);
+			if (i <= 0) return;
+			entries.add(i - 1, entries.remove(i));
 			saveBehaviors(entries);
 		}));
 		if (idx < entries.size() - 1) tools.addView(Ui.iconButton(ctx, R.drawable.ic_s2_arrow_down, Tr.t("bhv_down", "Move down (runs later)"), v -> {
-			entries.add(idx + 1, entries.remove(idx));
+			int i = current(entries, e);
+			if (i < 0 || i >= entries.size() - 1) return;
+			entries.add(i + 1, entries.remove(i));
 			saveBehaviors(entries);
 		}));
 		if (!m.events.isEmpty())
@@ -387,13 +392,27 @@ public final class BehaviorSection implements VarEditors.Host {
 		tools.addView(reset);
 		tools.addView(Ui.iconButton(ctx, R.drawable.ic_s2_delete, Tr.t("delete", "Delete"), v ->
 				Dialogs.confirm(ctx, Tr.t("delete", "Delete"), BehaviorText.name(m) + "\n" + Tr.t("areYouSure", "Are you sure?"), Tr.t("delete", "Delete"), () -> {
-					entries.remove(idx);
+					int i = current(entries, e);
+					if (i < 0) return; // already deleted (two dialogs were open)
+					entries.remove(i);
 					EXPANDED.remove(key);
 					saveBehaviors(entries);
 				})));
 		inner.addView(tools, Ui.matchWrap());
 	}
 
+
+	/** The list on screen now (drawing the section again makes a new one). */
+	private List<BehaviorData.Entry> shown;
+
+	/**
+	 * Where the entry is now, or -1 when these buttons belong to a list that is no longer on screen or the entry is gone
+	 * (a second tap, or a confirm dialog left open while the list changed).
+	 */
+	private int current(List<BehaviorData.Entry> entries, BehaviorData.Entry e) {
+		if (entries != shown) return -1;
+		return entries.indexOf(e);
+	}
 
 	// ------------------------------------------------------------------------------------------------ states diagram
 

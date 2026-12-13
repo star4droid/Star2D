@@ -1,3 +1,39 @@
+## Star3D 0.6.6 Beta
+
+### What's new
+
+**Select several elements**
+- New "Select" choice in an element's menu (Elements list): a round check shows next to the eye of every row. Tap rows, or elements on the canvas (2D and 3D), to add or remove them; a bar shows how many are picked, with Move into..., Delete and Done.
+- Move, turn and scale them together: turning and scaling go around the middle of the picked elements. What is inside a picked element follows it, and a picked child of a picked parent moves only once. Undo takes back the whole change in one step.
+- Properties: the values the picked elements share are shown, the ones that differ are empty; a change goes to every picked element that has the property. With 2D and 3D elements together, place, turn and size only go to those of the same kind as the main one. Names stay each element's own. A new parent is given to the picked elements whose parent is not picked too; an element can't go inside itself or its own children.
+- Events: editable only when the picked elements use the same Script; otherwise the element events are shown dimmed.
+
+**Groups**
+- Scaling a group (canvas handle or its width / height) scales what is inside it too, keeping each element's place in the group. One undo step.
+
+**Contests**
+- A new contest is published hidden: only moderators see it (with a Hidden tag) until one presses Show to users on its page. It can be hidden again the same way. Its games keep no contest tag in the store while it is hidden.
+
+**Fixes**
+- Behaviors: no more crash when moving or deleting a behavior right after another change (two delete confirmations open at once, for example).
+
+### العربية
+
+**تحديد عدة عناصر**
+- خيار جديد «تحديد» في قائمة العنصر (قائمة العناصر): تظهر دائرة تحديد بجانب زر العين في كل صف. انقر الصفوف أو العناصر في المحرر (ثنائي وثلاثي الأبعاد) لإضافتها أو إزالتها، ويظهر شريط بعدد المحدد مع «نقل إلى» و«حذف» و«تم».
+- تحريكها وتدويرها وتغيير حجمها معاً: التدوير والتحجيم حول منتصف العناصر المحددة. ما بداخل العنصر المحدد يتبعه، والابن المحدد مع أبيه المحدد يتحرك مرة واحدة فقط. التراجع يعيد التغيير كله بخطوة واحدة.
+- الخصائص: تظهر القيم المشتركة بين العناصر المحددة، والمختلفة تظهر فارغة، وأي تغيير يُطبَّق على كل عنصر محدد يملك الخاصية. عند تحديد عناصر ثنائية وثلاثية الأبعاد معاً، الموضع والدوران والحجم تُطبَّق فقط على العناصر من نوع العنصر الرئيسي. الأسماء تبقى لكل عنصر. الأب الجديد يُعطى للعناصر المحددة التي أبوها غير محدد، ولا يمكن أن يدخل عنصر داخل نفسه أو داخل أبنائه.
+- الأحداث: قابلة للتعديل فقط عندما تستخدم العناصر المحددة نفس السكربت، وإلا تظهر أحداث العناصر معطّلة.
+
+**المجموعات**
+- تغيير حجم مجموعة (من مقبض المحرر أو العرض والارتفاع) يغيّر حجم ما بداخلها أيضاً مع حفظ مكان كل عنصر فيها. خطوة تراجع واحدة.
+
+**المسابقات**
+- المسابقة الجديدة تُنشر مخفية: يراها المشرفون فقط (مع وسم «مخفية») حتى يضغط أحدهم «إظهار للمستخدمين» في صفحتها، ويمكن إخفاؤها مجدداً بنفس الطريقة. ألعابها لا تحمل وسم المسابقة في المتجر ما دامت مخفية.
+
+**إصلاحات**
+- السلوكيات: لا تعطّل عند تحريك سلوك أو حذفه بعد تغيير آخر مباشرة (مثل فتح نافذتي تأكيد حذف معاً).
+
 ## Star3D 0.6.5 Beta
 
 ### What's new

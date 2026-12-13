@@ -83,7 +83,7 @@ A 3D scene is a normal scene with a 3D world drawn FIRST and the 2D layer on top
 ### Elements
 | TYPE | What | Key properties |
 |---|---|---|
-| `OBJ3D` | shape, model, terrain or water | `Mesh` CUBE SPHERE CYLINDER CAPSULE CONE PLANE TORUS RAMP STAIRS PYRAMID HEMISPHERE TUBE WEDGE QUAD DISC EMPTY MODEL TERRAIN WATER; `x y z`, `Rotation X/Y/Z`, `Scale X/Y/Z`; `Color`, `Texture` (/name.png), `Texture Repeat X/Y`, `Opacity`, `Emissive` + `Emissive Intensity`, `Metallic`, `Roughness`, `Shininess`, `Unlit`, `Double Sided`; `Cast Shadows`, `Receive Shadows`, `Outline` (+ Color, Width), `Billboard`, `Static Object` (never moves: no per-frame work, faster), `Draw Distance`, `LOD Distance`, `Shader`; physics (below) |
+| `OBJ3D` | shape, model, terrain or water | `Mesh` CUBE SPHERE CYLINDER CAPSULE CONE PLANE TORUS RAMP STAIRS PYRAMID HEMISPHERE TUBE WEDGE QUAD DISC EMPTY MODEL TERRAIN WATER PROBE; `x y z`, `Rotation X/Y/Z`, `Scale X/Y/Z`; `Color`, `Texture` (/name.png), `Texture Repeat X/Y`, `Opacity`, `Emissive` + `Emissive Intensity`, `Metallic`, `Roughness`, `Shininess`, `Unlit`, `Double Sided`; `Cast Shadows`, `Receive Shadows`, `Outline` (+ Color, Width), `Billboard`, `Static Object` (never moves: no per-frame work, faster), `Draw Distance`, `LOD Distance`, `Shader`; realistic surfaces (PBR, below); physics (below) |
 | `LIGHT3D` | extra light | `Light Kind` POINT (bulb: `Range` m) / SPOT (`Cone Angle`, `Cone Softness`, shines along its rotation: `Rotation X` -90 = down) / DIRECTIONAL (a second sun: only the rotation matters); `Color`, `Intensity`, `Cast Shadows` (expensive: one or two), `Flicker` 0..1 + `Flicker Speed`, `Attach To` (follows that element: a flashlight on the player) |
 | `CAMERA3D` | a camera | `Active` true = the main camera (one); `FOV` (60), `Near`/`Far` (m), `Orthographic` + `Ortho Size`; `Follow` element + `Follow Mode` NONE THIRD_PERSON FIRST_PERSON ORBIT TOP_DOWN SIDE LOOK_AT, `Follow Distance`, `Follow Height`, `Follow Smooth`, `Look Height`, `Follow Angle`; `Touch Look` (drag to turn) + `Look Sensitivity`; `Shake` |
 | `CAMERAVIEW` | 2D element (both scene kinds) showing a camera live: mirror, minimap, rear view | `Camera` (CAMERA3D/CAMERA name, "" = main), `Zoom`, `Resolution` 0.25..1, `Refresh Rate` (0 = every frame), `Touch`, `Border Color/Width`, `Corner Radius`, `Opacity`; px like UI |
@@ -102,6 +102,19 @@ Add them with `elements` (`{"op":"add","type":"OBJ3D","name":"crate","props":{"M
 | `Post Effect` | NONE VIGNETTE NIGHT_VISION GRAYSCALE SEPIA HORROR CHROMATIC PIXELATE BLOOM_LITE UNDERWATER DREAM (screen effect on the 3D picture, under the HUD); `Post Params` its values, also the picture look with or without an effect: `amount=0.5;contrast=1.1;saturation=1.15;warmth=0.1;filmic=0.5` |
 | `Bloom` | glow around bright things: 0 off, 1 normal, up to 3; `Bloom Threshold` 0..1 (0.7, lower = more glows); `Bloom Radius` 0.5..3 (1). Works with any Post Effect |
 | `Exposure` | brightness multiplier (1) |
+| `Sky Lighting` | true (default): with `Sky Image`, PBR elements are lit by the sky picture and reflect it (the car looks like it is really under that sky) |
+| `Sun From Sky` | true: the sun's direction is the brightest spot of the sky picture (shadows match the picture) |
+| `Cascaded Shadows` | true: PBR sun shadows in three steps (sharp near the camera, still there far away) for big outdoor scenes (false) |
+| `Contact Shadows` | true (default): a soft dark patch on the ground under the nearest objects (cars, characters, props) |
+| `Baked Lighting` | true (default): the scenery uses the light baked in the editor (Scene settings > Bake lighting, saved in `lighting/<scene>.bake`): dark corners and sun shadows on Static Object elements, free while playing. Bake again after moving the scenery |
+| `HDR` + `Exposure` | true: wide light range with a film curve (bright skies and lamps keep detail) |
+| `Screen Reflections` | 0..1 (1): strength of the elements' own `Screen Reflection` |
+| `Height Fog`, `Fog Height` | fog that lies low: density 0..1 (0 off), height in m where it thins out |
+| `Light Shafts` | 0..1: rays of sunlight through gaps when the sun is in view |
+| `Depth Of Field`, `Focus Distance` | 0..1 blur away from the focus; focus m (0 = what is in the middle of the screen) |
+| `Motion Blur` | 0..1 blur when the camera moves fast |
+| `Lens Flare` | 0..1 flare when the sun is in view |
+The camera ones (HDR to Lens Flare) work while playing, not in the editor view, and are off on LOW quality.
 
 Example: `{"action":"configure","config":{"Lighting Preset":"SUNSET","Render Mode":"SOFT","Post Effect":"VIGNETTE","Gravity Y":-9.81}}`. Wrong values are reported and ignored. `sceneColor`, `logicWidth/Height`, `or` keep their 2D meaning (the 2D layer).
 
@@ -111,6 +124,11 @@ The 2D physics rules do NOT apply: no `setWorldGravity` block (gravity = `Gravit
 
 ### Models (glTF / GLB)
 Put the file in `models/` (`import_asset {"path":"models/car.glb","url":"https://..."}`; a `.gltf` needs its `.bin` and textures next to it). Use it with `Mesh` MODEL + `Model` "/car.glb" (path inside models/). `Model Node` shows only one node of the file; `Keep Model Material` false replaces its colors with `Color`/`Texture`. Animations of the file: `Animation` = clip played at start ("" none, "*" the first), `Animation Loop`, `Animation Speed`; at runtime the 3D Animation blocks play / cross-fade / play once / pause / stop and list the clip names (`B3.animationNames(item)` in Java). FBX/OBJ are not supported: convert to GLB. Scale big models down with `Scale X/Y/Z` (many exports are in centimeters: 0.01). `Model Parts` (text, written by the editor: Elements panel > open the model's row > its parts) keeps the user's edits of the model's nodes without touching the file: `{"Wheel_FL":{"p":[x,y,z],"r":[qx,qy,qz,qw],"s":[x,y,z],"hide":true,"del":true,"parent":"Body","name":"front left"}}` (p / r / s = the node inside its parent node, r is a quaternion; parent "" = top of the model; hide / del switch the node and everything below it off; name = another name the node answers to). Applied once when the model is built: no cost per frame. A node that the playing animation drives keeps following the animation. A child element with `Parent Node` = a node name of its parent's model follows that node (a sword in a hand). From code: `rotateNode`, `setNodeRotation`, `setNodePosition`, `moveNode`, `setNodeScale`, `setNodeVisible`, `hasNode` (all take the file's node name or the given name).
+
+### Realistic surfaces (Render Mode PBR)
+OBJ3D properties: `Clearcoat` 0..1 (a shiny clear layer: car paint, varnish) + `Clearcoat Roughness` (0.05); `Transmission` 0..1 (see-through glass; `Roughness` higher = frosted) + `IOR` (1.5 glass, 1.33 water); `Screen Reflection` 0..1 (reflects what is on the screen: wet floors, polished cars); `Paint Variant` (MODEL: one of the paints the .glb comes with, KHR_materials_variants: name or number from 1, "" = original). Models that already have clear coat / glass / variants in the file use them by themselves. Blocks: Set paint variant, Set clear coat, Make element glass, Set screen reflection; Java `B3.setPaintVariant(item, "name")`, `B3.setClearcoat(item, amount, roughness)`, `B3.setGlass(item, transmission, ior)`, `obj.getPaintVariants()`.
+Reflection probe: an OBJ3D with `Mesh` PROBE (invisible) placed in the middle of a room takes a 360 picture there; elements within its `Probe Radius` (m, 10) reflect the room instead of the sky. Taken once (again when it moves, or `B3.refreshProbes()` / Refresh reflection probes block after lights change).
+A floor with `builtin:mirror` (and any `Shader`) receives the sun shadows and the contact shadows.
 
 ### Terrain and water
 - `Mesh` TERRAIN: `Scale X/Z` = size in m (60 x 60), `Terrain Height` (max m), `Terrain Noise` 0..1 (random hills; 0 = flat unless a heightmap), `Terrain Seed`, `Terrain Resolution` (grid, 64), `Heightmap` (gray /image.png: white = high), `Color`/`Texture` + `Texture Repeat`. `Body` STATIC + `Collider` MESH (or AUTO) to walk on it; `B3.groundHeight(terrain, x, z)` gives the ground y at a point.

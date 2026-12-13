@@ -382,6 +382,13 @@ public final class BlocksSystems {
 		fd("saturation", "saturation", "التشبع");
 		fd("warmth", "warmth", "الدفء");
 		fd("filmic", "soft highlights", "نعومة الإضاءة العالية");
+		fd("paint", "paint", "الطلاء");
+		fd("roughness", "roughness", "الخشونة");
+		fd("transmission", "transmission", "الشفافية");
+		fd("ior", "ior", "معامل الانكسار");
+		fd("exposure", "exposure", "التعريض");
+		fd("focus", "focus distance", "مسافة التركيز");
+		fd("density", "density", "الكثافة");
 		st("mirror3D", "body(Body)", "current", "com.star4droid.template.d3.B3.setMirror(%1$s);",
 				"Make element the scene mirror", "اجعل العنصر مرآة المشهد",
 				"A real reflection of the scene on one level surface: a polished floor, a wet street, a calm lake. An element with no shader gets the built-in mirror shader (choosing that shader in Properties does the same without this block). Shader Params: reflect 0..1, blur 0..1, streak 0..1 (long lights like wet asphalt), ripple 0..1 (moving water, rain), wet 0..1 (darker ground). One mirror per scene; it costs about half a frame more.",
@@ -390,6 +397,50 @@ public final class BlocksSystems {
 				"Set glow (bloom)", "اضبط التوهج",
 				"Glow around bright things: neon signs, lamps, lit windows, the sun on metal. Strength 0 = off, 1 = normal, up to 3; threshold 0..1 = how bright a pixel must be to glow (lower = more glows); radius 0.5..3 = how far it spreads. Works with any screen effect; off on LOW graphics quality.",
 				"توهج حول الأشياء المضيئة: لافتات النيون والمصابيح والنوافذ المضاءة ولمعان الشمس على المعدن. القوة 0 = إيقاف و1 = عادي حتى 3، والحد من 0 إلى 1 = مدى سطوع البكسل ليتوهج (الأقل = توهج أكثر)، والنصف قطر من 0.5 إلى 3 = مدى انتشاره. يعمل مع أي تأثير شاشة، ويتوقف في جودة الرسوميات المنخفضة.");
+		st("paintVariant3D", "body(Body) paint", "current|\"Carmine Candy\"", "com.star4droid.template.d3.B3.setPaintVariant(%1$s, " + str(2) + ");",
+				"Set paint variant", "اختر طلاء الموديل",
+				"Changes the paint of a model that comes with several (glTF material variants, like the colors of a car): its name, a number from 1, or empty text for the original paint. The names are listed in the element's Paint Variant property.",
+				"يغير طلاء موديل يأتي بعدة طلاءات (مثل ألوان سيارة): اسم الطلاء أو رقمه من 1، أو نص فارغ للطلاء الأصلي. الأسماء موجودة في خاصية الطلاء في خصائص العنصر.");
+		st("clearcoat3D", "body(Body) amount roughness", "current|1|0.03", "com.star4droid.template.d3.B3.setClearcoat(%1$s, " + f(2) + ", " + f(3) + ");",
+				"Set clear coat", "اضبط الطلاء اللامع",
+				"A shiny clear layer over the surface, like car paint or varnished wood: amount 0..1 (0 = off), roughness of the layer 0..1 (0 = mirror-like). Realistic render mode (PBR).",
+				"طبقة شفافة لامعة فوق السطح مثل طلاء السيارات أو الخشب الملمع: الكمية من 0 إلى 1 (0 = إيقاف)، وخشونة الطبقة من 0 إلى 1 (0 = مثل المرآة). في وضع الرسم الواقعي.");
+		st("glass3D", "body(Body) transmission ior", "current|1|1.5", "com.star4droid.template.d3.B3.setGlass(%1$s, " + f(2) + ", " + f(3) + ");",
+				"Make element glass", "اجعل العنصر زجاجا",
+				"See-through glass that bends what is behind it: transmission 0..1 (1 = clear glass, 0 = solid), ior 1..2.5 (1.5 glass, 1.33 water). Lower roughness = clearer, higher = frosted. Realistic render mode (PBR).",
+				"زجاج شفاف يحني ما خلفه: الشفافية من 0 إلى 1 (1 = زجاج صافٍ، 0 = صلب)، ومعامل الانكسار من 1 إلى 2.5 (1.5 زجاج، 1.33 ماء). الخشونة الأقل = أصفى والأعلى = زجاج مصنفر. في وضع الرسم الواقعي.");
+		st("screenReflection3D", "body(Body) amount", "current|0.6", "com.star4droid.template.d3.B3.setScreenReflection(%1$s, " + f(2) + ");",
+				"Set screen reflection", "اضبط انعكاس الشاشة",
+				"Shows what is on the screen reflected on this element (wet floors, polished cars, still water at any angle): 0..1. Only things visible on the screen can be reflected. Realistic render mode, while playing.",
+				"يعرض ما على الشاشة منعكسا على هذا العنصر (أرضيات مبللة، سيارات لامعة، ماء ساكن بأي زاوية): من 0 إلى 1. لا ينعكس إلا ما يظهر على الشاشة. في وضع الرسم الواقعي أثناء اللعب.");
+		st("refreshProbes3D", "", "", "com.star4droid.template.d3.B3.refreshProbes();",
+				"Refresh reflection probes", "حدّث مجسات الانعكاس",
+				"The reflection probes (PROBE shape) take their 360 pictures again: call it after turning lights on or off or moving big elements inside a room.",
+				"تلتقط مجسات الانعكاس (شكل PROBE) صورها الكاملة من جديد: استدعه بعد تشغيل الأضواء أو إطفائها أو تحريك عناصر كبيرة داخل غرفة.");
+		st("hdr3D", "on(Boolean) exposure", "true|1", "com.star4droid.template.d3.B3.setHdr(%1$s, " + f(2) + ");",
+				"Set HDR light", "اضبط الإضاءة العالية المدى",
+				"Wide light range with a film-like curve: bright skies, the sun and lamps keep their detail instead of turning flat white. Exposure 1 = normal, higher = brighter.",
+				"مدى إضاءة واسع بمنحنى سينمائي: تحتفظ السماء الساطعة والشمس والمصابيح بتفاصيلها بدل أن تصبح بيضاء مسطحة. التعريض 1 = عادي والأعلى = أسطع.");
+		st("dof3D", "amount focus", "0.5|0", "com.star4droid.template.d3.B3.setDepthOfField(" + f(1) + ", " + f(2) + ");",
+				"Set depth of field", "اضبط عمق الميدان",
+				"Blurs what is far from the focus, like a real camera: amount 0..1 (0 = off), focus distance in meters (0 = the thing in the middle of the screen).",
+				"يطمس ما هو بعيد عن نقطة التركيز مثل الكاميرا الحقيقية: الكمية من 0 إلى 1 (0 = إيقاف)، ومسافة التركيز بالمتر (0 = الشيء في وسط الشاشة).");
+		st("motionBlur3D", "amount", "0.5", "com.star4droid.template.d3.B3.setMotionBlur(" + f(1) + ");",
+				"Set motion blur", "اضبط ضبابية الحركة",
+				"Blur when the camera turns or moves fast (racing, action): 0 = off, 1 = strong.",
+				"ضبابية عندما تدور الكاميرا أو تتحرك بسرعة (سباق، أكشن): 0 = إيقاف و1 = قوية.");
+		st("lensFlare3D", "amount", "0.6", "com.star4droid.template.d3.B3.setLensFlare(" + f(1) + ");",
+				"Set lens flare", "اضبط وهج العدسة",
+				"Circles of light and a glare across the picture when the sun is in view: 0 = off, 1 = strong.",
+				"دوائر ضوء ووهج عبر الصورة عندما تكون الشمس ظاهرة: 0 = إيقاف و1 = قوي.");
+		st("lightShafts3D", "amount", "0.6", "com.star4droid.template.d3.B3.setLightShafts(" + f(1) + ");",
+				"Set light shafts", "اضبط أشعة الشمس",
+				"Rays of sunlight through gaps (trees, windows, clouds) when the sun is in view: 0 = off, 1 = strong.",
+				"أشعة الشمس عبر الفتحات (الأشجار، النوافذ، الغيوم) عندما تكون الشمس ظاهرة: 0 = إيقاف و1 = قوية.");
+		st("heightFog3D", "density height", "0.4|3", "com.star4droid.template.d3.B3.setHeightFog(" + f(1) + ", " + f(2) + ");",
+				"Set height fog", "اضبط الضباب المنخفض",
+				"Fog that lies low and thins out going up (valleys, morning mist, swamps): density 0..1 (0 = off), height in meters.",
+				"ضباب يبقى منخفضا ويخف كلما ارتفعنا (الوديان، ضباب الصباح، المستنقعات): الكثافة من 0 إلى 1 (0 = إيقاف)، والارتفاع بالمتر.");
 		st("mirrorOff3D", "", "", "com.star4droid.template.d3.B3.setMirror(null);",
 				"Turn scene mirror off", "أوقف مرآة المشهد",
 				"Stops drawing the reflection (a low graphics setting, or a level without a mirror).",

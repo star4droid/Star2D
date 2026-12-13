@@ -651,9 +651,14 @@ public class PropertiesPanel implements PanelHost.Panel {
     static boolean shows3d(String type, String f, Map<String, String> v) {
         if ("OBJ3D".equals(type)) {
             String mesh = v.get("Mesh") == null ? "CUBE" : v.get("Mesh").toUpperCase();
-            boolean model = mesh.equals("MODEL"), particles = mesh.equals("PARTICLES"), world = mesh.equals("WORLD"), empty = mesh.equals("EMPTY") || particles || world;
+            boolean model = mesh.equals("MODEL"), particles = mesh.equals("PARTICLES"), world = mesh.equals("WORLD"), probe = mesh.equals("PROBE"),
+                    empty = mesh.equals("EMPTY") || particles || world || probe;
             switch (f) {
                 case "Light Kind": return false;
+                case "Probe Radius": return probe;
+                case "Paint Variant": return model;
+                case "Clearcoat Roughness": return !empty && !"0".equals(String.valueOf(v.get("Clearcoat")));
+                case "IOR": return !empty && !"0".equals(String.valueOf(v.get("Transmission")));
                 case "World File": return world;
                 case "Particle File": case "Particle Scale": case "Particle Speed": case "Emitting": return particles;
                 case "Model Parts": return false; // edited from the elements list (the model's parts), not typed
@@ -681,7 +686,8 @@ public class PropertiesPanel implements PanelHost.Panel {
                 // a group / pivot: transform, visibility and physics only
                 if (in(f, "Color", "Texture", "Texture Repeat X", "Texture Repeat Y", "Normal Map", "Opacity", "Metallic", "Roughness", "Shininess",
                         "Emissive", "Emissive Intensity", "Unlit", "Double Sided", "Cast Shadows", "Receive Shadows", "Outline", "Billboard",
-                        "Render Order", "Shader", "Shader Params", "LOD Distance")) return false;
+                        "Render Order", "Shader", "Shader Params", "LOD Distance", "Clearcoat", "Clearcoat Roughness", "Transmission", "IOR",
+                        "Screen Reflection", "Paint Variant")) return false;
             }
             String body = v.get("Body") == null ? "NONE" : v.get("Body").toUpperCase();
             if (!f.equals("Body") && in(f, "Collider", "Mass", "Friction", "Restitution", "Linear Damping", "Angular Damping", "Gravity Scale",
@@ -773,6 +779,7 @@ public class PropertiesPanel implements PanelHost.Panel {
         String val = values.get(f);
         if (val == null) val = "";
         if (f.equals("Animation")) return animationField(c, val);
+        if (f.equals("Paint Variant")) return paintVariantField(c, val);
         switch (type) {
             case "boolean": {
                 SwitchCompat s = new SwitchCompat(c);
@@ -1543,6 +1550,35 @@ public class PropertiesPanel implements PanelHost.Panel {
         hint.setPadding(0, Ui.dp(c, 4), 0, 0);
         box.addView(hint, Ui.matchWrap());
         editors.put("Animation", t);
+        return box;
+    }
+
+    /** Paint Variant: the paints the element's model comes with (glTF material variants), chosen from a list. */
+    private View paintVariantField(Context c, String val) {
+        LinearLayout box = Ui.column(c);
+        box.addView(label(c, "Paint Variant"));
+        final TextView t = chooser(c, val.isEmpty() ? Tr.t("paint_original", "Original") : val);
+        t.setOnClickListener(v -> {
+            final String model = values.get("Model") == null ? "" : values.get("Model");
+            if (model.isEmpty()) { Ui.toast(c, Tr.t("anim_need_model", "Choose a model first")); return; }
+            Bridge.query(() -> com.star4droid.template.d3.Surface3D.variants(model), names -> {
+                if (names == null || names.size == 0) { Ui.toast(c, Tr.t("paint_none", "This model has no paint variants")); return; }
+                String[] opts = new String[names.size + 1];
+                opts[0] = Tr.t("paint_original", "Original");
+                for (int k = 0; k < names.size; k++) opts[k + 1] = names.get(k);
+                Dialogs.choose(c, Tr.t("Paint Variant"), opts, i -> {
+                    final String nv = i == 0 ? "" : names.get(i - 1);
+                    values.put("Paint Variant", nv);
+                    t.setText(opts[i]);
+                    commit(() -> PanelEdits.applyString(Bridge.app(), "Paint Variant", nv));
+                });
+            });
+        });
+        box.addView(t, Ui.matchWrap());
+        TextView hint = Ui.text(c, Tr.t("paint_hint", "Some models come with several paints (colors, finishes): choose one here, or change it while playing with the Paint Variant block."), 12, Ui.TEXT_3);
+        hint.setPadding(0, Ui.dp(c, 4), 0, 0);
+        box.addView(hint, Ui.matchWrap());
+        editors.put("Paint Variant", t);
         return box;
     }
 

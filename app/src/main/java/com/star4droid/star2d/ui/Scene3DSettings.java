@@ -62,6 +62,23 @@ public final class Scene3DSettings {
 			{"Bloom", "float", "0", ""},
 			{"Bloom Threshold", "float", "0.7", ""},
 			{"Bloom Radius", "float", "1", ""},
+			// realistic lighting (PBR)
+			{"Sky Lighting", "bool", "true", ""},
+			{"Sun From Sky", "bool", "false", ""},
+			{"Cascaded Shadows", "bool", "false", ""},
+			{"Contact Shadows", "bool", "true", ""},
+			{"Baked Lighting", "bool", "true", ""},
+			// camera (while playing)
+			{"HDR", "bool", "false", ""},
+			{"Exposure", "float", "1", ""},
+			{"Screen Reflections", "float", "1", ""},
+			{"Height Fog", "float", "0", ""},
+			{"Fog Height", "float", "0", ""},
+			{"Light Shafts", "float", "0", ""},
+			{"Depth Of Field", "float", "0", ""},
+			{"Focus Distance", "float", "0", ""},
+			{"Motion Blur", "float", "0", ""},
+			{"Lens Flare", "float", "0", ""},
 	};
 
 	/** Values a new 3D scene starts with. */
@@ -197,6 +214,29 @@ public final class Scene3DSettings {
 				col.addView(e, Ui.matchWrap());
 			}
 		}
+		// baked lighting: worked out once here, saved in the project (lighting folder)
+		col.addView(Ui.sectionLabel(a, Tr.t("s3cfg_bake", "Baked lighting")));
+		col.addView(Ui.text(a, Tr.t("s3cfg_bake_hint", "Works out once the shade in corners and the sun's shadows on the scenery that never moves (Static Object). Free while playing. Bake again after moving the scenery."), 12.5f, Ui.TEXT_3));
+		LinearLayout bakeRow = Ui.row(a);
+		TextView bake = Ui.text(a, Tr.t("s3cfg_bake_now", "Bake lighting"), 14, Ui.TEXT);
+		bake.setPadding(Ui.dp(a, 12), Ui.dp(a, 10), Ui.dp(a, 12), Ui.dp(a, 10));
+		bake.setBackground(Ui.ripple(0xFF1D3B2A, Ui.dp(a, 7)));
+		TextView unbake = Ui.text(a, Tr.t("s3cfg_bake_clear", "Remove"), 14, Ui.TEXT);
+		unbake.setPadding(Ui.dp(a, 12), Ui.dp(a, 10), Ui.dp(a, 12), Ui.dp(a, 10));
+		unbake.setBackground(Ui.ripple(0xFF121417, Ui.dp(a, 7)));
+		bakeRow.addView(bake, Ui.weight(1));
+		View gap = new View(a);
+		bakeRow.addView(gap, new LinearLayout.LayoutParams(Ui.dp(a, 8), 1));
+		bakeRow.addView(unbake);
+		col.addView(bakeRow, Ui.matchWrap());
+		bake.setOnClickListener(x -> bakeLighting(a, bake));
+		unbake.setOnClickListener(x -> Bridge.gl(() -> {
+			LibgdxEditor ed = Bridge.editor();
+			Editor3D e3 = ed == null ? null : ed.get3D();
+			if (e3 == null) return;
+			com.star4droid.template.d3.Bake3D.clear(e3.world, ed.getScene());
+			a.runOnUiThread(() -> Snack.show(Tr.t("s3cfg_bake_removed", "Baked lighting removed")));
+		}));
 		// editor viewport
 		col.addView(Ui.sectionLabel(a, Tr.t("s3cfg_editor", "Editor 3D view")));
 		final SwitchCompat snap = sw(a, Tr.t("s3cfg_snap", "Snap (0.25 m, 15°)"), "true".equals(v.get("__snap")));
@@ -258,6 +298,34 @@ public final class Scene3DSettings {
 				})
 				.setNegativeButton(Tr.t("cancel", "Cancel"), null)
 				.show());
+	}
+
+	/** Bakes on the GL thread (meshes) + a background thread (rays); the button shows the progress. */
+	private static void bakeLighting(Activity a, TextView button) {
+		final String label = button.getText().toString();
+		button.setEnabled(false);
+		Bridge.gl(() -> {
+			LibgdxEditor ed = Bridge.editor();
+			Editor3D e3 = ed == null ? null : ed.get3D();
+			if (e3 == null) return;
+			com.star4droid.template.d3.Bake3D.bake(e3.world, ed.getScene(), 1.5f, (ok, msg) -> a.runOnUiThread(() -> {
+				button.setEnabled(true);
+				button.setText(label);
+				if (ok) Snack.show(Tr.t("s3cfg_bake_done", "Lighting baked") + " (" + msg + ")");
+				else if ("none".equals(msg)) Snack.show(Tr.t("s3cfg_bake_none", "Nothing to bake: mark the scenery as Static Object"));
+				else if ("too_big".equals(msg)) Snack.show(Tr.t("s3cfg_bake_big", "The scenery is too detailed to bake"));
+				else Snack.show(Tr.t("s3cfg_bake_failed", "Baking failed") + ": " + msg);
+			}));
+			// progress on the button
+			final Runnable[] tick = new Runnable[1];
+			tick[0] = () -> {
+				float p = com.star4droid.template.d3.Bake3D.progress;
+				if (p < 0f) return;
+				button.setText(label + " " + Math.round(p * 100) + "%");
+				button.postDelayed(tick[0], 300);
+			};
+			a.runOnUiThread(() -> button.postDelayed(tick[0], 300));
+		});
 	}
 
 	private static SwitchCompat sw(Activity a, String text, boolean on) {

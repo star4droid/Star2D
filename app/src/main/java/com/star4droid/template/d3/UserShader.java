@@ -169,6 +169,7 @@ public class UserShader implements Shader {
 					+ " + (texture2D(u_reflectTex, s + vec2(0.0, ys)).rgb + texture2D(u_reflectTex, s - vec2(0.0, ys)).rgb) * 0.14"
 					+ " + (texture2D(u_reflectTex, s + vec2(0.0, ys * 2.2)).rgb + texture2D(u_reflectTex, s - vec2(0.0, ys * 2.2)).rgb) * 0.09"
 					+ " + (texture2D(u_reflectTex, s + vec2(0.0, ys * 3.6)).rgb + texture2D(u_reflectTex, s - vec2(0.0, ys * 3.6)).rgb) * 0.05;"
+					+ " r *= mix(1.0, shadow(worldPos), 0.3) * contactShade(worldPos, normal);"
 					+ " return vec4(mix(base, r, clamp(fres, 0.0, 1.0)) + r * fres * 0.15 * clamp(u_wet, 0.0, 1.0), color.a); }";
 		if ("fogofwar".equals(n)) // lit like the rest, darkened where the world picture (a paint canvas shown to shaders) covers the ground
 			return "uniform float u_dark;\nvec4 effect(vec4 color, vec2 uv, vec3 normal, vec3 worldPos){ float f = worldTex(worldPos).a; float k = u_dark > 0.0 ? u_dark : 0.85; return vec4(color.rgb * lambert(normal) * (1.0 - f * k), color.a); }";
@@ -272,7 +273,17 @@ public class UserShader implements Shader {
 		// the mirror picture of the scene (Reflect3D) and the size of the picture being drawn, for screen-space lookups
 		sb.append("uniform sampler2D u_reflectTex;\nuniform float u_hasReflect;\nuniform vec2 u_target;\n");
 		sb.append("vec3 reflection(){ if (u_hasReflect < 0.5) return vec3(0.0); return texture2D(u_reflectTex, gl_FragCoord.xy / u_target).rgb; }\n");
-		sb.append("vec3 lambert(vec3 n){ return u_ambient + u_lightColor * max(dot(normalize(n), -u_lightDir), 0.0); }\n");
+		// the sun's shadow map (1 = lit, 0 = in shadow) and the soft dark ground under nearby objects
+		sb.append("uniform sampler2D u_shadowTex;\nuniform mat4 u_shadowTrans;\nuniform float u_hasShadow;\nuniform float u_shadowTexel;\n");
+		sb.append("float shadowDepth(vec2 q){ return dot(texture2D(u_shadowTex, q), vec4(1.0, 1.0 / 255.0, 1.0 / 65025.0, 1.0 / 16581375.0)); }\n");
+		sb.append("float shadow(vec3 p){ if (u_hasShadow < 0.5) return 1.0; vec4 s = u_shadowTrans * vec4(p, 1.0); vec3 q = s.xyz / s.w * 0.5 + 0.5;"
+				+ " if (q.x <= 0.0 || q.x >= 1.0 || q.y <= 0.0 || q.y >= 1.0 || q.z >= 1.0) return 1.0; float z = q.z - 0.002; float t = u_shadowTexel; float l = 0.0;"
+				+ " l += step(z, shadowDepth(q.xy)); l += step(z, shadowDepth(q.xy + vec2(t, t))); l += step(z, shadowDepth(q.xy + vec2(-t, t)));"
+				+ " l += step(z, shadowDepth(q.xy + vec2(t, -t))); l += step(z, shadowDepth(q.xy + vec2(-t, -t)));"
+				// no hard line where the shadow picture ends: fades out near its edges
+				+ " float e = smoothstep(0.0, 0.1, min(min(q.x, 1.0 - q.x), min(q.y, 1.0 - q.y))); return mix(1.0, l / 5.0, e); }\n");
+		sb.append(Shaders3D.CONTACT_GLSL);
+		sb.append("vec3 lambert(vec3 n){ vec3 nn = normalize(n); return u_ambient * contactShade(v_worldPos, nn) + u_lightColor * max(dot(nn, -u_lightDir), 0.0) * shadow(v_worldPos); }\n");
 		for (ObjectMap.Entry<String, float[]> e : p.params) {
 			String u = "u_" + e.key;
 			if (p.snippet.contains("uniform") && p.snippet.matches("(?s).*uniform\\s+\\w+\\s+" + u + "\\s*;.*")) continue;
@@ -394,6 +405,7 @@ public class UserShader implements Shader {
 			sp.setUniformf("u_lightColor", 1f, 1f, 1f);
 			sp.setUniformf("u_ambient", 0.4f, 0.4f, 0.4f);
 		}
+		Shaders3D.setContacts(sp);
 		context.setDepthTest(GL20.GL_LEQUAL);
 		context.setDepthMask(true);
 	}
@@ -415,6 +427,16 @@ public class UserShader implements Shader {
 			if (sp.fetchUniformLocation("u_uvTransform", false) >= 0)
 				sp.setUniformf("u_uvTransform", ta.offsetU, ta.offsetV, ta.scaleU, ta.scaleV);
 		} else sp.setUniformf("u_hasTexture", 0f);
+		if (sp.fetchUniformLocation("u_hasShadow", false) >= 0) {
+			net.mgsx.gltf.scene3d.lights.DirectionalShadowLight sl = r.environment != null && r.environment.shadowMap instanceof net.mgsx.gltf.scene3d.lights.DirectionalShadowLight
+					? (net.mgsx.gltf.scene3d.lights.DirectionalShadowLight) r.environment.shadowMap : null;
+			if (sl != null && sl.getDepthMap() != null && sl.getDepthMap().texture != null) {
+				sp.setUniformi("u_shadowTex", context.textureBinder.bind(sl.getDepthMap()));
+				sp.setUniformMatrix("u_shadowTrans", sl.getProjViewTrans());
+				sp.setUniformf("u_shadowTexel", 1f / Math.max(1, sl.getDepthMap().texture.getWidth()));
+				sp.setUniformf("u_hasShadow", 1f);
+			} else sp.setUniformf("u_hasShadow", 0f);
+		}
 		Texture rt = reflectTexture;
 		if (rt != null && sp.fetchUniformLocation("u_reflectTex", false) >= 0) {
 			sp.setUniformi("u_reflectTex", context.textureBinder.bind(rt));

@@ -50,6 +50,13 @@ public class Object3DDef extends ItemDef {
 	/** Keep the colors / textures of the imported model (false = replace them with Color / Texture). */
 	public boolean Keep_Model_Material = true;
 	public boolean Unlit = false, Double_Sided = false;
+	/** PBR: clear coat over the paint (0 = the model's own), its roughness; light through the surface (0 = opaque), index of
+	 *  refraction (glass 1.5, water 1.33); share of the picture mirrored by the screen reflection pass. */
+	public float Clearcoat = 0, Clearcoat_Roughness = 0.05f, Transmission = 0, IOR = 1.5f, Screen_Reflection = 0;
+	/** Paint variant of the model (name or number, "" = the model's own colors). */
+	public String Paint_Variant = "";
+	/** Mesh PROBE: radius (m) of the space whose shiny elements reflect what this probe sees. */
+	public float Probe_Radius = 10;
 
 	// ---- rendering
 	public boolean Cast_Shadows = true, Receive_Shadows = true, Outline = false, Static_Object = false, Billboard = false;

@@ -72,6 +72,7 @@ public class Editor3D {
 		world = new World3D(null);
 		world.editor = true;
 		world.editorCameraLocked = true;
+		world.bakeScene = editor.getScene();
 		cam.near = 0.05f;
 		cam.far = 1000f;
 		Assets3D.projectPath = editor.getProject().getPath();
@@ -674,9 +675,22 @@ public class Editor3D {
 				shapes.line(pts[7], pts[4]);
 				it.camera.cam.far = far;
 			} else if (it.obj != null && it.obj.instance == null) {
-				// EMPTY: a small cross
-				shapes.setColor(sel ? Color.WHITE : (it.obj.particles != null ? new Color(1f, 0.45f, 0.7f, 1f) : Color.LIGHT_GRAY));
+				// EMPTY: a small cross (a reflection probe: cyan, with its radius when selected)
+				boolean probe = "PROBE".equals(it.obj.getDef().Mesh);
+				shapes.setColor(sel ? Color.WHITE : (probe ? Color.CYAN : (it.obj.particles != null ? new Color(1f, 0.45f, 0.7f, 1f) : Color.LIGHT_GRAY)));
 				Vector3 p = it.obj.position;
+				if (probe && sel) {
+					float r = Math.max(0.1f, it.obj.getDef().Probe_Radius);
+					shapes.setColor(Color.CYAN);
+					for (int k = 0; k < 48; k++) {
+						float a0 = k * MathUtils.PI2 / 48f, a1 = (k + 1) * MathUtils.PI2 / 48f;
+						float c0 = MathUtils.cos(a0) * r, s0 = MathUtils.sin(a0) * r, c1 = MathUtils.cos(a1) * r, s1 = MathUtils.sin(a1) * r;
+						shapes.line(p.x + c0, p.y, p.z + s0, p.x + c1, p.y, p.z + s1);
+						shapes.line(p.x + c0, p.y + s0, p.z, p.x + c1, p.y + s1, p.z);
+						shapes.line(p.x, p.y + c0, p.z + s0, p.x, p.y + c1, p.z + s1);
+					}
+					shapes.setColor(Color.WHITE);
+				}
 				shapes.line(p.x - s, p.y, p.z, p.x + s, p.y, p.z);
 				shapes.line(p.x, p.y - s, p.z, p.x, p.y + s, p.z);
 				shapes.line(p.x, p.y, p.z - s, p.x, p.y, p.z + s);

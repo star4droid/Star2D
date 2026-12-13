@@ -238,7 +238,7 @@ public class Object3D extends Actor implements PlayerItem {
 				m.set(water);
 				m.set(new com.badlogic.gdx.graphics.g3d.attributes.BlendingAttribute(true, 0.9f)); // drawn after the solid elements
 			}
-		} else if ("EMPTY".equals(shape) || "WORLD".equals(shape)) {
+		} else if ("EMPTY".equals(shape) || "WORLD".equals(shape) || "PROBE".equals(shape)) {
 			instance = null;
 		} else if ("PARTICLES".equals(shape)) {
 			instance = null;
@@ -318,8 +318,60 @@ public class Object3D extends Actor implements PlayerItem {
 		look.tintModel = model && !"#FFFFFF".equalsIgnoreCase(def.Color) && !"#FFFFFFFF".equalsIgnoreCase(def.Color);
 		Materials3D.apply(instance, look, !model || !def.Keep_Model_Material);
 		if (lowInstance != null) Materials3D.apply(lowInstance, look, true);
+		// clear coat, glass, screen reflection and the paint variant (the model's own values, then the element's)
+		try {
+			Surface3D.apply(this, model ? Assets3D.model(def.Model) : null);
+			if (lowInstance != null) Surface3D.applyOwn(this, lowInstance);
+		} catch (Throwable t) {
+			com.badlogic.gdx.Gdx.app.error("Star2D-3D", "surface of " + def.name + ": " + t);
+		}
 		if (def.Shader != null && def.Shader.length() > 0) setShader(def.Shader, def.Shader_Params);
 		else program = null;
+	}
+
+	// ------------------------------------------------------------------ surface: paint variants, clear coat, glass
+
+	/** The paint variants of this element's model (names), empty when it has none. */
+	public String[] getPaintVariants() {
+		com.badlogic.gdx.utils.Array<String> a = "MODEL".equalsIgnoreCase(def.Mesh) ? Surface3D.variants(def.Model) : new com.badlogic.gdx.utils.Array<String>();
+		String[] out = new String[a.size];
+		for (int i = 0; i < a.size; i++) out[i] = a.get(i);
+		return out;
+	}
+
+	/** Shows a paint variant of the model, by name or number (1 = first); "" = the model's own colors. */
+	public void setPaintVariant(String v) {
+		def.Paint_Variant = v == null ? "" : v;
+		applyLook();
+	}
+
+	/** A reflection probe (PROBE shape) takes its 360 picture again. */
+	public void refreshProbe() {
+		if (world != null) world.probes.refresh(this);
+	}
+
+	public String getPaintVariant() {
+		return def.Paint_Variant;
+	}
+
+	/** Clear coat over the paint: amount 0..1 (0 = the model's own), roughness 0..1. PBR render mode. */
+	public void setClearcoat(float amount, float roughness) {
+		def.Clearcoat = amount;
+		def.Clearcoat_Roughness = roughness;
+		applyLook();
+	}
+
+	/** Glass: how much light passes 0..1 (0 = opaque), index of refraction (glass 1.5, water 1.33). PBR render mode. */
+	public void setGlass(float transmission, float ior) {
+		def.Transmission = transmission;
+		def.IOR = ior;
+		applyLook();
+	}
+
+	/** Share of the picture this surface mirrors in the screen reflection pass (0..1). */
+	public void setScreenReflection(float amount) {
+		def.Screen_Reflection = amount;
+		applyLook();
 	}
 
 	// ------------------------------------------------------------------ physics

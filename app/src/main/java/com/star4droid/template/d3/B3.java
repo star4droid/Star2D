@@ -699,6 +699,71 @@ public final class B3 {
 		PostFx3D.bloomRadius = Math.max(0.5f, Math.min(3f, radius));
 	}
 
+	// ------------------------------------------------------------------ realistic surfaces and camera
+
+	/** Chooses one of the paints the model comes with (glTF material variants): a name, a number from 1, or "" for the original. */
+	public static void setPaintVariant(Object item, String variant) {
+		Object3D o = o(item);
+		if (o != null) o.setPaintVariant(variant);
+	}
+
+	/** A clear coat over the paint (car paint, varnish): amount 0..1, roughness of the coat 0..1 (0 = mirror-like). */
+	public static void setClearcoat(Object item, float amount, float roughness) {
+		Object3D o = o(item);
+		if (o != null) o.setClearcoat(amount, roughness);
+	}
+
+	/** See-through glass: transmission 0..1 (1 = clear glass), ior = how much it bends what is behind (1.5 glass, 1.33 water). */
+	public static void setGlass(Object item, float transmission, float ior) {
+		Object3D o = o(item);
+		if (o != null) o.setGlass(transmission, ior);
+	}
+
+	/** Shows the scene on this element's surface from the screen (wet floors, polished cars): 0..1. */
+	public static void setScreenReflection(Object item, float amount) {
+		Object3D o = o(item);
+		if (o != null) o.setScreenReflection(amount);
+	}
+
+	/** The reflection probes take their 360 pictures again (after lights or big elements changed). */
+	public static void refreshProbes() {
+		World3D w = world();
+		if (w != null) w.refreshProbes();
+	}
+
+	/** Wide light range with a film-like curve: bright skies and lamps keep their detail. exposure 1 = normal. */
+	public static void setHdr(boolean on, float exposure) {
+		PostFx3D.hdr = on;
+		PostFx3D.exposure = Math.max(0.05f, Math.min(8f, exposure));
+	}
+
+	/** Blurs what is far from the focus distance (meters; 0 = the thing in the middle of the screen). amount 0 = off. */
+	public static void setDepthOfField(float amount, float focusDistance) {
+		PostFx3D.depthOfField = Math.max(0f, Math.min(1f, amount));
+		PostFx3D.focusDistance = Math.max(0f, focusDistance);
+	}
+
+	/** Blur when the camera turns or moves fast: 0 = off, 1 = strong. */
+	public static void setMotionBlur(float amount) {
+		PostFx3D.motionBlur = Math.max(0f, Math.min(1f, amount));
+	}
+
+	/** Lens flare when the sun is in view: 0 = off, 1 = strong. */
+	public static void setLensFlare(float amount) {
+		PostFx3D.lensFlare = Math.max(0f, Math.min(1f, amount));
+	}
+
+	/** Rays of sunlight through the gaps (light shafts) when the sun is in view: 0 = off, 1 = strong. */
+	public static void setLightShafts(float amount) {
+		PostFx3D.lightShafts = Math.max(0f, Math.min(1f, amount));
+	}
+
+	/** Fog that lies low (valleys, morning mist): density 0 = off, 1 = thick; height in meters where it thins out. */
+	public static void setHeightFog(float density, float height) {
+		PostFx3D.fogDensity = Math.max(0f, Math.min(1f, density));
+		PostFx3D.fogHeight = height;
+	}
+
 	public static void setPostCode(String code) {
 		World3D w = world();
 		if (w != null) w.postEffect = "CUSTOM:" + code;

@@ -1,3 +1,24 @@
+## Star3D next version (not released yet)
+
+### What's new
+
+**Realistic surfaces (PBR render mode)**
+- Clear coat: a shiny clear layer over paint (car paint, varnished wood). Models that have it in their file use it by themselves; Properties Clear Coat + Clear Coat Roughness, block Set clear coat.
+- Glass: see-through glass that bends what is behind it (Transmission + Refraction, block Make element glass). Car windows in glTF models now show the inside.
+- Paint variants: models that come with several paints (glTF material variants) show them in the Paint Variant property; block Set paint variant changes them while playing.
+- Screen reflection: an element can reflect what is on the screen (wet floors, polished cars), property Screen Reflection.
+
+**Light**
+- Light from the sky picture: with a sky image, elements are lit by that sky and reflect it, so they no longer look pasted onto the background (Sky Lighting, on by default).
+- Sun from the sky picture: the sun comes from the brightest spot of the sky, so shadows match the picture (Sun From Sky).
+- Softer shadow edges; cascaded shadows for big scenes (Cascaded Shadows); a soft dark patch on the ground under cars, characters and props (Contact Shadows).
+- Mirror floors and elements with a shader now receive the sun's shadow.
+- Reflection probes: a PROBE element in a room makes the shiny things around it reflect the room instead of the sky (block Refresh reflection probes).
+- Baked lighting: Scene settings > Bake lighting works out once the shade in corners and the sun's shadows on the scenery that never moves. Saved in the project, free while playing.
+
+**Camera (while playing)**
+- HDR light with a film curve (HDR, Exposure), depth of field, motion blur, lens flare, sun rays (light shafts) and low height fog. Each has a scene setting and a block.
+
 ## Star3D 0.6.7 Beta
 
 ### What's new

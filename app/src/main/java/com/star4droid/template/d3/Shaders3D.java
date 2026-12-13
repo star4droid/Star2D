@@ -276,8 +276,168 @@ public final class Shaders3D {
 		protected Shader createShader(Renderable r) {
 			Shader special = special(r, PBR);
 			if (special != null) return special;
-			return super.createShader(r);
+			try {
+				return super.createShader(r);
+			} catch (RuntimeException e) {
+				Gdx.app.error("Star2D-3D", "PBR shader: " + e.getMessage());
+				throw e;
+			}
 		}
+
+		@Override
+		public String createPrefixBase(Renderable r, PBRShaderConfig c) {
+			String p = super.createPrefixBase(r, c);
+			if (r.material != null) {
+				if (r.material.has(Surface3D.Clearcoat.Type)) p += "#define clearcoatFlag\n";
+				if (r.material.has(Surface3D.ScreenReflect.Type)) p += "#define ssrMaskFlag\n";
+			}
+			if (softShadows) p += "#define softShadowFlag\n";
+			if (contactShadows) p += "#define contactFlag\n";
+			return p;
+		}
+
+		@Override
+		protected net.mgsx.gltf.scene3d.shaders.PBRShader createShader(Renderable r, PBRShaderConfig c, String prefix) {
+			return new SurfacePbrShader(r, c, prefix);
+		}
+	}
+
+	/** Soft shadow edges (8 rotated samples instead of 4) on the PBR render mode; the graphics quality turns it off on LOW. */
+	public static boolean softShadows = true;
+
+	/** Soft dark ground under the nearest objects (cars, characters, props): x, z, radius, bottom y, up to 8 (World3D fills it). */
+	public static boolean contactShadows = true;
+	public static final float[] contacts = new float[32];
+	public static int contactCount;
+
+	/** GLSL: how much a surface at p with normal n is darkened by the contact shadows (1 = none). */
+	public static final String CONTACT_GLSL = "uniform vec4 u_contacts[8];\nuniform float u_contactCount;\n"
+			+ "float contactShade(vec3 p, vec3 n){ float k = 1.0; float up = clamp(n.y, 0.0, 1.0);"
+			+ " for (int i = 0; i < 8; i++) { if (float(i) >= u_contactCount) break; vec4 c = u_contacts[i];"
+			+ " float d = length(p.xz - c.xy) / c.z; float h = p.y - c.w;"
+			+ " float a = (1.0 - smoothstep(0.35, 1.0, d)) * (1.0 - smoothstep(0.0, 0.45, abs(h))); k *= 1.0 - 0.55 * a * up; }"
+			+ " return k; }\n";
+
+	static void setContacts(com.badlogic.gdx.graphics.glutils.ShaderProgram sp) {
+		int loc = sp.fetchUniformLocation("u_contacts", false);
+		if (loc < 0) loc = sp.fetchUniformLocation("u_contacts[0]", false);
+		if (loc >= 0) sp.setUniform4fv(loc, contacts, 0, 32);
+		int c = sp.fetchUniformLocation("u_contactCount", false);
+		if (c >= 0) sp.setUniformf(c, contactShadows ? contactCount : 0);
+	}
+
+	/** The PBR shader with the clear coat and screen reflection values of the material. */
+	static final class SurfacePbrShader extends net.mgsx.gltf.scene3d.shaders.PBRShader {
+		SurfacePbrShader(Renderable r, PBRShaderConfig c, String prefix) {
+			super(r, c, prefix);
+			register(new Uniform("u_clearcoat", Surface3D.Clearcoat.Type), new LocalSetter() {
+				@Override
+				public void set(com.badlogic.gdx.graphics.g3d.shaders.BaseShader s, int id, Renderable rr, com.badlogic.gdx.graphics.g3d.Attributes a) {
+					Surface3D.Clearcoat cc = (Surface3D.Clearcoat) a.get(Surface3D.Clearcoat.Type);
+					if (cc != null) s.set(id, cc.factor, cc.roughness);
+				}
+			});
+			register(new Uniform("u_ssrAmount", Surface3D.ScreenReflect.Type), new LocalSetter() {
+				@Override
+				public void set(com.badlogic.gdx.graphics.g3d.shaders.BaseShader s, int id, Renderable rr, com.badlogic.gdx.graphics.g3d.Attributes a) {
+					Surface3D.ScreenReflect sr = (Surface3D.ScreenReflect) a.get(Surface3D.ScreenReflect.Type);
+					if (sr != null) s.set(id, sr.amount);
+				}
+			});
+		}
+
+		@Override
+		public void begin(com.badlogic.gdx.graphics.Camera camera, com.badlogic.gdx.graphics.g3d.utils.RenderContext context) {
+			super.begin(camera, context);
+			setContacts(program);
+		}
+	}
+
+	/**
+	 * PBR additions: a clear coat layer (a second, sharper reflection over the paint, stronger at grazing angles), the screen
+	 * reflection share written to the picture's alpha (read by the screen pass), and soft shadow edges.
+	 */
+	static String surfacePbr(String f) {
+		if (f == null) return null;
+		int main = f.lastIndexOf("void main() {");
+		if (main < 0) return f;
+		String decl = "#ifdef clearcoatFlag\nuniform vec2 u_clearcoat;\n#endif\n#ifdef ssrMaskFlag\nuniform float u_ssrAmount;\n#endif\n#ifdef contactFlag\n" + CONTACT_GLSL + "#endif\n";
+		f = f.substring(0, main) + decl + f.substring(main);
+		String color = "    vec3 color = ambientColor + f_diffuse + f_specular;";
+		if (f.contains(color)) {
+			f = f.replace(color, color + "\n#ifdef contactFlag\n    color *= contactShade(v_position, n);\n#endif\n#ifdef clearcoatFlag\n"
+					+ "    {\n"
+					+ "#if defined(tangentFlag) && defined(normalFlag)\n"
+					+ "        vec3 cn = normalize(v_TBN[2]);\n"
+					+ "#else\n"
+					+ "        vec3 cn = n;\n"
+					+ "#endif\n"
+					+ "        float cNdV = clamp(abs(dot(cn, v)), 0.001, 1.0);\n"
+					+ "        float cF = clamp(u_clearcoat.x, 0.0, 1.0) * (0.04 + 0.96 * pow(1.0 - cNdV, 5.0));\n"
+					+ "        float cr = clamp(u_clearcoat.y, 0.02, 1.0);\n"
+					+ "        vec3 cSpec = vec3(0.0);\n"
+					+ "#ifdef USE_IBL\n"
+					+ "        vec3 cDir = -normalize(reflect(v, cn));\n"
+					+ "#ifdef ENV_ROTATION\n"
+					+ "        cDir = u_envRotation * cDir;\n"
+					+ "#endif\n"
+					+ "#ifdef USE_TEX_LOD\n"
+					+ "        cSpec = SRGBtoLINEAR(textureCubeLodEXT(u_SpecularEnvSampler, cDir, cr * u_mipmapScale)).rgb;\n"
+					+ "#else\n"
+					+ "        cSpec = SRGBtoLINEAR(textureCube(u_SpecularEnvSampler, cDir)).rgb;\n"
+					+ "#endif\n"
+					+ "#ifdef ambientLightFlag\n"
+					+ "        cSpec *= u_ambientLight;\n"
+					+ "#endif\n"
+					+ "#endif\n"
+					+ "#if (numDirectionalLights > 0)\n"
+					+ "        {\n"
+					+ "            vec3 cL = -normalize(u_dirLights[0].direction);\n"
+					+ "            vec3 cH = normalize(cL + v);\n"
+					+ "            float ca = cr * cr;\n"
+					+ "            float cNdH = max(dot(cn, cH), 0.0);\n"
+					+ "            float cd = cNdH * cNdH * (ca * ca - 1.0) + 1.0;\n"
+					+ "            float cD = ca * ca / (3.14159 * cd * cd);\n"
+					+ "            float sun = cD * max(dot(cn, cL), 0.0) * 0.25;\n"
+					+ "#ifdef shadowMapFlag\n"
+					+ "            sun *= shadows;\n"
+					+ "#endif\n"
+					+ "            cSpec += u_dirLights[0].color * min(sun, 40.0);\n"
+					+ "        }\n"
+					+ "#endif\n"
+					+ "        color = color * (1.0 - cF) + cSpec * cF;\n"
+					+ "    }\n"
+					+ "#endif");
+		}
+		int alpha = f.lastIndexOf("out_FragColor.a = 1.0;");
+		if (alpha > main) {
+			int end = alpha + "out_FragColor.a = 1.0;".length();
+			f = f.substring(0, end) + "\n#ifdef ssrMaskFlag\n\tout_FragColor.a = 1.0 - clamp(u_ssrAmount, 0.0, 1.0) * 0.5;\n#endif" + f.substring(end);
+		}
+		String pcf = "return (//getShadowness(vec2(0,0)) +";
+		int s = f.indexOf(pcf);
+		if (s >= 0) {
+			int e = f.indexOf("* 0.25;", s);
+			if (e > s) {
+				String soft = "#ifdef softShadowFlag\n"
+						+ "\tfloat sa = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) * 6.2831853;\n"
+						+ "\tfloat sc = cos(sa), ss = sin(sa);\n"
+						+ "\tvec2 sk = vec2(u_shadowPCFOffset * 1.8);\n"
+						+ "\tfloat sum = 0.0;\n"
+						+ "\tsum += getShadowness(vec2(sc * -0.94 - ss * -0.40, ss * -0.94 + sc * -0.40) * sk);\n"
+						+ "\tsum += getShadowness(vec2(sc * 0.95 - ss * -0.77, ss * 0.95 + sc * -0.77) * sk);\n"
+						+ "\tsum += getShadowness(vec2(sc * -0.09 - ss * -0.93, ss * -0.09 + sc * -0.93) * sk);\n"
+						+ "\tsum += getShadowness(vec2(sc * 0.34 - ss * 0.29, ss * 0.34 + sc * 0.29) * sk);\n"
+						+ "\tsum += getShadowness(vec2(sc * -0.92 - ss * 0.46, ss * -0.92 + sc * 0.46) * sk);\n"
+						+ "\tsum += getShadowness(vec2(sc * -0.32 - ss * 0.96, ss * -0.32 + sc * 0.96) * sk);\n"
+						+ "\tsum += getShadowness(vec2(sc * 0.54 - ss * 0.81, ss * 0.54 + sc * 0.81) * sk);\n"
+						+ "\tsum += getShadowness(vec2(sc * 0.88 - ss * 0.10, ss * 0.88 + sc * 0.10) * sk);\n"
+						+ "\treturn sum * 0.125;\n"
+						+ "#else\n";
+				f = f.substring(0, s) + soft + f.substring(s, e + 7) + "\n#endif" + f.substring(e + 7);
+			}
+		}
+		return f;
 	}
 
 	public static PbrProvider pbr() {
@@ -287,7 +447,7 @@ public final class Shaders3D {
 		c.numSpotLights = 2;
 		c.numBones = NUM_BONES;
 		try {
-			c.fragmentShader = shadowEdgePbr(c.fragmentShader != null ? c.fragmentShader : PBRShaderProvider.getDefaultFragmentShader());
+			c.fragmentShader = surfacePbr(shadowEdgePbr(c.fragmentShader != null ? c.fragmentShader : PBRShaderProvider.getDefaultFragmentShader()));
 		} catch (Throwable ignored) {
 		}
 		return new PbrProvider(c);

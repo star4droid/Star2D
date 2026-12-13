@@ -106,6 +106,23 @@ public class World3D implements Disposable {
 	private final Array<Object3D> visible = new Array<Object3D>();
 	private final Array<Object3D> waters = new Array<Object3D>();
 	private com.badlogic.gdx.graphics.g3d.Attribute iblDiffuse, iblSpecular;
+	/** Lighting read from the sky picture (PBR): replaces the generic outdoor light when the sky is a picture. */
+	private SkyIbl.Result skyIbl;
+	private String skyIblFailed;
+	/** Scene setting "Sky Lighting": PBR elements are lit and mirror the sky picture. */
+	public boolean skyLighting = true;
+	/** Scene setting "Baked Lighting": the scenery uses the light worked out in the editor (lighting/scene.bake), when there is one. */
+	public boolean bakedLighting = true;
+	/** The scene whose baked light is used (the editor sets it; a game uses its stage's scene). */
+	public String bakeScene;
+
+	public String bakeSceneName() {
+		if (bakeScene != null) return bakeScene;
+		return stage != null ? stage.sceneName : null;
+	}
+
+	/** Scene setting "Sun From Sky": the sun's direction is taken from the brightest spot of the sky picture. */
+	public boolean sunFromSky;
 	private Texture brdfLut;
 
 	public World3D(StageImp stage) {
@@ -220,6 +237,11 @@ public class World3D implements Disposable {
 		}
 		skyMode = str(p, "Sky", skyMode).toUpperCase();
 		skyImage = str(p, "Sky Image", "");
+		skyLighting = bool(p, "Sky Lighting", true);
+		sunFromSky = bool(p, "Sun From Sky", false);
+		bakedLighting = bool(p, "Baked Lighting", true);
+		cascadedShadows = bool(p, "Cascaded Shadows", false);
+		Shaders3D.contactShadows = bool(p, "Contact Shadows", true) && !Quality3D.LOW.equals(Quality3D.level);
 		sunShadows = bool(p, "Shadows", true);
 		shadowDistance = num(p, "Shadow Distance", 40);
 		gravity.set(num(p, "Gravity X", 0), num(p, "Gravity Y", -9.81f), num(p, "Gravity Z", 0));
@@ -232,6 +254,17 @@ public class World3D implements Disposable {
 		PostFx3D.bloom = Math.max(0f, num(p, "Bloom", 0f));
 		PostFx3D.bloomThreshold = num(p, "Bloom Threshold", 0.7f);
 		PostFx3D.bloomRadius = num(p, "Bloom Radius", 1f);
+		PostFx3D.resetCamera();
+		PostFx3D.hdr = bool(p, "HDR", false);
+		PostFx3D.exposure = num(p, "Exposure", 1f);
+		PostFx3D.screenReflections = num(p, "Screen Reflections", 1f);
+		PostFx3D.fogDensity = num(p, "Height Fog", 0f);
+		PostFx3D.fogHeight = num(p, "Fog Height", 0f);
+		PostFx3D.lightShafts = num(p, "Light Shafts", 0f);
+		PostFx3D.depthOfField = num(p, "Depth Of Field", 0f);
+		PostFx3D.focusDistance = num(p, "Focus Distance", 0f);
+		PostFx3D.motionBlur = num(p, "Motion Blur", 0f);
+		PostFx3D.lensFlare = num(p, "Lens Flare", 0f);
 		for (String part : postParams.split(";")) {
 			int eq = part.indexOf('=');
 			if (eq <= 0) continue;
@@ -477,6 +510,17 @@ public class World3D implements Disposable {
 
 	private final Vector3 tmp = new Vector3(), tmp2 = new Vector3();
 
+	/** The lighting of the sky picture, built when the picture changes; null when the sky is not a picture (or it failed). */
+	private SkyIbl.Result skyLight() {
+		if (!skyLighting || !"IMAGE".equals(skyMode) || skyImage == null || skyImage.length() == 0) return null;
+		if (skyIbl != null && skyImage.equals(skyIbl.key)) return skyIbl;
+		if (skyImage.equals(skyIblFailed)) return null;
+		if (skyIbl != null) skyIbl.dispose();
+		skyIbl = SkyIbl.build(skyImage);
+		if (skyIbl == null) skyIblFailed = skyImage;
+		return skyIbl;
+	}
+
 	private void buildEnvironment() {
 		env.clear();
 		float ai = ambientIntensity * (Shaders3D.UNLIT.equals(renderMode) ? 1 : 1);
@@ -485,7 +529,25 @@ public class World3D implements Disposable {
 		Shaders3D.fogNear = fogEnabled ? fogNear : 1e6f;
 		Shaders3D.fogFar = fogEnabled ? fogFar : 1e7f;
 		boolean pbr = Shaders3D.PBR.equals(renderMode);
-		if (pbr && iblDiffuse != null) {
+		SkyIbl.Result sky = pbr ? skyLight() : null;
+		if (sky != null && sunFromSky && sky.sunStrength > 1.6f) {
+			// the sun's side from the picture; kept at least 18 degrees high so the shadows stay short enough to read
+			sunDir.set(sky.toSun).scl(-1f);
+			float minY = 0.309f;
+			if (-sunDir.y < minY) {
+				float h = (float) Math.sqrt(sunDir.x * sunDir.x + sunDir.z * sunDir.z);
+				float k = h < 1e-4f ? 0f : (float) Math.sqrt(1f - minY * minY) / h;
+				sunDir.set(sunDir.x * k, -minY, sunDir.z * k);
+			}
+		}
+		if (sky != null) {
+			// the sky picture lights the scene: its colors, not the ambient color (Ambient Intensity scales it)
+			env.set(PBRCubemapAttribute.createDiffuseEnv(sky.diffuse));
+			env.set(PBRCubemapAttribute.createSpecularEnv(sky.specular));
+			env.set(new ColorAttribute(ColorAttribute.AmbientLight, ai, ai, ai, 1f));
+			if (brdfLut != null) env.set(new PBRTextureAttribute(PBRTextureAttribute.BRDFLUTTexture, brdfLut));
+			env.set(new PBRFloatAttribute(PBRFloatAttribute.ShadowBias, 1f / 255f));
+		} else if (pbr && iblDiffuse != null) {
 			env.set(iblDiffuse);
 			env.set(iblSpecular);
 			if (brdfLut != null) env.set(new PBRTextureAttribute(PBRTextureAttribute.BRDFLUTTexture, brdfLut));
@@ -571,6 +633,13 @@ public class World3D implements Disposable {
 	 * The scaled picture's frame buffer. libGDX gives it a 16-bit depth buffer: surfaces a few centimeters apart (a road on
 	 * the grass) flickered into blocks at 20 m. A 24-bit depth render buffer is used when the GPU has one.
 	 */
+	/** The main picture's depth as a texture (for the camera effects), when the GPU has one. */
+	private Texture depthTex;
+	private boolean fboHdr, fboDepth, fboWantHdr, fboWantDepth;
+	private Target3D target;
+	private final com.badlogic.gdx.math.Matrix4 lastViewProj = new com.badlogic.gdx.math.Matrix4();
+	private boolean lastViewProjSet;
+
 	private static FrameBuffer newFrameBuffer(int fw, int fh) {
 		try {
 			com.badlogic.gdx.graphics.glutils.FrameBuffer.FrameBufferBuilder b = new com.badlogic.gdx.graphics.glutils.FrameBuffer.FrameBufferBuilder(fw, fh);
@@ -662,7 +731,25 @@ public class World3D implements Disposable {
 			visible.add(o);
 		}
 		buildEnvironment();
+		if (main) {
+			findContacts(cam);
+			try {
+				Bake3D.apply(this, objects, bakeSceneName(), bakedLighting);
+			} catch (Throwable t) {
+				Gdx.app.error("Star2D-3D", "baked lighting: " + t);
+			}
+		}
+		if (main && Shaders3D.PBR.equals(renderMode) && !Quality3D.LOW.equals(Quality3D.level)) {
+			try {
+				probes.update(objects, visible);
+			} catch (Throwable t) {
+				Gdx.app.error("Star2D-3D", "reflection probes: " + t);
+				SafeBatch.reset(batch);
+				SafeBatch.reset(unlitBatch);
+			}
+		}
 		// shadows (main picture only: the shadow pass binds its own frame buffer)
+		boolean csmOn = false;
 		if (main && useShadows() && shadowLight != null && visible.size > 0) {
 			Vector3 center = tmp2.set(cam.direction).scl(shadowDistance * 0.4f).add(cam.position);
 			snapShadowCenter(center);
@@ -671,38 +758,87 @@ public class World3D implements Disposable {
 			Shaders3D.shadowTexel = Math.max(10f, shadowDistance) / shadowSizeNow;
 			Shaders3D.shadowRange = Math.max(10f, shadowDistance) * 3f - 0.1f;
 			Shaders3D.shadowDir.set(sunDir).nor();
-			shadowLight.begin();
-			shadowBatch.begin(shadowLight.getCamera());
-			try {
-				for (int i = 0; i < objects.size; i++) {
-					Object3D o = objects.get(i);
-					if (o.terrain != null && o.terrain.foliage != null && o.isVisible() && o.instance != null)
-						o.terrain.foliage.renderShadows(shadowBatch, shadowLight.getCamera(), center, shadowDistance, o);
-					if (!o.isVisible() || o.instance == null || !o.def.Cast_Shadows || o.water != null || o.def.Opacity <= 0.5f) continue;
-					if (!editor && Gdx.graphics.getFrameId() - o.batchedFrame <= 2) continue;
-					if (o.position.dst(center) - o.radius > shadowDistance) continue;
-					if (o.terrain != null) o.terrain.cull(shadowLight.getCamera(), o.instance, o.transform, o.scale);
-					shadowBatch.render(o.instance);
-				}
-				shadowBatch.end();
-			} catch (Throwable t) {
-				Gdx.app.error("Star2D-3D", "shadows: " + t);
+			// cascades (PBR, large scenes): sharp shadows near the camera and shadows far away too
+			csmOn = cascadedShadows && Shaders3D.PBR.equals(renderMode) && cam instanceof PerspectiveCamera && !editor;
+			if (csmOn) {
 				try {
-					shadowBatch.getRenderContext().end();
-				} catch (Throwable ignored) {
+					if (csm == null) csm = new net.mgsx.gltf.scene3d.scene.CascadeShadowMap(2);
+					PerspectiveCamera pc = (PerspectiveCamera) cam;
+					csmCam.fieldOfView = pc.fieldOfView;
+					csmCam.viewportWidth = pc.viewportWidth;
+					csmCam.viewportHeight = pc.viewportHeight;
+					csmCam.position.set(pc.position);
+					csmCam.direction.set(pc.direction);
+					csmCam.up.set(pc.up);
+					csmCam.near = pc.near;
+					csmCam.far = Math.min(pc.far, Math.max(60f, shadowDistance * 4f));
+					csmCam.update();
+					csm.setCascades(csmCam, shadowLight, 0f, 4f);
+				} catch (Throwable t) {
+					Gdx.app.error("Star2D-3D", "cascaded shadows: " + t);
+					cascadedShadows = false;
+					csmOn = false;
 				}
-				SafeBatch.reset(shadowBatch);
 			}
-			shadowLight.end();
+			renderShadowCasters(shadowLight, center, csmOn ? csmCam.far : shadowDistance);
+			if (csmOn) for (DirectionalShadowLight l : csm.lights) renderShadowCasters(l, l.getCenter(tmp4), csmCam.far);
 		}
-		boolean useFbo = main && !editor && !fboFailed && (Quality3D.renderScale < 0.999f || ((!"NONE".equals(postEffect) || PostFx3D.grading() || PostFx3D.bloomOn()) && Quality3D.postEffects));
+		if (csmOn) {
+			env.set(csm.attribute);
+		} else {
+			env.remove(net.mgsx.gltf.scene3d.attributes.CascadeShadowMapAttribute.Type);
+		}
+		// glass: the picture behind see-through materials (sky + solid elements), read by their shader
+		if (main && Shaders3D.PBR.equals(renderMode) && Quality3D.postEffects && cam instanceof PerspectiveCamera) {
+			boolean glass = false;
+			for (int i = 0; i < visible.size && !glass; i++) glass = Surface3D.hasTransmission(visible.get(i).instance);
+			if (glass) drawGlassSource(cam, w, h);
+		}
+		// realistic camera: HDR light, screen reflections, fog, light shafts, depth of field, motion blur, lens flare (game only)
+		boolean ssrHere = false;
+		if (main && !editor && PostFx3D.screenReflections > 0f && Shaders3D.PBR.equals(renderMode))
+			for (int i = 0; i < visible.size && !ssrHere; i++) {
+				ModelInstance vi = visible.get(i).instance;
+				for (com.badlogic.gdx.graphics.g3d.Material m : vi.materials) if (m.has(Surface3D.ScreenReflect.Type)) { ssrHere = true; break; }
+			}
+		boolean camFx = main && !editor && Quality3D.postEffects && !Quality3D.LOW.equals(Quality3D.level);
+		boolean wantDepth = camFx && PostFx3D.needsDepth(ssrHere);
+		boolean wantHdr = camFx && PostFx3D.hdr;
+		boolean useFbo = main && !editor && !fboFailed && (Quality3D.renderScale < 0.999f || wantDepth || wantHdr
+				|| ((!"NONE".equals(postEffect) || PostFx3D.grading() || PostFx3D.bloomOn()) && Quality3D.postEffects));
 		int fw = w, fh = h;
 		if (useFbo) {
 			fw = Math.max(16, (int) (w * Quality3D.renderScale));
 			fh = Math.max(16, (int) (h * Quality3D.renderScale));
-			if (fbo == null || fbo.getWidth() != fw || fbo.getHeight() != fh) {
+			if (wantDepth || wantHdr) {
+				// the camera effects: HDR color and depth texture (plain GL, works on OpenGL ES 2 too)
+				if (target == null || target.getWidth() != fw || target.getHeight() != fh || wantHdr != fboWantHdr || wantDepth != fboWantDepth) {
+					if (target != null) target.dispose();
+					target = null;
+					fboWantHdr = wantHdr;
+					fboWantDepth = wantDepth;
+					try {
+						target = Target3D.create(fw, fh, wantHdr, true, wantDepth);
+					} catch (Throwable t) {
+						Gdx.app.error("Star2D-3D", "camera buffer: " + t);
+						target = null;
+					}
+				}
+				if (target != null) {
+					if (fbo != null) { fbo.dispose(); fbo = null; }
+					fboHdr = target.hdr;
+					depthTex = target.getDepthTexture();
+					fboDepth = depthTex != null;
+				}
+			} else if (target != null) {
+				target.dispose();
+				target = null;
+			}
+			if (target == null && (fbo == null || fbo.getWidth() != fw || fbo.getHeight() != fh)) {
 				if (fbo != null) fbo.dispose();
 				fbo = null;
+				fboHdr = fboDepth = false;
+				depthTex = null;
 				try {
 					fbo = newFrameBuffer(fw, fh);
 					fbo.getColorBufferTexture().setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear);
@@ -713,7 +849,8 @@ public class World3D implements Disposable {
 					fbo = null;
 				}
 			}
-			if (fbo == null) {
+			if (target != null) target.begin();
+			else if (fbo == null) {
 				useFbo = false;
 				fw = w;
 				fh = h;
@@ -779,10 +916,19 @@ public class World3D implements Disposable {
 			Gdx.app.error("Star2D-3D", "shapes: " + t);
 		}
 		if (useFbo) {
-			fbo.end();
+			Texture pic;
+			if (target != null) {
+				target.end();
+				pic = target.getColorBufferTexture();
+			} else {
+				fbo.end();
+				fboHdr = fboDepth = false;
+				pic = fbo.getColorBufferTexture();
+			}
 			if (post == null) post = new PostFx3D();
 			Gdx.gl.glViewport(0, 0, w, h);
-			post.draw(fbo.getColorBufferTexture(), Quality3D.postEffects ? postEffect : "NONE", postParams, w, h);
+			cameraFrame(cam, fw, fh, ssrHere);
+			post.draw(pic, Quality3D.postEffects ? postEffect : "NONE", postParams, w, h);
 		} else if (main && editor && PostFx3D.bloomOn() && Quality3D.postEffects) {
 			// the editor keeps drawing on the screen (its grid and handles need the depth of the scene): the glow is added on top
 			if (post == null) post = new PostFx3D();
@@ -917,6 +1063,186 @@ public class World3D implements Disposable {
 	}
 
 	private final Color tmpColor = new Color();
+
+	/** What the camera effects need to know about this picture: depth, matrices, the sun on screen. */
+	private void cameraFrame(Camera cam, int fw, int fh, boolean ssrHere) {
+		PostFx3D p = post;
+		p.depth = fboDepth ? depthTex : null;
+		p.hdrPicture = fboHdr;
+		p.ssrInPicture = ssrHere;
+		p.proj.set(cam.projection);
+		p.invProj.set(cam.projection).inv();
+		p.invView.set(cam.view).inv();
+		p.prevViewProj.set(lastViewProjSet ? lastViewProj : cam.combined);
+		lastViewProj.set(cam.combined);
+		lastViewProjSet = true;
+		p.near = cam.near;
+		p.far = cam.far;
+		// toward the sun, in view space and on screen
+		Vector3 toSun = tmp2.set(sunDir).scl(-1).nor();
+		p.sunView.set(toSun).mul(new com.badlogic.gdx.math.Matrix3().set(cam.view)).nor();
+		float s = sunEnabled ? sunIntensity : 0f;
+		p.sunColor.set(sunColor.r * s, sunColor.g * s, sunColor.b * s, 1f);
+		p.fogColor.set(fogColor);
+		p.sunOn = 0f;
+		if (sunEnabled && cam.direction.dot(toSun) > 0.05f) {
+			Vector3 sp = tmp.set(cam.position).mulAdd(toSun, Math.max(cam.near * 2f, cam.far * 0.9f));
+			cam.project(sp, 0, 0, 1, 1);
+			if (sp.z < 1f) {
+				p.sunU = sp.x;
+				p.sunV = sp.y;
+				float edge = Math.min(Math.min(sp.x + 0.25f, 1.25f - sp.x), Math.min(sp.y + 0.25f, 1.25f - sp.y));
+				p.sunOn = Math.max(0f, Math.min(1f, edge * 4f));
+			}
+		}
+	}
+
+	// ------------------------------------------------------------------ glass
+
+	private FrameBuffer glassFbo;
+	private boolean glassFailed;
+	private final Array<Object3D> solid = new Array<Object3D>();
+
+	private static int pot(int v, int max) {
+		int p = 64;
+		while (p < v && p < max) p <<= 1;
+		return p;
+	}
+
+	final Probes3D probes = new Probes3D(this);
+
+	/** Takes the pictures of the reflection probes again (after lights or big elements changed). */
+	public void refreshProbes() {
+		probes.refresh();
+	}
+
+	/** One side of a reflection probe's picture: the sky and the elements around it. */
+	void drawProbeView(Camera cam, Array<Object3D> list, int size) {
+		boolean unlitScene = Shaders3D.UNLIT.equals(renderMode);
+		Gdx.gl.glClearColor(skyBottom.r, skyBottom.g, skyBottom.b, 1f);
+		Gdx.gl.glDepthMask(true);
+		Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT | GL20.GL_DEPTH_BUFFER_BIT);
+		drawSky(cam, size, size);
+		solid.clear();
+		for (Object3D o : list) if (cam.frustum.sphereInFrustum(o.center(tmp3), o.radius)) solid.add(o);
+		try {
+			drawList(batch, cam, solid, false, unlitScene);
+			drawList(unlitBatch, cam, solid, true, unlitScene);
+		} catch (Throwable t) {
+			SafeBatch.reset(batch);
+			SafeBatch.reset(unlitBatch);
+		}
+		solid.clear();
+	}
+
+	/** Scene setting "Cascaded Shadows": three shadow pictures (near, middle, far) on the PBR render mode. */
+	public boolean cascadedShadows;
+	private net.mgsx.gltf.scene3d.scene.CascadeShadowMap csm;
+	private final PerspectiveCamera csmCam = new PerspectiveCamera();
+	private final Vector3 tmp4 = new Vector3();
+
+	/** Draws the elements that cast shadows into one shadow picture. */
+	private void renderShadowCasters(DirectionalShadowLight light, Vector3 center, float dist) {
+		light.begin();
+		shadowBatch.begin(light.getCamera());
+		try {
+			for (int i = 0; i < objects.size; i++) {
+				Object3D o = objects.get(i);
+				if (o.terrain != null && o.terrain.foliage != null && o.isVisible() && o.instance != null)
+					o.terrain.foliage.renderShadows(shadowBatch, light.getCamera(), center, dist, o);
+				if (!o.isVisible() || o.instance == null || !o.def.Cast_Shadows || o.water != null || o.def.Opacity <= 0.5f) continue;
+				if (!editor && Gdx.graphics.getFrameId() - o.batchedFrame <= 2) continue;
+				if (o.position.dst(center) - o.radius > dist) continue;
+				if (o.terrain != null) o.terrain.cull(light.getCamera(), o.instance, o.transform, o.scale);
+				shadowBatch.render(o.instance);
+			}
+			shadowBatch.end();
+		} catch (Throwable t) {
+			Gdx.app.error("Star2D-3D", "shadows: " + t);
+			try {
+				shadowBatch.getRenderContext().end();
+			} catch (Throwable ignored) {
+			}
+			SafeBatch.reset(shadowBatch);
+		}
+		light.end();
+	}
+
+	private final Vector3 tmp3 = new Vector3();
+	private final Vector3 contactTmp = new Vector3();
+	private final float[] contactDist = new float[8];
+
+	/** The soft dark ground under the nearest visible objects that cast shadows (cars, characters, props; not floors or big buildings). */
+	private void findContacts(Camera cam) {
+		int n = 0;
+		if (Shaders3D.contactShadows)
+			for (int i = 0; i < visible.size; i++) {
+				Object3D o = visible.get(i);
+				if (!o.def.Cast_Shadows || o.water != null || o.terrain != null || o.def.Opacity <= 0.5f) continue;
+				com.badlogic.gdx.math.collision.BoundingBox b = o.localBounds();
+				float sx = Math.abs(o.scale.x), sy = Math.abs(o.scale.y), sz = Math.abs(o.scale.z);
+				float hh = b.getHeight() * sy * 0.5f, r = Math.max(b.getWidth() * sx, b.getDepth() * sz) * 0.62f;
+				if (hh < 0.04f || r > 8f || r < 0.05f) continue;
+				o.center(contactTmp);
+				float d = contactTmp.dst2(cam.position);
+				int slot = n;
+				if (n == 8) {
+					slot = -1;
+					for (int k = 0; k < 8; k++) if (contactDist[k] > d && (slot < 0 || contactDist[k] > contactDist[slot])) slot = k;
+					if (slot < 0) continue;
+				} else n++;
+				contactDist[slot] = d;
+				float[] c = Shaders3D.contacts;
+				c[slot * 4] = contactTmp.x;
+				c[slot * 4 + 1] = contactTmp.z;
+				c[slot * 4 + 2] = r;
+				c[slot * 4 + 3] = contactTmp.y - hh;
+			}
+		Shaders3D.contactCount = n;
+	}
+
+	/** Draws the sky and the solid elements into a small picture (power of two: blurred levels for frosted glass). */
+	private void drawGlassSource(Camera cam, int w, int h) {
+		if (glassFailed) return;
+		int tw = pot(w / 2, 1024), th = pot(h / 2, 512);
+		try {
+			if (glassFbo == null || glassFbo.getWidth() != tw || glassFbo.getHeight() != th) {
+				if (glassFbo != null) glassFbo.dispose();
+				glassFbo = new FrameBuffer(Pixmap.Format.RGBA8888, tw, th, true);
+			}
+		} catch (Throwable t) {
+			Gdx.app.error("Star2D-3D", "glass buffer: " + t);
+			glassFailed = true;
+			glassFbo = null;
+			return;
+		}
+		solid.clear();
+		for (Object3D o : visible) if (!Surface3D.hasTransmission(o.instance)) solid.add(o);
+		boolean unlitScene = Shaders3D.UNLIT.equals(renderMode);
+		glassFbo.begin();
+		try {
+			Gdx.gl.glClearColor(skyBottom.r, skyBottom.g, skyBottom.b, 1f);
+			Gdx.gl.glDepthMask(true);
+			Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT | GL20.GL_DEPTH_BUFFER_BIT);
+			drawSky(cam, tw, th);
+			try {
+				drawList(batch, cam, solid, false, unlitScene);
+				drawList(unlitBatch, cam, solid, true, unlitScene);
+			} catch (Throwable t) {
+				SafeBatch.reset(batch);
+				SafeBatch.reset(unlitBatch);
+			}
+		} finally {
+			glassFbo.end();
+		}
+		Texture t = glassFbo.getColorBufferTexture();
+		t.bind();
+		Gdx.gl.glGenerateMipmap(GL20.GL_TEXTURE_2D);
+		t.setFilter(Texture.TextureFilter.MipMapLinearLinear, Texture.TextureFilter.Linear);
+		env.set(new PBRTextureAttribute(PBRTextureAttribute.TransmissionSourceTexture, t));
+		envNoShadow.set(new PBRTextureAttribute(PBRTextureAttribute.TransmissionSourceTexture, t));
+		solid.clear();
+	}
 
 	// ------------------------------------------------------------------ picking
 
@@ -1148,6 +1474,8 @@ public class World3D implements Disposable {
 	}
 
 	public void dispose() {
+		if (csm != null) csm.dispose();
+		probes.dispose();
 		Draw3D.dispose(this);
 		Canvas3D.disposeAll();
 		Batch3D.dispose(this);
@@ -1167,8 +1495,14 @@ public class World3D implements Disposable {
 		if (shadowLight != null) shadowLight.dispose();
 		if (shapes != null) shapes.dispose();
 		if (fbo != null) fbo.dispose();
+		if (glassFbo != null) glassFbo.dispose();
+		glassFbo = null;
+		if (target != null) target.dispose();
+		target = null;
 		if (post != null) post.dispose();
 		if (brdfLut != null) brdfLut.dispose();
+		if (skyIbl != null) skyIbl.dispose();
+		skyIbl = null;
 		disposeCubemap(iblDiffuse);
 		disposeCubemap(iblSpecular);
 		iblDiffuse = iblSpecular = null;

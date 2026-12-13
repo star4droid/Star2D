@@ -74,6 +74,7 @@ public class AddItemPanel implements PanelHost.Panel {
             {"s3_particles", "Particle effect", "Particle", "Fire, smoke, magic, rain... in 3D (.p3d files).", "مؤثرات ثلاثية الأبعاد: نار، دخان، سحر، مطر... (ملفات ‎.p3d).", "OBJ3D", "PARTICLES"},
             {"s3_world", "World", "Terrain", "A world made in World Builder: land, trees, houses, water. Shown as it is; edit it in World Builder.", "عالم مصنوع في World Builder: أرض وأشجار وبيوت وماء. يظهر كما هو، وتعدّله في World Builder.", "OBJ3D", "WORLD"},
             {"s3_empty", "Empty", "Cube", "Invisible point: parent, spawn point, target.", "نقطة غير مرئية: أب، نقطة ظهور، هدف.", "OBJ3D", "EMPTY"},
+            {"s3_probe", "Reflection probe", "Sphere", "Put it in the middle of a room: shiny things around it reflect the room, not the sky.", "ضعه في وسط غرفة: الأشياء اللامعة حوله تعكس الغرفة لا السماء.", "OBJ3D", "PROBE"},
     };
     private static final String[][] LIGHTS_3D = {
             {"s3_point", "Point light", "LIGHT3D", "Bulb: lights all around it.", "مصباح: يضيء ما حوله.", "LIGHT3D", "POINT"},

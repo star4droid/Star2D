@@ -161,6 +161,7 @@ public class StageImp extends ApplicationAdapter {
 		    project = new Project(Gdx.files.getExternalStoragePath());
 		initDone = true;
 		if(spriteSheetLoader!=null&&assetLoader!=null&&!isMain()){
+			applyPhysicsConfig();
 			onCreate();
 			if(sceneScript!=null)
 			sceneScript.onCreate();
@@ -195,6 +196,7 @@ public class StageImp extends ApplicationAdapter {
 			loadComplete = true;
 			onCreateCalled = true;
 			if(assetLoader.isFinished()){
+		    	applyPhysicsConfig();
 		    	onCreate();
 			if(sceneScript!=null)
 				sceneScript.onCreate();
@@ -521,6 +523,22 @@ public class StageImp extends ApplicationAdapter {
 	public void onCreate(){
 		
 	}
+
+	/**
+	 * Real-time physics for 2D scenes made since this version: their config has "Physics Steps" (1) and "Gravity Strength" (px/s^2 down),
+	 * written by the default scene.json. So a new scene works right even without the setWorldGravity block (speeds in px/s are true px/s).
+	 * Scenes without these keys (older projects) keep the old behavior: 6 steps per frame and the default gravity. Runs before OnCreate,
+	 * so setWorldGravity / setGravity / setSteps in OnCreate still win.
+	 */
+	private void applyPhysicsConfig(){
+		try {
+			if(propertySet==null || is3D()) return;
+			Object st = propertySet.get("Physics Steps");
+			if(st!=null && !String.valueOf(st).trim().isEmpty()) setSteps(Math.round(Float.parseFloat(String.valueOf(st).trim())));
+			Object g = propertySet.get("Gravity Strength");
+			if(g!=null && !String.valueOf(g).trim().isEmpty()) setGravity(0f, -Float.parseFloat(String.valueOf(g).trim()) * WORLD_SCALE);
+		} catch(Exception ignored){}
+	}
 	
 	public void setupLight(){
 		if(!(rayHandler==null||propertySet==null)){
@@ -594,6 +612,7 @@ public class StageImp extends ApplicationAdapter {
 		Gdx.gl.glClearColor(bg.r,bg.g,bg.b,bg.a);
 		Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT);
 		if(loadComplete&&(!onCreateCalled)){
+			applyPhysicsConfig();
 			onCreate();
 			if(sceneScript!=null)
 				sceneScript.onCreate();

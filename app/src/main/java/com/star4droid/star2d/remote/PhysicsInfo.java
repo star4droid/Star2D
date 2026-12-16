@@ -113,13 +113,29 @@ final class PhysicsInfo {
                 if (sm.find()) steps1 = sm.group(1).equals("1");
             } catch (Exception ignored) {
             }
+            // scenes made since "Physics Steps" exists run real-time physics from their config (see StageImp.applyPhysicsConfig)
+            boolean cfgReal = false;
+            try {
+                FileHandle cf = Gdx.files.absolute(p.getConfig(scene));
+                if (cf.exists()) {
+                    com.google.gson.JsonObject co = com.google.gson.JsonParser.parseString(cf.readString()).getAsJsonObject();
+                    if (co.has("Physics Steps") && "1".equals(co.get("Physics Steps").getAsString().trim())) {
+                        cfgReal = true;
+                        if (!found && gravity[0] <= 0 && co.has("Gravity Strength")) {
+                            gravity[0] = Double.parseDouble(co.get("Gravity Strength").getAsString().trim());
+                            gsrc[0] = "scene config (Gravity Strength)";
+                        }
+                    }
+                }
+            } catch (Exception ignored) {
+            }
             if (gravity[0] <= 0) {
                 gravity[0] = 800;
                 gsrc[0] = found ? "default 800" : "default 800 (this scene has NO setWorldGravity in OnCreate: add it first, see warning)";
             }
-            if (!found && !"argument".equals(gsrc[0]))
+            if (!found && !cfgReal && !"argument".equals(gsrc[0]))
                 out.addProperty("warning", "No setWorldGravity block in OnCreate of '" + scene + "'. Without it the engine runs 6 physics steps per frame (6x real speed) and the numbers below do NOT apply. Add events {scene OnCreate: setWorldGravity strength 800} as the FIRST block (0 for top-down).");
-            else if (found && !steps1 && !"argument".equals(gsrc[0]))
+            else if (found && !steps1 && !cfgReal && !"argument".equals(gsrc[0]))
                 out.addProperty("warning", "OnCreate sets gravity but not 1 physics step per frame: use the setWorldGravity block (it does both).");
             if (!element.isEmpty()) {
                 try {

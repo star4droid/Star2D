@@ -154,7 +154,7 @@ public class GroupItem extends Actor implements PlayerItem {
 	@Override
 	public PlayerItem getClone(String newName) {
 		GroupDef newDef = groupDef.getClone(newName);
-		GroupItem item = new GroupItem(stage).setElementEvent(elementEvent).setDef(newDef);
+		GroupItem item = new GroupItem(stage).setElementEvent(com.star4droid.star2d.ElementDefs.ElementEventAdapter.copyOf(elementEvent)).setDef(newDef);
 		if(getScript()!=null){
 			try {
 				ItemScript script = (ItemScript)(getScript().getClass().getConstructor(PlayerItem.class).newInstance(item));

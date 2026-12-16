@@ -107,7 +107,10 @@ public class AiPanel implements PanelHost.Panel {
         modelChip.setPadding(Ui.dp(c, 10), Ui.dp(c, 5), Ui.dp(c, 10), Ui.dp(c, 5));
         modelChip.setBackground(Ui.ripple(Ui.SURFACE_3, Ui.dp(c, 14)));
         modelChip.setMaxLines(1);
-        modelChip.setOnClickListener(v -> pickModel(c, null));
+        modelChip.setOnClickListener(v -> {
+            if (!client().onPlan() && !AiClient.isEndpoint(client().provider())) showSettings();
+            else pickModel(c, null);
+        });
         top.addView(modelChip, new LinearLayout.LayoutParams(0, -2, 1));
         SwitchCompat ctx = new SwitchCompat(c);
         ctx.setText(Tr.t("ui_ai_context", "Project"));
@@ -218,6 +221,7 @@ public class AiPanel implements PanelHost.Panel {
             lp.gravity = Gravity.END;
             lp.setMargins(Ui.dp(c, 40), Ui.dp(c, 8), 0, 0);
             wrap.addView(bubble, lp);
+            wrap.addView(messageActions(c, m, true));
         } else if (tool) {
             TextView t = Ui.text(c, "🔧 " + firstLine(m.text), 12, Ui.TEXT_3);
             t.setOnClickListener(v -> Dialogs.longText(c, "Tool result", m.text));
@@ -233,6 +237,7 @@ public class AiPanel implements PanelHost.Panel {
             for (JsonElement e : actions) if (e.isJsonObject() && !AiActions.isReadOnly(e.getAsJsonObject())) changes.add(e.getAsJsonObject());
             if (!changes.isEmpty()) wrap.addView(actionCard(c, changes));
             bubble.setOnLongClickListener(v -> { Dialogs.copy(c, m.text); return true; });
+            wrap.addView(messageActions(c, m, false));
         }
         messagesBox.addView(wrap);
         return wrap;
@@ -295,6 +300,53 @@ public class AiPanel implements PanelHost.Panel {
         return card;
     }
 
+    /** Resend, delete and copy under a message. */
+    private View messageActions(Context c, Message m, boolean user) {
+        boolean ar = Ui.isRtl(c);
+        LinearLayout row = Ui.row(c);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.addView(smallIcon(c, R.drawable.ic_s2_refresh, ar ? "إعادة إرسال" : "Resend", v -> resend(m)));
+        row.addView(smallIcon(c, R.drawable.ic_s2_delete, ar ? "حذف" : "Delete", v -> deleteMessage(m)));
+        row.addView(smallIcon(c, R.drawable.ic_s2_copy, ar ? "نسخ" : "Copy", v -> Dialogs.copy(c, m.text)));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
+        lp.gravity = user ? Gravity.END : Gravity.START;
+        lp.topMargin = Ui.dp(c, 2);
+        row.setLayoutParams(lp);
+        return row;
+    }
+
+    /**
+     * Sends the request of this message again. Everything after it is deleted first.
+     * On a user message: that message is sent again. On a reply: the request it answered is sent again (a new reply).
+     */
+    private void resend(Message m) {
+        Context c = shell.activity();
+        if (busy) { Ui.toast(c, Ui.isRtl(c) ? "انتظر حتى ينتهي الرد" : "Wait for the reply to finish"); return; }
+        int i = session.messages.indexOf(m);
+        if (i < 0) return;
+        int from = i;
+        if (!m.role.equals("user")) {
+            from = -1;
+            for (int j = i - 1; j >= 0; j--) if (!session.messages.get(j).role.equals("assistant")) { from = j; break; }
+            if (from < 0) return;
+        }
+        Message req = session.messages.get(from);
+        while (session.messages.size() > from) session.messages.remove(session.messages.size() - 1);
+        persist();
+        renderAll();
+        autoRounds = 0;
+        send(req.text, req.role.equals("user"), false);
+    }
+
+    private void deleteMessage(Message m) {
+        Context c = shell.activity();
+        if (busy) { Ui.toast(c, Ui.isRtl(c) ? "انتظر حتى ينتهي الرد" : "Wait for the reply to finish"); return; }
+        if (!session.messages.remove(m)) return;
+        if (session.messages.isEmpty()) session.title = "";
+        persist();
+        renderAll();
+    }
+
     private void scrollDown() {
         if (scroll != null) scroll.post(() -> scroll.fullScroll(View.FOCUS_DOWN));
     }
@@ -315,6 +367,11 @@ public class AiPanel implements PanelHost.Panel {
     }
 
     private void send(String text, boolean fromUser) {
+        send(text, fromUser, fromUser);
+    }
+
+    /** clearInput: empty the typing box (not when a message is sent again, it may hold a draft). */
+    private void send(String text, boolean fromUser, boolean clearInput) {
         if (text.trim().isEmpty() || busy) return;
         Context c = shell.activity();
         AiClient.Provider p = client().provider();
@@ -324,11 +381,11 @@ public class AiPanel implements PanelHost.Panel {
             return;
         }
         if (!client().onPlan() && client().model().isEmpty()) {
-            pickModel(c, () -> send(text, fromUser));
+            autoModel(c, () -> send(text, fromUser, clearInput));
             return;
         }
         if (fromUser) {
-            input.setText("");
+            if (clearInput) input.setText("");
             autoRounds = 0;
         }
         Message um = new Message(fromUser ? "user" : "tool", text);
@@ -500,7 +557,20 @@ public class AiPanel implements PanelHost.Panel {
 
     private void persist() {
         File f = historyFile();
-        if (f == null || session.messages.isEmpty()) return;
+        if (f == null) return;
+        if (session.messages.isEmpty()) {
+            // every message was deleted: the chat leaves the history too
+            if (session.id == null) return;
+            final String gone = session.id;
+            net.execute(() -> {
+                try {
+                    ArrayList<Session> all = loadHistory();
+                    for (int i = all.size() - 1; i >= 0; i--) if (gone.equals(all.get(i).id)) all.remove(i);
+                    com.star4droid.star2d.ui.blocks.BlockModel.write(f, new Gson().toJson(all));
+                } catch (Exception ignored) {}
+            });
+            return;
+        }
         session.time = System.currentTimeMillis();
         if (session.id == null) session.id = String.valueOf(session.time);
         net.execute(() -> {
@@ -544,6 +614,10 @@ public class AiPanel implements PanelHost.Panel {
     private void refreshModelChip() {
         if (modelChip == null) return;
         AiClient.Provider p = client().provider();
+        if (!AiClient.isEndpoint(p) && !client().onPlan()) {
+            modelChip.setText("✨ " + (Ui.isRtl(modelChip.getContext()) ? "أضف مفتاح API" : "Add an API key") + "  ▾");
+            return;
+        }
         String m = client().model();
         modelChip.setText("✨ " + p.name + " · " + (m.isEmpty() ? Tr.t("ui_choose_model", "choose a model") : m) + "  ▾");
     }
@@ -567,51 +641,76 @@ public class AiPanel implements PanelHost.Panel {
         LinearLayout col = Ui.column(c);
         col.setPadding(Ui.dp(c, 18), Ui.dp(c, 4), Ui.dp(c, 18), Ui.dp(c, 6));
 
-        col.addView(Ui.sectionLabel(c, ar ? "المزوّد" : "Provider"));
-        final String[] chosen = {p.getString("ai_provider", "openrouter")};
-        LinearLayout provBox = Ui.column(c);
-        col.addView(provBox);
-        TextView help = Ui.text(c, "", 12.5f, Ui.TEXT_3);
-        EditText key = Ui.input(c, "", "API key");
-        key.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
-        EditText base = Ui.input(c, p.getString("custom_base_url", ""), "https://api.example.com/v1");
-        TextView baseLabel = Ui.text(c, ar ? "رابط الخادم (Base URL)" : "Base URL", 12.5f, Ui.TEXT_2);
-        LinearLayout getKey = Ui.button(c, R.drawable.ic_s2_open_in_new, ar ? "احصل على مفتاح" : "Get a key", false, null);
-        Runnable[] refresh = new Runnable[1];
-        refresh[0] = () -> {
-            provBox.removeAllViews();
-            for (AiClient.Provider pr : AiClient.PROVIDERS) {
-                TextView t = Ui.text(c, (pr.id.equals(chosen[0]) ? "◉  " : "○  ") + pr.name, 14.5f, Ui.TEXT);
-                t.setPadding(Ui.dp(c, 8), Ui.dp(c, 9), Ui.dp(c, 8), Ui.dp(c, 9));
-                t.setBackground(pr.id.equals(chosen[0]) ? Ui.rounded(Ui.ACCENT_SOFT, Ui.dp(c, 8), Ui.ACCENT, 1) : Ui.ripple(0, Ui.dp(c, 8)));
-                t.setOnClickListener(v -> {
-                    p.edit().putString(pr.keyPref, key.getText().toString().trim()).apply();
-                    chosen[0] = pr.id;
-                    refresh[0].run();
-                });
-                provBox.addView(t, Ui.margins(Ui.matchWrap(), c, 0, 2, 0, 2));
+        // ---- the saved API keys: pick one (radio), edit, delete, add
+        col.addView(Ui.sectionLabel(c, ar ? "مفاتيح API" : "API keys"));
+        LinearLayout keysBox = Ui.column(c);
+        col.addView(keysBox, Ui.matchWrap());
+        Runnable[] fill = new Runnable[1];
+        fill[0] = () -> {
+            keysBox.removeAllViews();
+            List<AiClient.Provider> keys = client().endpoints();
+            String sel = client().providerId();
+            if (keys.isEmpty()) {
+                TextView none = Ui.text(c, ar ? "لا توجد مفاتيح بعد. أضف مفتاحاً للبدء (OpenRouter فيه موديلات مجانية)."
+                        : "No keys yet. Add one to start (OpenRouter has free models).", 12.5f, Ui.TEXT_3);
+                none.setPadding(0, Ui.dp(c, 4), 0, Ui.dp(c, 4));
+                keysBox.addView(none);
             }
-            AiClient.Provider pr = AiClient.provider(chosen[0]);
-            help.setText(pr.help);
-            key.setText(p.getString(pr.keyPref, ""));
-            key.setHint(pr.needsKey ? "API key" : "API key (optional)");
-            boolean custom = pr.id.equals("custom");
-            base.setVisibility(custom ? View.VISIBLE : View.GONE);
-            baseLabel.setVisibility(custom ? View.VISIBLE : View.GONE);
-            getKey.setVisibility(pr.keyUrl.isEmpty() ? View.GONE : View.VISIBLE);
-            getKey.setOnClickListener(v -> {
-                try { c.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(pr.keyUrl))); } catch (Exception ignored) {}
-            });
+            for (AiClient.Provider pr : keys) {
+                boolean on = pr.id.equals(sel);
+                LinearLayout row = Ui.row(c);
+                row.setGravity(Gravity.CENTER_VERTICAL);
+                row.setPadding(Ui.dp(c, 4), 0, Ui.dp(c, 2), 0);
+                row.setBackground(on ? Ui.rounded(Ui.ACCENT_SOFT, Ui.dp(c, 8), Ui.ACCENT, 1) : Ui.ripple(0, Ui.dp(c, 8)));
+                android.widget.RadioButton rb = new android.widget.RadioButton(c);
+                rb.setChecked(on);
+                rb.setClickable(false);
+                rb.setButtonTintList(android.content.res.ColorStateList.valueOf(on ? Ui.ACCENT : Ui.TEXT_3));
+                row.addView(rb);
+                LinearLayout texts = Ui.column(c);
+                TextView name = Ui.text(c, pr.name, 14.5f, Ui.TEXT);
+                name.setSingleLine(true);
+                name.setEllipsize(android.text.TextUtils.TruncateAt.END);
+                String model = client().model(pr);
+                TextView sub = Ui.text(c, (pr.kind.equals("custom") ? client().baseUrl(pr) : AiClient.kind(pr.kind).name)
+                        + (model.isEmpty() ? "" : "  ·  " + model), 11.5f, Ui.TEXT_3);
+                boolean trial = client().isTrial(pr);
+                sub.setSingleLine(true);
+                sub.setEllipsize(android.text.TextUtils.TruncateAt.END);
+                texts.addView(name);
+                texts.addView(sub);
+                if (trial) {
+                    TextView tr = Ui.text(c, ar ? "مفتاح تجريبي مجاني ومشترك: قد يصل لحدّه أحياناً. أضف مفتاحك الخاص لنتائج أفضل."
+                            : "Free shared trial key: it may hit its limit sometimes. Add your own key for the best results.", 11, 0xFF81C784);
+                    texts.addView(tr);
+                }
+                texts.setPadding(0, Ui.dp(c, 7), 0, Ui.dp(c, 7));
+                row.addView(texts, new LinearLayout.LayoutParams(0, -2, 1));
+                row.addView(smallIcon(c, R.drawable.ic_s2_edit, ar ? "تعديل" : "Edit", v -> editEndpoint(c, pr, id -> { fill[0].run(); refreshModelChip(); })));
+                row.addView(smallIcon(c, R.drawable.ic_s2_delete, ar ? "حذف" : "Delete", v ->
+                        com.star4droid.star2d.ui.Ui.fitDialog(new AlertDialog.Builder(c)
+                                .setMessage((ar ? "حذف المفتاح «" : "Delete the key \"") + pr.name + (ar ? "»؟" : "\"?"))
+                                .setPositiveButton(ar ? "حذف" : "Delete", (d, w) -> {
+                                    client().deleteEndpoint(pr.id);
+                                    fill[0].run();
+                                    refreshModelChip();
+                                })
+                                .setNegativeButton(Tr.t("cancel", "Cancel"), null)
+                                .show())));
+                row.setOnClickListener(v -> {
+                    client().select(pr.id);
+                    fill[0].run();
+                    refreshModelChip();
+                    if (client().model(pr).isEmpty()) autoModel(c, fill[0]); // first choice of this key: its FREE model
+                });
+                keysBox.addView(row, Ui.margins(Ui.matchWrap(), c, 0, 2, 0, 2));
+            }
         };
-        help.setPadding(0, Ui.dp(c, 6), 0, Ui.dp(c, 6));
-        col.addView(help);
-        col.addView(Ui.sectionLabel(c, ar ? "مفتاح API" : "API key"));
-        col.addView(key, Ui.matchWrap());
-        TextView privacy = Ui.text(c, ar ? "يُحفظ المفتاح على جهازك فقط ويُرسل للمزوّد مباشرة." : "Stored only on this device and sent directly to the provider.", 11.5f, Ui.TEXT_3);
-        col.addView(privacy);
-        col.addView(getKey, Ui.margins(new LinearLayout.LayoutParams(-2, Ui.dp(c, 36)), c, 0, 6, 0, 0));
-        col.addView(baseLabel);
-        col.addView(base, Ui.matchWrap());
+        fill[0].run();
+        LinearLayout add = Ui.button(c, R.drawable.ic_s2_add, ar ? "إضافة مفتاح" : "Add key", true,
+                v -> editEndpoint(c, null, id -> { client().select(id); fill[0].run(); refreshModelChip(); }));
+        col.addView(add, Ui.margins(new LinearLayout.LayoutParams(-2, Ui.dp(c, 38)), c, 0, 6, 0, 2));
+        col.addView(Ui.text(c, ar ? "تُحفظ المفاتيح على جهازك فقط وتُرسل للخادم مباشرة." : "Keys are stored only on this device and sent directly to the server.", 11.5f, Ui.TEXT_3));
 
         col.addView(Ui.sectionLabel(c, ar ? "الإبداع (Temperature)" : "Creativity (temperature)"));
         TextView tv = Ui.text(c, String.valueOf(p.getFloat("ai_temperature", 0.4f)), 13, Ui.TEXT_2);
@@ -619,7 +718,10 @@ public class AiPanel implements PanelHost.Panel {
         sb.setMax(10);
         sb.setProgress(Math.round(p.getFloat("ai_temperature", 0.4f) * 10));
         sb.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
-            @Override public void onProgressChanged(SeekBar s, int v, boolean u) { tv.setText(String.valueOf(v / 10f)); }
+            @Override public void onProgressChanged(SeekBar s, int v, boolean u) {
+                tv.setText(String.valueOf(v / 10f));
+                p.edit().putFloat("ai_temperature", v / 10f).apply();
+            }
             @Override public void onStartTrackingTouch(SeekBar s) {}
             @Override public void onStopTrackingTouch(SeekBar s) {}
         });
@@ -641,28 +743,149 @@ public class AiPanel implements PanelHost.Panel {
                 : "Orientation and frame, physics and jump numbers, z order, ready templates, buttons and icons. \u26A0 Adds about " + proTokens + " tokens to every request, so it may use more credit or not suit small free models. Turn it off if needed.", 12, Ui.TEXT_3);
         proHelp.setPadding(0, Ui.dp(c, 2), 0, Ui.dp(c, 4));
         col.addView(proHelp);
-        TextView how = Ui.text(c, ar ? "\nنصائح: اختر موديلاً قوياً في البرمجة. إذا ظهر خطأ 429 فهذا حد الاستخدام للموديل المجاني، جرّب موديلاً آخر أو انتظر قليلاً."
-                : "\nTips: pick a model that's good at coding. Error 429 means a free model's rate limit — try another model or wait a bit.", 12, Ui.TEXT_3);
+        TextView how = Ui.text(c, ar ? "\nنصائح: اختر موديلاً قوياً في البرمجة. إذا ظهر خطأ 429 فهذا حد الاستخدام للموديل المجاني، جرّب موديلاً آخر أو مفتاحاً آخر أو انتظر قليلاً."
+                : "\nTips: pick a model that's good at coding. Error 429 means a free model's rate limit: try another model or key, or wait a bit.", 12, Ui.TEXT_3);
         col.addView(how);
-        refresh[0].run();
 
         ScrollView sv = new ScrollView(c);
         sv.addView(col);
         com.star4droid.star2d.ui.Ui.fitDialog(new AlertDialog.Builder(c)
                 .setTitle(ar ? "إعدادات المساعد الذكي" : "AI assistant settings")
                 .setView(sv)
-                .setPositiveButton(ar ? "حفظ واختيار موديل" : "Save & pick model", (d, w) -> {
-                    AiClient.Provider pr = AiClient.provider(chosen[0]);
-                    p.edit().putString("ai_provider", chosen[0])
-                            .putString(pr.keyPref, key.getText().toString().trim())
-                            .putString("custom_base_url", base.getText().toString().trim())
-                            .putFloat("ai_temperature", sb.getProgress() / 10f)
-                            .apply();
+                .setPositiveButton(ar ? "تم" : "Done", (d, w) -> {
                     refreshModelChip();
-                    pickModel(c, null);
+                    if (!client().endpoints().isEmpty() && client().model().isEmpty()) autoModel(c, null);
                 })
+                .show());
+    }
+
+    /**
+     * No model chosen for the selected key: OpenRouter uses its Free Models Router, other endpoints the first model with
+     * "free" in its name; when there is none the model list opens. {@code then} runs once a model is set.
+     */
+    private void autoModel(Context c, Runnable then) {
+        AiClient.Provider p = client().provider();
+        new Thread(() -> {
+            String m = client().autoModel(p);
+            Ui.ui(() -> {
+                refreshModelChip();
+                if (!m.isEmpty()) { if (then != null) then.run(); }
+                else pickModel(c, then);
+            });
+        }, "ai-auto-model").start();
+    }
+
+    /** A small icon button (message actions, endpoint rows). */
+    private static ImageView smallIcon(Context c, int icon, String tip, View.OnClickListener l) {
+        ImageView b = Ui.iconButton(c, icon, tip, l);
+        int size = Ui.dp(c, 30), pad = Ui.dp(c, 6);
+        b.setLayoutParams(new LinearLayout.LayoutParams(size, size));
+        b.setPadding(pad, pad, pad, pad);
+        b.setImageTintList(android.content.res.ColorStateList.valueOf(Ui.TEXT_3));
+        b.setBackground(Ui.ripple(0, Ui.dp(c, 15)));
+        return b;
+    }
+
+    /** Add (pr null) or change a saved API key: name, endpoint (spinner, "Custom" shows a URL field), key; then save or save and choose a model. */
+    private void editEndpoint(Context c, AiClient.Provider pr, java.util.function.Consumer<String> done) {
+        boolean ar = Ui.isRtl(c);
+        JsonObject f = pr == null ? new JsonObject() : client().endpointFields(pr.id);
+        LinearLayout col = Ui.column(c);
+        col.setPadding(Ui.dp(c, 18), Ui.dp(c, 4), Ui.dp(c, 18), 0);
+        EditText name = Ui.input(c, pr == null ? "" : pr.name, ar ? "الاسم (مثلاً: حسابي الثاني)" : "Name (e.g. my second account)");
+        col.addView(Ui.sectionLabel(c, ar ? "الاسم" : "Name"));
+        col.addView(name, Ui.matchWrap());
+
+        // the endpoint: the built-in servers, "Custom" last
+        col.addView(Ui.sectionLabel(c, ar ? "الخادم (Endpoint)" : "Endpoint"));
+        final AiClient.Provider[] kinds = AiClient.PROVIDERS;
+        String[] labels = new String[kinds.length];
+        int sel = 0;
+        String curKind = pr == null ? "openrouter" : pr.kind;
+        for (int i = 0; i < kinds.length; i++) {
+            labels[i] = kinds[i].id.equals("custom") ? (ar ? "مخصص (متوافق مع OpenAI)" : "Custom (OpenAI compatible)") : kinds[i].name;
+            if (kinds[i].id.equals(curKind)) sel = i;
+        }
+        android.widget.Spinner sp = new android.widget.Spinner(c);
+        sp.setAdapter(new android.widget.ArrayAdapter<String>(c, android.R.layout.simple_spinner_dropdown_item, labels) {
+            @Override public View getView(int pos, View v, ViewGroup parent) { return tint(super.getView(pos, v, parent)); }
+            @Override public View getDropDownView(int pos, View v, ViewGroup parent) { return tint(super.getDropDownView(pos, v, parent)); }
+            private View tint(View v) {
+                if (v instanceof TextView) ((TextView) v).setTextColor(Ui.TEXT);
+                return v;
+            }
+        });
+        sp.setPopupBackgroundDrawable(Ui.rounded(Ui.SURFACE_2, Ui.dp(c, 8)));
+        sp.setSelection(sel);
+        col.addView(sp, Ui.matchWrap());
+        EditText url = Ui.input(c, AiClient.str(f, "url"), "https://api.example.com/v1");
+        TextView urlHelp = Ui.text(c, ar ? "أي خادم متوافق مع OpenAI (DeepSeek، Groq، Ollama…)، والرابط ينتهي غالباً بـ /v1" : "Any OpenAI-compatible server (DeepSeek, Groq, Ollama...); the URL usually ends in /v1", 11.5f, Ui.TEXT_3);
+        col.addView(url, Ui.matchWrap());
+        col.addView(urlHelp);
+        TextView kindHelp = Ui.text(c, "", 12, Ui.TEXT_3);
+        kindHelp.setPadding(0, Ui.dp(c, 4), 0, 0);
+        col.addView(kindHelp);
+        LinearLayout getKey = Ui.button(c, R.drawable.ic_s2_open_in_new, ar ? "احصل على مفتاح" : "Get a key", false, null);
+        col.addView(getKey, Ui.margins(new LinearLayout.LayoutParams(-2, Ui.dp(c, 34)), c, 0, 4, 0, 0));
+
+        col.addView(Ui.sectionLabel(c, ar ? "مفتاح API" : "API key"));
+        EditText k = Ui.input(c, pr == null ? "" : prefs().getString(pr.keyPref, ""), "API key");
+        k.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        col.addView(k, Ui.matchWrap());
+
+        Runnable onKind = () -> {
+            AiClient.Provider kp = kinds[Math.max(0, sp.getSelectedItemPosition())];
+            boolean custom = kp.id.equals("custom");
+            url.setVisibility(custom ? View.VISIBLE : View.GONE);
+            urlHelp.setVisibility(custom ? View.VISIBLE : View.GONE);
+            kindHelp.setVisibility(custom ? View.GONE : View.VISIBLE);
+            kindHelp.setText(kp.help);
+            k.setHint(kp.needsKey ? "API key" : (ar ? "API key (اختياري)" : "API key (optional)"));
+            getKey.setVisibility(kp.keyUrl.isEmpty() ? View.GONE : View.VISIBLE);
+            getKey.setOnClickListener(v -> {
+                try { c.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(kp.keyUrl))); } catch (Exception ignored) {}
+            });
+        };
+        sp.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener() {
+            @Override public void onItemSelected(android.widget.AdapterView<?> a, View v, int pos, long id) { onKind.run(); }
+            @Override public void onNothingSelected(android.widget.AdapterView<?> a) {}
+        });
+        onKind.run();
+
+        ScrollView sv = new ScrollView(c);
+        sv.addView(col);
+        AlertDialog d = com.star4droid.star2d.ui.Ui.fitDialog(new AlertDialog.Builder(c)
+                .setTitle(pr == null ? (ar ? "مفتاح API جديد" : "New API key") : (ar ? "تعديل المفتاح" : "Edit key"))
+                .setView(sv)
+                .setPositiveButton(ar ? "حفظ واختيار موديل" : "Save & choose model", null)
+                .setNeutralButton(ar ? "حفظ" : "Save", null)
                 .setNegativeButton(Tr.t("cancel", "Cancel"), null)
                 .show());
+        java.util.function.Function<Boolean, Void> save = models -> {
+            AiClient.Provider kp = kinds[Math.max(0, sp.getSelectedItemPosition())];
+            String u = url.getText().toString().trim();
+            if (kp.id.equals("custom") && !u.startsWith("http://") && !u.startsWith("https://")) {
+                Ui.toast(c, ar ? "اكتب رابطاً يبدأ بـ https://" : "Type a URL starting with https://");
+                return null;
+            }
+            if (kp.needsKey && k.getText().toString().trim().isEmpty()) {
+                Ui.toast(c, ar ? "اكتب المفتاح" : "Type the key");
+                return null;
+            }
+            String nm = name.getText().toString().trim();
+            if (nm.isEmpty()) nm = kp.id.equals("custom") ? u.replaceFirst("^https?://", "") : kp.name;
+            String id = client().saveEndpoint(pr == null ? null : pr.id, nm, kp.id, u, k.getText().toString());
+            d.dismiss();
+            if (done != null) done.accept(id);
+            if (models) {
+                client().select(id);
+                refreshModelChip();
+                pickModel(c, null);
+            }
+            return null;
+        };
+        d.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> save.apply(true));
+        d.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(v -> save.apply(false));
     }
 
     /** Fetch and choose a model (searchable), with manual entry. */
@@ -702,7 +925,7 @@ public class AiPanel implements PanelHost.Panel {
                         t.setPadding(Ui.dp(c, 6), Ui.dp(c, 9), Ui.dp(c, 6), Ui.dp(c, 9));
                         t.setBackground(Ui.ripple(m.id.equals(client().model()) ? Ui.ACCENT_SOFT : 0, Ui.dp(c, 6)));
                         t.setOnClickListener(v -> {
-                            prefs().edit().putString("ai_model_" + p.id, m.id).apply();
+                            client().setModel(p, m.id);
                             refreshModelChip();
                             dlg[0].dismiss();
                             if (after != null) after.run();
@@ -722,7 +945,7 @@ public class AiPanel implements PanelHost.Panel {
                         .setPositiveButton(ar ? "استخدم المكتوب" : "Use typed id", (d, w) -> {
                             String id = search.getText().toString().trim();
                             if (id.isEmpty()) return;
-                            prefs().edit().putString("ai_model_" + p.id, id).apply();
+                            client().setModel(p, id);
                             refreshModelChip();
                             if (after != null) after.run();
                         })

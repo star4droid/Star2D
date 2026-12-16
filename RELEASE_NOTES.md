@@ -19,6 +19,65 @@
 **Camera (while playing)**
 - HDR light with a film curve (HDR, Exposure), depth of field, motion blur, lens flare, sun rays (light shafts) and low height fog. Each has a scene setting and a block.
 
+
+**Support points**
+- Every rewarded ad you watch to the end now gives 10 support points. Spend them on a day without ads, an hour without ads, or an export without the ad wait (the Support points button in the editor's top bar).
+- Signed in to SUDA3D, the points are kept on your account, so they follow you to another phone. Points earned offline or before signing in are added at the next sync.
+- Before downloading a project, game or blocks from the store, you are asked if you would like to watch an ad, never forced. If no ad is ready, the download simply starts.
+- Fewer full-screen ads: one only when a project opens, and old ads are no longer shown or requested over and over.
+
+**Export from inside the project**
+- Export is now in the dock's + menu next to Settings, with the same form as the projects list (one shared form, so both always match). It fits portrait and landscape and saves the open scene before exporting.
+- The Settings button left the top bar; Settings is in the + menu.
+
+**Copied objects keep their own variables**
+- Fixed: copies (clones) of an element shared one set of object variables, so bullets with a timer or a counter all used the same one. Each copy now has its own variables, starting from the element's initial values. Prefab elements with object variables work the same way.
+
+**AI assistant**
+- Save several API keys, each with a name and an endpoint (OpenRouter, Gemini, OpenCode Zen, NVIDIA NIM, or any OpenAI-compatible URL); pick one with a tap, edit or delete it.
+- Two free trial keys (OpenRouter and OpenCode Zen) come ready, so you can try the assistant at once. OpenRouter starts on its Free Models Router; other endpoints pick a free model the first time.
+- New NVIDIA NIM endpoint (integrate.api.nvidia.com).
+- Every message has Copy, Delete and Resend; Resend removes the replies after it and asks again.
+
+**Physics**
+- New 2D scenes run physics in real time with a gravity strength of 800, so jumps feel right without extra blocks. Older scenes keep their settings.
+
+**Fixes**
+- Sounds were silent the second time a game was played in the editor.
+- A .webp image could stop the project from loading.
+- Renaming an element left its children behind (also after undo and redo).
+- Car wheels set in a Car3D behavior now spin while driving.
+
+### العربية
+
+**نقاط الدعم**
+- كل إعلان بمكافأة تشاهده للنهاية يعطيك 10 نقاط دعم. استخدمها ليوم بدون إعلانات، أو ساعة بدون إعلانات، أو تصدير بدون انتظار الإعلان (زر نقاط الدعم في الشريط العلوي للمحرر).
+- عند تسجيل الدخول إلى SUDA3D تُحفظ النقاط في حسابك وتنتقل معك لأي هاتف. والنقاط التي كسبتها بدون إنترنت أو قبل تسجيل الدخول تُضاف عند المزامنة.
+- قبل تحميل مشروع أو لعبة أو بلوكات من المتجر يسألك المحرك إن كنت تودّ مشاهدة إعلان، بدون إجبار. وإن لم يجهز إعلان يبدأ التحميل مباشرة.
+- إعلانات ملء الشاشة أقل: واحد فقط عند فتح المشروع.
+
+**التصدير من داخل المشروع**
+- التصدير صار في قائمة + بجانب الإعدادات، بنفس نموذج قائمة المشاريع (نموذج واحد مشترك فيتطابقان دائماً). يناسب الوضع العمودي والأفقي ويحفظ المشهد قبل التصدير.
+- زر الإعدادات خرج من الشريط العلوي، والإعدادات الآن في قائمة +.
+
+**النسخ تحتفظ بمتغيراتها**
+- إصلاح: نسخ العنصر كانت تتشارك نفس متغيرات الكائن، فكل الرصاصات التي لها مؤقت أو عداد كانت تستخدم نفس المؤقت. الآن لكل نسخة متغيراتها الخاصة، تبدأ من القيم الأولية للعنصر. وعناصر البريفاب تعمل بنفس الطريقة.
+
+**المساعد الذكي**
+- احفظ عدة مفاتيح API، لكل مفتاح اسم وخادم (OpenRouter أو Gemini أو OpenCode Zen أو NVIDIA NIM أو أي رابط متوافق مع OpenAI)، واختر أحدها بلمسة، وعدّله أو احذفه.
+- مفتاحان تجريبيان مجانيان (OpenRouter وOpenCode Zen) جاهزان لتجربة المساعد فوراً. OpenRouter يبدأ بموجّه الموديلات المجانية، والخوادم الأخرى تختار موديلاً مجانياً أول مرة.
+- خادم جديد: NVIDIA NIM.
+- لكل رسالة نسخ وحذف وإعادة إرسال، وإعادة الإرسال تحذف الردود التي بعدها وتسأل من جديد.
+
+**الفيزياء**
+- المشاهد ثنائية الأبعاد الجديدة تعمل بفيزياء بالزمن الحقيقي وجاذبية 800، فيكون القفز صحيحاً بدون بلوكات إضافية. المشاهد القديمة تبقى كما هي.
+
+**إصلاحات**
+- الأصوات كانت تختفي في المرة الثانية لتجربة اللعبة في المحرر.
+- صورة ‎.webp كانت قد تمنع تحميل المشروع.
+- إعادة تسمية عنصر كانت تفصل أبناءه عنه (وأيضاً بعد التراجع والإعادة).
+- عجلات السيارة في سلوك Car3D تدور الآن أثناء القيادة.
+
 ## Star3D 0.6.7 Beta
 
 ### What's new

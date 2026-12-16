@@ -62,6 +62,11 @@ public final class Sounds3D {
 		paused = false;
 	}
 
+	/** A new game run starts: sounds may play (whatever an earlier run left). */
+	public static synchronized void clearPause() {
+		paused = false;
+	}
+
 	/** The scene goes to the background: every playing sound waits. */
 	public static synchronized void pauseAll() {
 		paused = true;

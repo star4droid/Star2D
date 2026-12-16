@@ -1,5 +1,6 @@
-Fixed: floor mirrors now reflect the whole scene, also in the editor.
-New: wet street look (light streaks, ripples) for mirror floors.
-New: real glow (bloom) around neon, lamps and bright lights.
-New: 15 real sky pictures to choose from, shown as a grid.
-New 3D projects start with a sky and a steel floor that mirrors the cube.
+New: support points. Each ad you watch gives 10 points for a day without ads or an export without the wait.
+New: Export in the + menu inside the project.
+Fixed: copied objects (bullets) no longer share one timer or variables.
+AI: several API keys, NVIDIA NIM, free trial keys ready to use.
+New 2D scenes: real-time physics, better jumps.
+Fixed: silent sounds on the second run, .webp loading, renaming parents, Car3D wheels.

@@ -44,6 +44,12 @@ public final class ExportAdGate {
         boolean ads;
         try { ads = AdsManager.adsEnabled(a); } catch (Throwable t) { ads = false; }
         if (!ads || a.isFinishing()) { export.run(); return; }
+        // a pass bought with support points: no wait this time
+        if (SupportPoints.useExportPass(a)) {
+            Ui.toast(a, Tr.t("sp_pass_used", "Export without the ad wait (support points)"));
+            export.run();
+            return;
+        }
         try {
             new ExportAdGate(a, export).start();
         } catch (Throwable t) {

@@ -252,15 +252,15 @@ public class MarketDetailActivity extends Activity {
 
     private void start() {
         int code = (int) Suda3D.num(m, "engine_version_code", 0);
-        if (blocks) { runBlocks(); return; }
+        if (blocks) { com.star4droid.star2d.ads.DownloadAdGate.run(this, this::runBlocks); return; }
         if (code != 0 && code != BuildConfig.VERSION_CODE) {
             String msg = String.format(Locale.US, Tr.t("mk_version_warn", "This %1$s was made with Star3D %2$s, you have %3$s. It may not work correctly. Continue?"),
                     game ? Tr.t("mk_game", "Game").toLowerCase(Locale.ROOT) : Tr.t("mk_project", "Project").toLowerCase(Locale.ROOT),
                     Suda3D.str(m, "engine_version"), BuildConfig.VERSION_NAME);
             com.star4droid.star2d.ui.Ui.fitDialog(new AlertDialog.Builder(this).setTitle(Tr.t("mk_other_version", "Different version")).setMessage(msg)
-                    .setPositiveButton(Tr.t("mk_continue", "Continue"), (d, w) -> run())
+                    .setPositiveButton(Tr.t("mk_continue", "Continue"), (d, w) -> com.star4droid.star2d.ads.DownloadAdGate.run(this, this::run))
                     .setNegativeButton(Tr.t("cancel", "Cancel"), null).show());
-        } else run();
+        } else com.star4droid.star2d.ads.DownloadAdGate.run(this, this::run);
     }
 
     private void run() {

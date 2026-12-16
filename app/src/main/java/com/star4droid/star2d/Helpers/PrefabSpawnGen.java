@@ -164,11 +164,28 @@ final class PrefabSpawnGen {
             body.append("\t\t").append(d).append(".y = ").append(flt(num(n.props.get("y")))).append(" + __y;\n");
             if (is3d) body.append("\t\t").append(d).append(".z = ").append(flt(num(n.props.get("z")))).append(" + __z;\n");
             String events = events(n);
-            if (!events.isEmpty())
+            // object variables (property + "object variable" blocks): a local class, so each spawn and each clone has its own
+            java.util.List<com.star4droid.star2d.behaviors.ObjectVarsGen.Var> ovars = java.util.Collections.emptyList();
+            try {
+                ovars = com.star4droid.star2d.behaviors.ObjectVarsGen.merge(
+                        com.star4droid.star2d.behaviors.ObjectVarsGen.parse(str(n.props.get(com.star4droid.star2d.behaviors.ObjectVarsGen.PROPERTY))),
+                        com.star4droid.star2d.behaviors.ObjectVarsGen.fromCode(events));
+            } catch (Exception ignored) {
+            }
+            if (!ovars.isEmpty()) {
+                String evCls = d + "_Ev";
+                body.append("\t\tclass ").append(evCls).append(" extends ElementEventAdapter {\n")
+                        .append("\t\t\t").append(evCls).append("(String n){ super(n); }\n")
+                        .append(com.star4droid.star2d.behaviors.ObjectVarsGen.fields(ovars))
+                        .append("\t\t\t@Override public ElementEventAdapter fresh(){ return new ").append(evCls).append("(getName()); }\n")
+                        .append(events).append("\t\t}\n");
+                body.append("\t\t").append(d).append(".elementEvents = new ").append(evCls).append("(").append(d).append(".name);\n");
+            } else if (!events.isEmpty())
                 body.append("\t\t").append(d).append(".elementEvents = new ElementEventAdapter(").append(d).append(".name) {\n").append(events).append("\t\t};\n");
             body.append("\t\t").append(e).append(" = (com.star4droid.template.Utils.PlayerItem) (").append(d).append(".build(this));\n");
             if (!NO_ZINDEX.contains(type)) body.append("\t\t").append(e).append(".getActor().setZIndex((int) (").append(d).append(".z));\n");
             if (root) rootVar = e;
+            if (!ovars.isEmpty()) after.append(com.star4droid.star2d.behaviors.ObjectVarsGen.afterBuild(e, ovars));
             // behaviors of the element (their own event code lives with the scene's elements, so none here)
             try {
                 String bhv = com.star4droid.star2d.behaviors.BehaviorCodeGen.forItem(env, e, str(n.props.get("behaviors")), null, null);

@@ -216,7 +216,7 @@ public class NavGridItem extends Actor implements PlayerItem {
 
 	@Override
 	public PlayerItem getClone(String newName) {
-		return create(stage, def.getClone(newName), elementEvent);
+		return create(stage, def.getClone(newName), com.star4droid.star2d.ElementDefs.ElementEventAdapter.copyOf(elementEvent));
 	}
 
 	@Override

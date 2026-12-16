@@ -252,7 +252,7 @@ public class ProgressItem extends Group implements PlayerItem {
 	@Override
 	public PlayerItem getClone(String newName) {
 		ProgressDef newDef = progressDef.getClone(newName);
-	    ProgressItem item = new ProgressItem(stage).setElementEvent(elementEvent).setDef(newDef);
+	    ProgressItem item = new ProgressItem(stage).setElementEvent(com.star4droid.star2d.ElementDefs.ElementEventAdapter.copyOf(elementEvent)).setDef(newDef);
 		if(getScript()!=null){
 			try {
 				ItemScript script = (ItemScript)(getScript().getClass().getConstructor(PlayerItem.class).newInstance(item));

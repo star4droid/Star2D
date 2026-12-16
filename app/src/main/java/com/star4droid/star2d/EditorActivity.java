@@ -308,7 +308,7 @@ public class EditorActivity extends AppCompatActivity implements AndroidFragment
 		TestApp app = editor.getApp();
 		app.openDonate = this::openDonate;
 		// show / hide the Android home screen together with the LibGDX editor
-		app.onProjectOpening = ()->runOnUiThread(()->{ homeView.setVisibility(View.GONE); com.star4droid.star2d.ads.AdsManager.setEditorOpen(true); });
+		app.onProjectOpening = ()->runOnUiThread(()->{ homeView.setVisibility(View.GONE); com.star4droid.star2d.ads.AdsManager.setEditorOpen(true); com.star4droid.star2d.ads.AdsManager.onProjectOpened(this); });
 		app.onProjectClosed = ()->runOnUiThread(()->{
 			shell.onProjectClosed();
 			homeView.setVisibility(View.VISIBLE);
@@ -432,6 +432,9 @@ public class EditorActivity extends AppCompatActivity implements AndroidFragment
         // Native Android editor UI (bars, panels, dialogs) over the LibGDX canvas
         shell = new com.star4droid.star2d.ui.EditorShell(this, new com.star4droid.star2d.ui.EditorShell.Host(){
             @Override public void openJava(String path){ EditorActivity.this.openJava(path); }
+            @Override public com.star4droid.star2d.Adapters.ExportDialog.TargetPicker exportPicker(){
+                return (fileName, onPicked) -> { saveType = "export"; exportPicked = onPicked; Utils.saveFile(fileName, saveFile); };
+            }
             @Override public void importFiles(String targetDir, Runnable done){
                 importTargetDir = targetDir;
                 importDone = done;
@@ -496,8 +499,14 @@ public class EditorActivity extends AppCompatActivity implements AndroidFragment
 		super.onStop();
 	}
 	@Override
+	protected void onPause() {
+		super.onPause();
+		com.star4droid.star2d.ads.SupportReminder.pause(this);
+	}
+	@Override
 	protected void onResume() {
 		super.onResume();
+		com.star4droid.star2d.ads.SupportReminder.resume(this);
 		if(homeView!=null){ com.star4droid.star2d.ads.AdsManager.refresh(this, homeView); attachEditorAd(); if(homeView.isShown()) homeView.refresh(); }
 		if(editor!=null)
 			editor.setToCurrentEditor();

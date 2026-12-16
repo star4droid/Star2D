@@ -81,7 +81,11 @@ public class ProjectAssetLoader extends AssetManager {
 			load(file,ParticleEffect.class);
 			return;
 		}
+		// the images folder is scanned twice (as Texture, then as TiledMap for the .tmx maps): any other file there (.webp, .gif...)
+		// was queued as a Texture by the first pass and as a TiledMap by the second, which crashed ("already in preload queue")
+		if(Type==TiledMap.class) return;
 		if(Type!=null){
+			if(isLoaded(file) || contains(file)) return;
 			load(file,Type);
 			return;
 		}

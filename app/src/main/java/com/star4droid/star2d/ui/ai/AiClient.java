@@ -28,9 +28,14 @@ public class AiClient {
 
     public static class Provider {
         public final String id, name, baseUrl, keyPref, keyUrl, help;
+        /** Which built-in endpoint this behaves like: openrouter | gemini | opencode | custom (model list filters, headers). */
+        public final String kind;
         public final boolean needsKey;
         Provider(String id, String name, String baseUrl, String keyPref, String keyUrl, boolean needsKey, String help) {
-            this.id = id; this.name = name; this.baseUrl = baseUrl; this.keyPref = keyPref; this.keyUrl = keyUrl;
+            this(id, id, name, baseUrl, keyPref, keyUrl, needsKey, help);
+        }
+        Provider(String id, String kind, String name, String baseUrl, String keyPref, String keyUrl, boolean needsKey, String help) {
+            this.id = id; this.kind = kind; this.name = name; this.baseUrl = baseUrl; this.keyPref = keyPref; this.keyUrl = keyUrl;
             this.needsKey = needsKey; this.help = help;
         }
     }
@@ -45,6 +50,9 @@ public class AiClient {
             new Provider("opencode", "OpenCode Zen", "https://opencode.ai/zen/v1", "zen_api_key",
                     "https://opencode.ai/zen", true,
                     "OpenCode Zen gateway (has free models)."),
+            new Provider("nvidia", "NVIDIA NIM", "https://integrate.api.nvidia.com/v1", "nvidia_api_key",
+                    "https://build.nvidia.com", true,
+                    "NVIDIA's model gateway (Llama, DeepSeek, Qwen, Nemotron...). Create a key at build.nvidia.com."),
             new Provider("custom", "Custom (OpenAI compatible)", "", "custom_api_key", "", false,
                     "Any OpenAI-compatible server: OpenAI, DeepSeek, Groq, Ollama, LM Studio... Set the base URL ending in /v1."),
     };
@@ -139,14 +147,224 @@ public class AiClient {
         }
     }
 
-    public String providerId() { return prefs.getString("ai_provider", "openrouter"); }
-    public Provider provider() { return provider(providerId()); }
+    // ---------------------------------------------------------------- saved keys
+    // The user saves any number of API keys, each with a name and an endpoint (one of PROVIDERS, or a custom URL);
+    // several keys of the same endpoint are fine. One is selected (radio) and used for the chat.
+
+    /** Prefs key of the saved keys: JSON array of {id, name, kind, url}. The key itself is in "ep_key_<id>", its model in "ai_model_ep_<id>". */
+    public static final String ENDPOINTS_PREF = "ai_endpoints";
+    public static final String EP_PREFIX = "ep_";
+
+    private JsonArray endpointsJson() {
+        if (!prefs.contains(ENDPOINTS_PREF)) migrate();
+        JsonArray arr = new JsonArray();
+        try {
+            JsonElement e = JsonParser.parseString(prefs.getString(ENDPOINTS_PREF, "[]"));
+            if (e.isJsonArray()) arr = e.getAsJsonArray();
+        } catch (Exception ignored) {}
+        if (!prefs.getBoolean(TRIAL_PREF, false)) arr = seedTrials(arr);
+        return arr;
+    }
+
+    // ---- trial keys: free keys (no paid credit on them) so anyone can try the assistant right away; added once, the
+    // user may delete them like any other key
+    /** OpenRouter's Free Models Router: picks one of the free models for each request. */
+    public static final String OPENROUTER_FREE_ROUTER = "openrouter/free";
+    private static final String TRIAL_PREF = "ai_trial_keys_v1";
+    private static final String[][] TRIALS = {
+            // {kind, name, key, model ("" = the first FREE model of the list, picked on first use)}
+            {"openrouter", "OpenRouter (free trial key)", com.star4droid.star2d.evo.BuildConfig.AI_TRIAL_OPENROUTER, OPENROUTER_FREE_ROUTER},
+            {"opencode", "OpenCode Zen (free trial key)", com.star4droid.star2d.evo.BuildConfig.AI_TRIAL_OPENCODE, ""},
+    };
+
+    private JsonArray seedTrials(JsonArray arr) {
+        SharedPreferences.Editor ed = prefs.edit();
+        long n = System.currentTimeMillis();
+        String first = null;
+        for (String[] t : TRIALS) {
+            if (t[2] == null || t[2].isEmpty()) continue;   // this build has no such key (not set in the build secrets)
+            String id = "trial" + Long.toString(n++, 36);
+            JsonObject o = new JsonObject();
+            o.addProperty("id", id);
+            o.addProperty("name", t[1]);
+            o.addProperty("kind", t[0]);
+            o.addProperty("url", "");
+            o.addProperty("trial", true);
+            arr.add(o);
+            ed.putString("ep_key_" + id, t[2]);
+            if (!t[3].isEmpty()) ed.putString("ai_model_" + EP_PREFIX + id, t[3]);
+            if (first == null) first = EP_PREFIX + id;
+        }
+        // nothing chosen yet (or the old choice is gone): start on the first trial key
+        String cur = prefs.getString("ai_provider", "");
+        boolean curOk = false;
+        for (JsonElement e : arr) if (e.isJsonObject() && cur.equals(EP_PREFIX + str(e.getAsJsonObject(), "id"))) curOk = true;
+        if (!curOk && first != null) ed.putString("ai_provider", first);
+        // marked as done only when a key was added, so a later build that has the keys still offers them
+        ed.putString(ENDPOINTS_PREF, arr.toString()).putBoolean(TRIAL_PREF, first != null).apply();
+        return arr;
+    }
+
+    /** True for the built-in free trial keys. */
+    public boolean isTrial(Provider p) {
+        if (!isEndpoint(p)) return false;
+        JsonObject f = endpointFields(p.id);
+        return f.has("trial") && f.get("trial").getAsBoolean();
+    }
+
+    /**
+     * The model to use when none was chosen (blocking, off the UI thread): OpenRouter's Free Models Router, otherwise the
+     * first model with "free" in its id or name, otherwise the first FREE one. Saved as the key's model; "" if none.
+     */
+    public String autoModel(Provider p) {
+        if (p.kind.equals("openrouter")) { setModel(p, OPENROUTER_FREE_ROUTER); return OPENROUTER_FREE_ROUTER; }
+        try {
+            List<Model> all = listModels(p);
+            Model pick = null;
+            for (Model m : all) {
+                String s = (m.id + " " + (m.name == null ? "" : m.name)).toLowerCase(Locale.ROOT);
+                if (s.contains("free")) { pick = m; break; }
+            }
+            if (pick == null) for (Model m : all) if (m.free) { pick = m; break; }
+            if (pick != null) { setModel(p, pick.id); return pick.id; }
+        } catch (Exception ignored) {}
+        return "";
+    }
+
+    /** Older versions kept one key per provider: each one that was set becomes a saved key (the selected one stays selected). */
+    private void migrate() {
+        JsonArray arr = new JsonArray();
+        SharedPreferences.Editor ed = prefs.edit();
+        String old = prefs.getString("ai_provider", "openrouter");
+        long n = System.currentTimeMillis();
+        for (Provider pr : PROVIDERS) {
+            String k = prefs.getString(pr.keyPref, "").trim();
+            String url = pr.id.equals("custom") ? prefs.getString("custom_base_url", "").trim() : "";
+            if (k.isEmpty() && url.isEmpty()) continue;
+            String id = Long.toString(n++, 36);
+            JsonObject o = new JsonObject();
+            o.addProperty("id", id);
+            o.addProperty("name", pr.id.equals("custom") ? "Custom" : pr.name);
+            o.addProperty("kind", pr.id);
+            o.addProperty("url", url);
+            arr.add(o);
+            ed.putString("ep_key_" + id, k);
+            String model = prefs.getString("ai_model_" + pr.id, "");
+            if (!model.isEmpty()) ed.putString("ai_model_" + EP_PREFIX + id, model);
+            if (pr.id.equals(old)) ed.putString("ai_provider", EP_PREFIX + id);
+        }
+        ed.putString(ENDPOINTS_PREF, arr.toString()).apply();
+    }
+
+    /** The built-in endpoint of that kind (custom for an unknown one). */
+    public static Provider kind(String kind) {
+        for (Provider p : PROVIDERS) if (p.id.equals(kind)) return p;
+        return PROVIDERS[PROVIDERS.length - 1];
+    }
+
+    /** The saved keys, in the order they were added. */
+    public List<Provider> endpoints() {
+        ArrayList<Provider> out = new ArrayList<>();
+        for (JsonElement e : endpointsJson()) {
+            if (!e.isJsonObject()) continue;
+            JsonObject o = e.getAsJsonObject();
+            String id = str(o, "id");
+            if (id.isEmpty()) continue;
+            Provider k = kind(str(o, "kind").isEmpty() ? "custom" : str(o, "kind"));
+            String url = k.id.equals("custom") ? str(o, "url") : k.baseUrl, name = str(o, "name");
+            out.add(new Provider(EP_PREFIX + id, k.id, name.isEmpty() ? k.name : name, url, "ep_key_" + id, k.keyUrl, k.needsKey,
+                    k.id.equals("custom") ? url : k.name));
+        }
+        return out;
+    }
+
+    /** Raw fields of a saved key for the edit screen: {name, kind, url}. */
+    public JsonObject endpointFields(String providerId) {
+        String id = providerId != null && providerId.startsWith(EP_PREFIX) ? providerId.substring(EP_PREFIX.length()) : "";
+        for (JsonElement e : endpointsJson()) if (e.isJsonObject() && id.equals(str(e.getAsJsonObject(), "id"))) return e.getAsJsonObject();
+        return new JsonObject();
+    }
+
+    /** A saved key by id; when there is none, an empty OpenRouter entry (so the app asks for a key). */
+    public Provider find(String id) {
+        List<Provider> all = endpoints();
+        for (Provider p : all) if (p.id.equals(id)) return p;
+        return all.isEmpty() ? NONE : all.get(0);
+    }
+
+    /** Stand-in when no key is saved: needs a key, and has none (never the old per-provider keys). */
+    public static final Provider NONE = new Provider("none", "openrouter", "OpenRouter", "https://openrouter.ai/api/v1", "__no_saved_key__",
+            "https://openrouter.ai/keys", true, "");
+
+    public static boolean isEndpoint(Provider p) { return p != null && p.id.startsWith(EP_PREFIX); }
+
+    /** Adds (providerId null) or changes a saved key; returns its id. kind: openrouter | gemini | opencode | custom (url used). Stored on this device only. */
+    public String saveEndpoint(String providerId, String name, String kind, String url, String key) {
+        JsonArray arr = endpointsJson();
+        String id = providerId != null && providerId.startsWith(EP_PREFIX) ? providerId.substring(EP_PREFIX.length()) : null;
+        url = url == null ? "" : url.trim();
+        while (url.endsWith("/")) url = url.substring(0, url.length() - 1);
+        JsonObject target = null;
+        if (id != null) for (JsonElement e : arr) if (e.isJsonObject() && id.equals(str(e.getAsJsonObject(), "id"))) target = e.getAsJsonObject();
+        if (target == null) {
+            long n = System.currentTimeMillis();
+            while (true) { // unique even when two keys are added in the same millisecond
+                String cand = Long.toString(n, 36);
+                boolean used = false;
+                for (JsonElement e : arr) if (e.isJsonObject() && cand.equals(str(e.getAsJsonObject(), "id"))) used = true;
+                if (!used) { id = cand; break; }
+                n++;
+            }
+            target = new JsonObject();
+            target.addProperty("id", id);
+            arr.add(target);
+        }
+        String oldKind = str(target, "kind");
+        if (target.has("trial") && !prefs.getString("ep_key_" + id, "").equals(key == null ? "" : key.trim())) target.remove("trial"); // their own key now
+        target.addProperty("name", name == null ? "" : name.trim());
+        target.addProperty("kind", kind(kind).id);
+        target.addProperty("url", kind(kind).id.equals("custom") ? url : "");
+        SharedPreferences.Editor ed = prefs.edit().putString(ENDPOINTS_PREF, arr.toString()).putString("ep_key_" + id, key == null ? "" : key.trim());
+        if (!oldKind.isEmpty() && !oldKind.equals(kind(kind).id)) ed.remove("ai_model_" + EP_PREFIX + id); // another server: its models differ
+        ed.apply();
+        return EP_PREFIX + id;
+    }
+
+    /** Deletes a saved key with its model choice; the first remaining key becomes the selected one. */
+    public void deleteEndpoint(String providerId) {
+        if (providerId == null || !providerId.startsWith(EP_PREFIX)) return;
+        String id = providerId.substring(EP_PREFIX.length());
+        JsonArray arr = endpointsJson(), keep = new JsonArray();
+        for (JsonElement e : arr) if (!(e.isJsonObject() && id.equals(str(e.getAsJsonObject(), "id")))) keep.add(e);
+        SharedPreferences.Editor ed = prefs.edit().putString(ENDPOINTS_PREF, keep.toString()).remove("ep_key_" + id).remove("ai_model_" + providerId);
+        if (providerId.equals(prefs.getString("ai_provider", ""))) {
+            if (keep.size() > 0) ed.putString("ai_provider", EP_PREFIX + str(keep.get(0).getAsJsonObject(), "id"));
+            else ed.remove("ai_provider");
+        }
+        ed.apply();
+    }
+
+    /** Selects a saved key for the chat. */
+    public void select(String providerId) { prefs.edit().putString("ai_provider", providerId).apply(); }
+
+    public String providerId() { return provider().id; }
+    public Provider provider() {
+        endpointsJson(); // migrates old settings first
+        return find(prefs.getString("ai_provider", ""));
+    }
     public String key(Provider p) { return prefs.getString(p.keyPref, ""); }
-    public String model() { return prefs.getString("ai_model_" + providerId(), ""); }
+    public String model() { return model(provider()); }
+    public String model(Provider p) {
+        String m = prefs.getString("ai_model_" + p.id, "");
+        // OpenRouter with no model chosen: the Free Models Router
+        if (m.isEmpty() && p.kind.equals("openrouter") && isEndpoint(p)) return OPENROUTER_FREE_ROUTER;
+        return m;
+    }
+    public void setModel(Provider p, String model) { prefs.edit().putString("ai_model_" + p.id, model).apply(); }
 
     public String baseUrl(Provider p) {
-        if (p.id.equals("custom")) {
-            String u = prefs.getString("custom_base_url", "").trim();
+        if (p.kind.equals("custom")) {
+            String u = isEndpoint(p) ? (p.baseUrl == null ? "" : p.baseUrl.trim()) : prefs.getString("custom_base_url", "").trim();
             while (u.endsWith("/")) u = u.substring(0, u.length() - 1);
             return u;
         }
@@ -164,7 +382,7 @@ public class AiClient {
         try {
             return listModelsFrom(p, null);
         } catch (Exception e) {
-            if (!p.id.equals("gemini")) throw e;
+            if (!p.kind.equals("gemini")) throw e;
             // fallback: Gemini native model list
             return listModelsFrom(p, "https://generativelanguage.googleapis.com/v1beta/models?pageSize=200&key=" + key(p));
         }
@@ -193,9 +411,9 @@ public class AiClient {
             m.name = str(o, "name");
             if (m.name.startsWith("models/")) m.name = m.name.substring(7);
             String low = m.id.toLowerCase(Locale.ROOT);
-            if (p.id.equals("gemini") && (!low.contains("gemini") || low.contains("embedding") || low.contains("image")
+            if (p.kind.equals("gemini") && (!low.contains("gemini") || low.contains("embedding") || low.contains("image")
                     || low.contains("tts") || low.contains("audio") || low.contains("live") || low.contains("robotics"))) continue;
-            if (p.id.equals("openrouter")) {
+            if (p.kind.equals("openrouter")) {
                 try {
                     JsonObject pr = o.getAsJsonObject("pricing");
                     m.free = "0".equals(str(pr, "prompt")) && "0".equals(str(pr, "completion"));
@@ -255,7 +473,7 @@ public class AiClient {
             c.setRequestProperty("Accept", "text/event-stream");
             String key = key(p);
             if (!key.isEmpty()) c.setRequestProperty("Authorization", "Bearer " + key);
-            if (p.id.equals("openrouter")) {
+            if (p.kind.equals("openrouter")) {
                 c.setRequestProperty("HTTP-Referer", "https://github.com/star4droid/Star2D");
                 c.setRequestProperty("X-Title", "Star2D Engine");
             }
@@ -336,7 +554,7 @@ public class AiClient {
         }
     }
 
-    static String str(JsonObject o, String k) {
+    public static String str(JsonObject o, String k) {
         try {
             JsonElement e = o.get(k);
             return e == null || e.isJsonNull() ? "" : e.getAsString();

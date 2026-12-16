@@ -30,8 +30,10 @@ import com.star4droid.star2d.suda.Suda3D;
 /**
  * Ads, kept deliberately gentle (and inside AdMob policy):
  *  - one adaptive banner at the bottom of the projects screen, and one in the editor (top strip in portrait, side column on wide landscape screens; part of the layout, never over the canvas or the game),
- *  - one interstitial when the user CLOSES a project (a natural pause), at most once per 5 minutes,
- *    never in the first 3 minutes of a session, and only after 2 closes,
+ *  - one interstitial when the user CLOSES a project (a natural pause), at most once per 3 minutes, never in the first
+ *    minute of a session. It is requested when a project is OPENED (the close is the next place it can show) and only
+ *    then: requesting at app start and after every close left most loaded ads expired or never shown (AdMob: ~7,000
+ *    loaded, 23% shown). A loaded ad older than 55 minutes is dropped (AdMob ads expire after an hour),
  *  - an optional rewarded video (Support page) = 1 hour without ads,
  *  - none of this for users who bought credits and still hold at least $1.
  * Consent (GDPR/UMP) is asked before the first ad request. Ids are Google TEST ids unless real ones are given at build time.
@@ -46,8 +48,12 @@ public final class AdsManager {
     private static boolean consentDone, sdkStarted;
     private static volatile String lastError = "";
     private static InterstitialAd interstitial;
+    private static long interstitialAt;
     private static boolean loadingInterstitial;
+    /** AdMob full screen ads expire 1 hour after loading; one older than this is not shown (it would fail) but replaced. */
+    private static final long AD_MAX_AGE_MS = 55 * 60_000L;
     private static RewardedAd rewarded;
+    private static long rewardedAt;
     private static boolean loadingRewarded;
     private static AdView banner;
     private static final long sessionStart = System.currentTimeMillis();
@@ -82,6 +88,7 @@ public final class AdsManager {
 
     /** Ask for consent (EEA/UK get the Google form), then start the SDK. Safe to call repeatedly. */
     public static void init(Activity a) {
+        SupportPoints.sync(a); // points counted offline / before signing in go to the account
         if (consentDone || !BuildConfig.ADS_ENABLED) return;
         try {
             ConsentInformation ci = UserMessagingPlatform.getConsentInformation(a);
@@ -111,15 +118,21 @@ public final class AdsManager {
     }
 
     private static void preload(Activity a) {
-        if (!adsEnabled(a)) return;
-        loadInterstitial(a);
+        // nothing full screen at app start: the interstitial is asked for when a project opens (onProjectOpened)
+        if (editorOpen && adsEnabled(a)) loadInterstitial(a);
+    }
+
+    /** The loaded interstitial, or null when there is none or it is too old to show. */
+    private static InterstitialAd freshInterstitial() {
+        if (interstitial != null && System.currentTimeMillis() - interstitialAt > AD_MAX_AGE_MS) interstitial = null;
+        return interstitial;
     }
 
     private static void loadInterstitial(Context c) {
-        if (!sdkStarted || interstitial != null || loadingInterstitial) return;
+        if (!sdkStarted || freshInterstitial() != null || loadingInterstitial) return;
         loadingInterstitial = true;
         InterstitialAd.load(c, BuildConfig.ADMOB_INTERSTITIAL_ID, new AdRequest.Builder().build(), new InterstitialAdLoadCallback() {
-            @Override public void onAdLoaded(InterstitialAd ad) { interstitial = ad; loadingInterstitial = false; }
+            @Override public void onAdLoaded(InterstitialAd ad) { interstitial = ad; interstitialAt = System.currentTimeMillis(); loadingInterstitial = false; }
             @Override public void onAdFailedToLoad(LoadAdError e) { lastError = "interstitial " + e.getCode() + ": " + e.getMessage(); interstitial = null; loadingInterstitial = false; }
         });
     }
@@ -218,6 +231,8 @@ public final class AdsManager {
     private static View editorContent;
     private static FrameLayout editorBox;
     private static boolean editorOpen, bannerLoaded;
+    /** True while a project is open in the editor (not the projects list). */
+    public static boolean editorOpen() { return editorOpen; }
 
     /** root = vertical LinearLayout of editor.xml, content = its single child (the editor area). */
     public static void attachEditorBanner(Activity a, android.widget.LinearLayout root, View content) {
@@ -266,24 +281,31 @@ public final class AdsManager {
     }
 
     // ---- interstitial (after closing a project) ----
+
+    /** A project was opened: ask for the interstitial its close may show (kept if one is still fresh). */
+    public static void onProjectOpened(Activity a) {
+        if (!adsEnabled(a) || !sdkStarted) return;
+        loadInterstitial(a.getApplicationContext());
+    }
+
     public static void onProjectClosed(Activity a) {
         closes++;
         if (!adsEnabled(a) || !sdkStarted) return;
         long now = System.currentTimeMillis();
-        if (closes < MIN_CLOSES || now - sessionStart < SESSION_GRACE_MS || now - lastInterstitial < INTERSTITIAL_GAP_MS) { loadInterstitial(a); return; }
-        InterstitialAd ad = interstitial;
-        if (ad == null) { loadInterstitial(a); return; }
+        // not allowed now: the loaded ad (if any) waits for the next close, nothing new is requested
+        if (closes < MIN_CLOSES || now - sessionStart < SESSION_GRACE_MS || now - lastInterstitial < INTERSTITIAL_GAP_MS) return;
+        InterstitialAd ad = freshInterstitial();
+        if (ad == null) return; // the next project opened asks for one
         interstitial = null;
         lastInterstitial = now;
         ad.setFullScreenContentCallback(new FullScreenContentCallback() {
-            @Override public void onAdDismissedFullScreenContent() { loadInterstitial(a); }
-            @Override public void onAdFailedToShowFullScreenContent(AdError e) { loadInterstitial(a); }
+            @Override public void onAdFailedToShowFullScreenContent(AdError e) { lastError = "interstitial show: " + e.getMessage(); }
         });
         ad.show(a);
     }
 
     // ---- export gate: one full screen (video) ad before an APK export, see ExportAdGate ----
-    public static boolean interstitialReady() { return interstitial != null; }
+    public static boolean interstitialReady() { return freshInterstitial() != null; }
 
     /** Starts the SDK if it is not running yet and asks for the full screen ad (no-op when one is ready or loading). */
     public static void requestInterstitial(Activity a) {
@@ -296,12 +318,12 @@ public final class AdsManager {
 
     /** Shows the loaded full screen ad; {@code onClosed} runs once when it is closed or could not be shown. False = no ad ready. */
     public static boolean showInterstitialNow(Activity a, Runnable onClosed) {
-        InterstitialAd ad = interstitial;
+        InterstitialAd ad = freshInterstitial();
         if (ad == null) return false;
         interstitial = null;
         lastInterstitial = System.currentTimeMillis();
         final boolean[] done = {false};
-        final Runnable once = () -> { if (done[0]) return; done[0] = true; loadInterstitial(a.getApplicationContext()); if (onClosed != null) onClosed.run(); };
+        final Runnable once = () -> { if (done[0]) return; done[0] = true; if (onClosed != null) onClosed.run(); }; // no new request here: the next project opened asks
         ad.setFullScreenContentCallback(new FullScreenContentCallback() {
             @Override public void onAdDismissedFullScreenContent() { once.run(); }
             @Override public void onAdFailedToShowFullScreenContent(AdError e) { lastError = "export ad: " + e.getMessage(); once.run(); }
@@ -311,13 +333,18 @@ public final class AdsManager {
     }
 
     // ---- rewarded (optional, Support page) ----
-    public static boolean rewardedReady() { return rewarded != null; }
+    public static boolean rewardedReady() { return freshRewarded() != null; }
+
+    private static RewardedAd freshRewarded() {
+        if (rewarded != null && System.currentTimeMillis() - rewardedAt > AD_MAX_AGE_MS) rewarded = null;
+        return rewarded;
+    }
 
     public static void loadRewarded(Context c, Runnable onChange) {
-        if (!sdkStarted || rewarded != null || loadingRewarded) return;
+        if (!sdkStarted || freshRewarded() != null || loadingRewarded) return;
         loadingRewarded = true;
         RewardedAd.load(c, BuildConfig.ADMOB_REWARDED_ID, new AdRequest.Builder().build(), new RewardedAdLoadCallback() {
-            @Override public void onAdLoaded(RewardedAd ad) { rewarded = ad; loadingRewarded = false; if (onChange != null) onChange.run(); }
+            @Override public void onAdLoaded(RewardedAd ad) { rewarded = ad; rewardedAt = System.currentTimeMillis(); loadingRewarded = false; if (onChange != null) onChange.run(); }
             @Override public void onAdFailedToLoad(LoadAdError e) { rewarded = null; loadingRewarded = false; if (onChange != null) onChange.run(); }
         });
     }
@@ -327,7 +354,7 @@ public final class AdsManager {
      * hour without ads. False when no ad is ready.
      */
     public static boolean showRewardedForGame(Activity a, Runnable onRewarded, Runnable onClosed) {
-        RewardedAd ad = rewarded;
+        RewardedAd ad = freshRewarded();
         if (ad == null) { loadRewarded(a, null); return false; }
         rewarded = null;
         final boolean[] closed = {false};
@@ -346,7 +373,7 @@ public final class AdsManager {
 
     /** Shows the rewarded video the user asked for; the reward is one hour without ads. */
     public static void showRewarded(Activity a, Runnable onRewarded, Runnable onChange) {
-        RewardedAd ad = rewarded;
+        RewardedAd ad = freshRewarded();
         if (ad == null) { loadRewarded(a, onChange); return; }
         rewarded = null;
         ad.setFullScreenContentCallback(new FullScreenContentCallback() {

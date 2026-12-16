@@ -728,7 +728,7 @@ public class Object3D extends Actor implements PlayerItem {
 		nd.Scale_X = scale.x;
 		nd.Scale_Y = scale.y;
 		nd.Scale_Z = scale.z;
-		Object3D item = create(stage, nd, elementEvent);
+		Object3D item = create(stage, nd, com.star4droid.star2d.ElementDefs.ElementEventAdapter.copyOf(elementEvent));
 		if (getScript() != null) {
 			try {
 				ItemScript script = (ItemScript) (getScript().getClass().getConstructor(PlayerItem.class).newInstance(item));
@@ -1518,8 +1518,9 @@ public class Object3D extends Actor implements PlayerItem {
 		}
 		n.rotation.setEulerAngles(ry, rx, rz).mul(base);
 		n.translation.set(nodeBasePos.get(node)).add(dx, dy, dz);
-		n.isAnimated = true;
-		instance.calculateTransforms();
+		// an "animated" node keeps its old matrix in calculateTransforms: it must be rebuilt here, or the change never shows
+		// (the Car 3D wheels did not spin, steer or move with the suspension)
+		nodeChanged(n);
 	}
 
 	/** Puts a node back where the model file has it. */
@@ -1529,7 +1530,7 @@ public class Object3D extends Actor implements PlayerItem {
 		if (n == null) return;
 		n.rotation.set(nodeBaseRot.get(node));
 		n.translation.set(nodeBasePos.get(node));
-		instance.calculateTransforms();
+		nodeChanged(n);
 	}
 
 	/** Center of a node of the model in the element's own space (meters before the element's scale); false when there is no such node. */

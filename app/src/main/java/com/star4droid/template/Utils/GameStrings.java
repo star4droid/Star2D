@@ -27,7 +27,9 @@ public class GameStrings {
 	private static String loadedFor;
 
 	public static void init(Project project) {
-		String key = project.getPath();
+		// reload when the file changed (edited in the editor, or replaced by a patch) while the app kept running
+		File sf = new File(project.get("strings") + "strings.json");
+		String key = project.getPath() + "|" + sf.lastModified() + "|" + sf.length();
 		if (key.equals(loadedFor)) return;
 		loadedFor = key;
 		languages.clear();

@@ -773,6 +773,9 @@ public class TestApp implements ApplicationListener {
 	public void play(StageImp stage){
 		Gdx.app.postRunnable(()->{
 			if(stage!=null){
+				// the last stop paused the Android audio (sound pool auto-pause): a new run starts with it playing again
+				try { if(Gdx.app.getAudio() instanceof AndroidAudio) ((AndroidAudio)Gdx.app.getAudio()).resume(); } catch(Throwable ignored){}
+				try { com.star4droid.template.d3.Sounds3D.clearPause(); } catch(Throwable ignored){}
 				stage.create();
 				Thread.setDefaultUncaughtExceptionHandler((thread,exc)->{
 					Gdx.app.postRunnable(()->{
@@ -791,8 +794,10 @@ public class TestApp implements ApplicationListener {
 			    if(this.stageImp!=null){
 			        // stop every sound and close the 3D world first: AndroidAudio.pause below would only auto-pause the sounds,
 			        // and the next app resume would start them again (the closed scene "keeps playing")
+			        // pause first, then stop: stopScene clears the paused state of Sounds3D. In the other order the scene's pause()
+			        // left Sounds3D "paused" for good, so the 3D sounds of every later run were silent until the app was killed
+			        try { this.stageImp.pause(); } catch(Throwable ignored){}
 			        try { this.stageImp.stopScene(); } catch(Throwable ignored){}
-			        this.stageImp.pause();
 					if(Gdx.app.getAudio() instanceof AndroidAudio)
 						((AndroidAudio)Gdx.app.getAudio()).pause();
 					

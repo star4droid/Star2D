@@ -7,7 +7,7 @@ This page is about 2D scenes (Box2D, pixels). 3D scenes use Bullet in meters wit
 - **Y is UP.** `setVelocityY` and `jump` with a POSITIVE number move the element UP, negative moves it DOWN. `setVelocityX`: positive = right, negative = left. `setWorldGravity` strength: a positive number pulls DOWN (never pass a negative one).
 - The velocity blocks take px/s and multiply by `WORLD_SCALE` (0.25) for Box2D; `setWorldGravity` also sets 1 physics step per frame. So with that block: **gravity g = strength px/s2, jump height = v^2 / (2g), time to the top = v / g, flat air time = 2v / g, horizontal reach of a jump = move_speed * air time.** Real numbers are within a few percent.
 - Example, gravity 800, jump power 450: height 126 px, air time 1.1 s, with walk speed 250 the reach is 280 px. Wanted a 200 px jump? power = sqrt(2 * 800 * 200) = 566 works too, or LOWER the gravity to 500 to keep the jump slower (450^2 / (2*500) = 202 px).
-- Without `setWorldGravity` the engine runs 6 steps per frame: everything is 6x too fast and these numbers are wrong. Check with `physics_info`: it warns when the scene has no `setWorldGravity`.
+- Scenes created by new engine versions have `"Physics Steps": "1"` and `"Gravity Strength": "800"` in their config, so they already run real-time with gravity 800 even without the block. OLDER scenes (no such keys) run 6 steps per frame without `setWorldGravity`: everything is 6x too fast and these numbers are wrong. Putting `setWorldGravity` first is right in both cases. Check with `physics_info`: it warns when a scene is not real-time.
 - Design platforms with margin: vertical step <= 70% of the jump height, gap <= 70% of the reach. Ask `physics_info` with `jumps:[{"gap":220,"rise":90}]` to see if each jump works BEFORE building the level.
 - The frame decides the layout: a PORTRAIT 720 x 1280 scene is narrow (about 3 s to walk across at 250 px/s) and tall (many platforms stacked vertically); a landscape 1280 x 720 scene is the opposite. Read `status.frame` and place things inside it; `elements` warns when something is outside.
 
@@ -20,7 +20,7 @@ This page is about 2D scenes (Box2D, pixels). 3D scenes use Bullet in meters wit
 
 ## Step 1 of every physical scene: set gravity with `setWorldGravity`
 
-By default the engine runs the physics 6 times per frame (6x real-time speed), so speeds in px/s would be about 6x too fast and the default gravity is about 1400 px/s2. The block **`setWorldGravity`** sets "steps per frame = 1" and gravity to `strength` px/s2. After it, all px/s numbers in blocks are true pixels per real second. Put it FIRST in `OnCreate` of every scene that has dynamic bodies:
+Scenes from older engine versions (config without "Physics Steps") run the physics 6 times per frame (6x real-time speed), so speeds in px/s would be about 6x too fast and the default gravity is about 1400 px/s2. The block **`setWorldGravity`** sets "steps per frame = 1" and gravity to `strength` px/s2. After it, all px/s numbers in blocks are true pixels per real second. Put it FIRST in `OnCreate` of every scene that has dynamic bodies:
 
 ```json
 {"block":"setWorldGravity","fields":{"strength":800}}

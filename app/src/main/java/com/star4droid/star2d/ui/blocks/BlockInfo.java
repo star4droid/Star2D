@@ -165,7 +165,7 @@ public final class BlockInfo {
         b("Pause", "Pause game", "إيقاف مؤقت", "Pauses physics and timers.", "يوقف الفيزياء والمؤقتات مؤقتاً.");
         b("Resume", "Resume game", "استئناف", "Resumes after pause.", "يستأنف بعد الإيقاف المؤقت.");
         b("saveValue", "Save value", "احفظ قيمة", "Saves a value permanently (advanced).", "يحفظ قيمة بشكل دائم (متقدم).");
-        b("setGravity", "Set gravity", "اضبط الجاذبية", "World gravity. Normal: x 0, y -9.8", "جاذبية العالم. الطبيعي: x = 0 و y = -9.8");
+        b("setGravity", "Set gravity (raw)", "اضبط الجاذبية (خام)", "Raw Box2D gravity in world units (px x 0.25), any direction (x too). It does not change the physics steps: for a normal game use \"Set gravity\" (setWorldGravity) in pixels instead.", "جاذبية Box2D الخام بوحدات العالم (البكسل × 0.25) وبأي اتجاه (x أيضاً). لا تغيّر خطوات الفيزياء: للعبة عادية استخدم بلوك الجاذبية بالبكسل (setWorldGravity).");
         // debug
         b("Toast", "Show message", "أظهر رسالة", "Shows a short message. Text needs quotes: \"Hello\"", "يعرض رسالة قصيرة. النص يحتاج علامات تنصيص: \"مرحبا\"");
         b("debug", "Debug log", "سجل التصحيح", "Writes to the debug log.", "يكتب في سجل التصحيح.");

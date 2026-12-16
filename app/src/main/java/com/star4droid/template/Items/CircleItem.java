@@ -215,7 +215,7 @@ public class CircleItem extends Image implements PlayerItem {
 	@Override
 	public PlayerItem getClone(String newName) {
 		CircleDef newDef = circleDef.getClone(newName);
-	    CircleItem item = new CircleItem(stage,null).setElementEvent(elementEvent).setDef(newDef);
+	    CircleItem item = new CircleItem(stage,null).setElementEvent(com.star4droid.star2d.ElementDefs.ElementEventAdapter.copyOf(elementEvent)).setDef(newDef);
 		if(getScript()!=null){
 			try {
 				ItemScript script = (ItemScript)(getScript().getClass().getConstructor(PlayerItem.class).newInstance(item));

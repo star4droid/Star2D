@@ -267,7 +267,7 @@ public class CustomBody extends Image implements PlayerItem {
 	@Override
 	public PlayerItem getClone(String newName) {
 	    CustomDef newDef = customDef.getClone(newName);
-		CustomBody body = new CustomBody(stage,null).setElementEvent(elementEvent).setDef(newDef);
+		CustomBody body = new CustomBody(stage,null).setElementEvent(com.star4droid.star2d.ElementDefs.ElementEventAdapter.copyOf(elementEvent)).setDef(newDef);
 		if(getScript()!=null){
 			try {
 				ItemScript script = (ItemScript)(getScript().getClass().getConstructor(PlayerItem.class).newInstance(body));

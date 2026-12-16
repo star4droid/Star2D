@@ -108,6 +108,8 @@ jobs:
           ADMOB_BANNER_ID: ${{ secrets.ADMOB_BANNER_ID }}
           ADMOB_INTERSTITIAL_ID: ${{ secrets.ADMOB_INTERSTITIAL_ID }}
           ADMOB_REWARDED_ID: ${{ secrets.ADMOB_REWARDED_ID }}
+          AI_TRIAL_OPENROUTER: ${{ secrets.AI_TRIAL_OPENROUTER }}
+          AI_TRIAL_OPENCODE: ${{ secrets.AI_TRIAL_OPENCODE }}
         run: ./gradlew clean assembleRelease
 
       # ⚡ Build AAB

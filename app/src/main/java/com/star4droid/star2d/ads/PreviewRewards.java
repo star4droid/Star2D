@@ -55,7 +55,7 @@ public final class PreviewRewards implements Ads.PreviewRewarded {
 				.setPositiveButton(Tr.t("pr_support", "Watch to support"), (x, w) -> {
 					answered[0] = true;
 					last = System.currentTimeMillis();
-					if (!AdsManager.showRewardedForGame(activity, onReward, onClosed)) useTestAd.run();
+					if (!AdsManager.showRewardedForGame(activity, () -> { SupportPoints.earn(activity); if (onReward != null) onReward.run(); }, onClosed)) useTestAd.run();
 				})
 				.setNegativeButton(Tr.t("pr_test", "Test ad"), (x, w) -> { answered[0] = true; useTestAd.run(); })
 				.create();

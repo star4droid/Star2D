@@ -276,7 +276,7 @@ public class Light3D extends Actor implements PlayerItem {
 		nd.x = position.x;
 		nd.y = position.y;
 		nd.z = position.z;
-		return create(stage, nd, elementEvent);
+		return create(stage, nd, com.star4droid.star2d.ElementDefs.ElementEventAdapter.copyOf(elementEvent));
 	}
 
 	@Override

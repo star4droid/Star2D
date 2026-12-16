@@ -159,7 +159,17 @@ public final class Suda3D {
         e.apply();
         setIdentity(c, r);
         storeBalance(c, obj(r, "balance"));
+        if (r.has("ad_points")) com.star4droid.star2d.ads.SupportPoints.fromServer(c, (int) num(r, "ad_points", 0));
         return r;
+    }
+
+    /** Sends the support points counted since the last sync; returns the account's balance. */
+    public static int syncAdPoints(Context c, int earned, int spent, int views) throws Exception {
+        JsonObject b = new JsonObject();
+        b.addProperty("earned", earned);
+        b.addProperty("spent", spent);
+        b.addProperty("views", views);
+        return (int) num(call(c, "POST", "/me/ad-points", b, true), "ad_points", 0);
     }
 
     /** GET /pricing (public). Cached so dialogs open instantly; refreshed on every call. */

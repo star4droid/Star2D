@@ -71,7 +71,8 @@ public class EditorAction {
 					editor.findActor(get("new")).setName(get("old"));
 					editor.toast("Rename item to : "+get("old"));
 					editor.getControlLayer().getBodiesList().update(true);
-				break;
+					com.star4droid.star2d.editor.Hierarchy.renameParent(editor, get("new"), get("old"));
+					break;
 				case ITEM_ADD:
 					Actor actor = getActor();
 					if(actor == null)
@@ -179,6 +180,7 @@ public class EditorAction {
 					propertySet.put("name",get("new"));
 					editor.findActor(get("old")).setName(get("new"));
 					editor.toast("Rename Item to : "+get("new"));
+					com.star4droid.star2d.editor.Hierarchy.renameParent(editor, get("old"), get("new"));
 					editor.getControlLayer().getBodiesList().update(true);
 				break;
 				case ITEM_ADD:
@@ -301,6 +303,7 @@ public class EditorAction {
 		EditorAction action = new EditorAction(editor,ACTION.RENAME_ITEM);
 		action.put("old",oldName);
 		action.put("new",newName);
+		com.star4droid.star2d.editor.Hierarchy.renameParent(editor, oldName, newName); // the children keep their parent
 		editor.pushUndoEvent(action);
 		return action;
 	}

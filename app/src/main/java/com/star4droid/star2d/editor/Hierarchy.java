@@ -114,6 +114,19 @@ public final class Hierarchy {
         return false;
     }
 
+    /** An element was renamed: its children follow it (their "parent" names change too), so they do not lose their parent. */
+    public static void renameParent(LibgdxEditor ed, String oldName, String newName) {
+        if (ed == null || oldName == null || newName == null || oldName.equals(newName)) return;
+        boolean any = false;
+        for (Actor a : byName(ed).values()) {
+            PropertySet<String, Object> ps = props(a);
+            if (ps != null && oldName.equals(parentOf(ps))) { ps.put("parent", newName); any = true; }
+        }
+        if (!any) return;
+        relink(ed);
+        try { refreshLists(ed); } catch (Throwable ignored) {}
+    }
+
     /** Rebuilds the PropertySet parent / child links from the "parent" names (names that point nowhere are kept but not linked). */
     public static void relink(LibgdxEditor ed) {
         HashMap<String, Actor> m = byName(ed);

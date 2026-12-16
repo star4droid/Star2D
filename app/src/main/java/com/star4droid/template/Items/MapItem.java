@@ -122,7 +122,7 @@ public class MapItem extends Actor implements PlayerItem {
 	@Override
 	public PlayerItem getClone(String newName) {
 		MapDef newDef = mapDef.getClone(newName);
-	    PlayerItem item = create(stage,mapDef,elementEvent);
+	    PlayerItem item = create(stage,mapDef,com.star4droid.star2d.ElementDefs.ElementEventAdapter.copyOf(elementEvent));
 		if(getScript()!=null){
 			try {
 				ItemScript script = (ItemScript)(getScript().getClass().getConstructor(PlayerItem.class).newInstance(item));

@@ -93,7 +93,7 @@ public class CameraItem extends Actor implements PlayerItem {
 	@Override
 	public PlayerItem getClone(String newName) {
 		CameraDef newDef = cameraDef.getClone(newName);
-	    PlayerItem item = create(stage,cameraDef,elementEvent);
+	    PlayerItem item = create(stage,cameraDef,com.star4droid.star2d.ElementDefs.ElementEventAdapter.copyOf(elementEvent));
 		if(getScript()!=null){
 			try {
 				ItemScript script = (ItemScript)(getScript().getClass().getConstructor(PlayerItem.class).newInstance(item));

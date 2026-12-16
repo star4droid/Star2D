@@ -46,9 +46,37 @@ public class ExportDialog {
 	/** savePath null: the APK stays in the app's folder; the result offers Install and Save to phone ({@code picker}). */
 	public static void showFor(final Context context,final String project,final Uri savePath,final TargetPicker picker){
 		Tr.init(context);
-		final SharedPreferences sh = context.getSharedPreferences("export",Context.MODE_PRIVATE);
 		final AlertDialog dialog = new AlertDialog.Builder(context).create();
 		final boolean land = Ui.isLandscape(context);
+		LinearLayout root = buildView(context,project,savePath,picker,land,true,dialog::dismiss,null);
+		root.setBackground(Ui.rounded(Ui.SURFACE,Ui.dp(context,16)));
+		dialog.setView(root);
+		dialog.show(); com.star4droid.star2d.ui.Ui.fitDialog(dialog);
+		Window w = dialog.getWindow();
+		if(w!=null){
+			w.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT));
+			android.util.DisplayMetrics dm = context.getResources().getDisplayMetrics();
+			int width = land ? Math.min(dm.widthPixels-Ui.dp(context,48),Ui.dp(context,640)) : dm.widthPixels-Ui.dp(context,24);
+			w.setLayout(width,ViewGroup.LayoutParams.WRAP_CONTENT);
+			w.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
+			// body may need to scroll: cap the dialog height
+			ViewGroup.LayoutParams rp = root.getLayoutParams();
+			if(rp!=null){ rp.height = Math.min(dm.heightPixels-Ui.dp(context,40),Ui.dp(context,land?420:620)); root.setLayoutParams(rp); }
+		}
+	}
+
+	/**
+	 * The export form (shared by the projects list dialog and the editor's Export panel, so a change shows in both):
+	 * icon, identity fields, orientation, options and the Export / Cancel buttons.
+	 * {@code sideBySide}: icon card beside the fields (wide space); {@code withHeader}: title row on top;
+	 * {@code close}: run by Cancel and when the export starts; {@code beforeExport} (may be null) gets the export to run once it
+	 * is ready (the editor saves the open scene first).
+	 */
+	public static LinearLayout buildView(final Context context,final String project,final Uri savePath,final TargetPicker picker,
+			final boolean sideBySide,final boolean withHeader,final Runnable close,final java.util.function.Consumer<Runnable> beforeExport){
+		Tr.init(context);
+		final SharedPreferences sh = context.getSharedPreferences("export",Context.MODE_PRIVATE);
+		final boolean land = sideBySide;
 		imgPath = currentIcon(project);
 
 		// ---- header
@@ -199,7 +227,7 @@ public class ExportDialog {
 		footer.setGravity(Gravity.END|Gravity.CENTER_VERTICAL);
 		footer.setPadding(Ui.dp(context,14),Ui.dp(context,10),Ui.dp(context,14),Ui.dp(context,12));
 		footer.setBackgroundColor(Ui.SURFACE_2);
-		LinearLayout cancel = Ui.button(context,0,t("export_cancel","Cancel"),false,v->dialog.dismiss());
+		LinearLayout cancel = Ui.button(context,0,t("export_cancel","Cancel"),false,v->close.run());
 		LinearLayout go = Ui.button(context,R.drawable.ic_s2_export,t("export_start","Export"),true,v->{
 			String[] data = collect(context,project,portrait[0],version,versionName,pkg,name);
 			if(data==null) return;
@@ -218,13 +246,14 @@ public class ExportDialog {
 			final String iconPath = imgPath;
 			final java.util.function.Consumer<Uri> start = target -> {
 				final Runnable export = () -> new ExportThread(context,project,target,iconPath,data).setPicker(picker).start();
-				dialog.dismiss();
+				close.run();
 				// a short ad first (5 s countdown, never blocking: see ExportAdGate)
 				if(context instanceof android.app.Activity) com.star4droid.star2d.ads.ExportAdGate.run((android.app.Activity)context,export);
 				else export.run();
 			};
 			// the APK is made in the app's folder: Install right away, or "Save to phone" (the picker) from the result
-			start.accept(savePath);
+			if(beforeExport!=null) beforeExport.accept(()->start.accept(savePath));
+			else start.accept(savePath);
 		});
 		LinearLayout.LayoutParams gp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,Ui.dp(context,42));
 		gp.setMarginStart(Ui.dp(context,10));
@@ -232,23 +261,10 @@ public class ExportDialog {
 		footer.addView(go,gp);
 
 		LinearLayout root = Ui.column(context);
-		root.setBackground(Ui.rounded(Ui.SURFACE,Ui.dp(context,16)));
-		root.addView(header,Ui.matchWrap());
+		if(withHeader) root.addView(header,Ui.matchWrap());
 		root.addView(scroll,new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,0,1));
 		root.addView(footer,Ui.matchWrap());
-		dialog.setView(root);
-		dialog.show(); com.star4droid.star2d.ui.Ui.fitDialog(dialog);
-		Window w = dialog.getWindow();
-		if(w!=null){
-			w.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT));
-			android.util.DisplayMetrics dm = context.getResources().getDisplayMetrics();
-			int width = land ? Math.min(dm.widthPixels-Ui.dp(context,48),Ui.dp(context,640)) : dm.widthPixels-Ui.dp(context,24);
-			w.setLayout(width,ViewGroup.LayoutParams.WRAP_CONTENT);
-			w.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
-			// body may need to scroll: cap the dialog height
-			ViewGroup.LayoutParams rp = root.getLayoutParams();
-			if(rp!=null){ rp.height = Math.min(dm.heightPixels-Ui.dp(context,40),Ui.dp(context,land?420:620)); root.setLayoutParams(rp); }
-		}
+		return root;
 	}
 
 	/** Copies the picture into the project's icon folder (the only file there), the export uses it. */

@@ -157,7 +157,7 @@ public class TextItem extends Label implements PlayerItem {
 	@Override
 	public PlayerItem getClone(String newName) {
 		TextDef newDef = textDef.getClone(newName);
-	    PlayerItem item = create(stage,textDef,elementEvent);
+	    PlayerItem item = create(stage,textDef,com.star4droid.star2d.ElementDefs.ElementEventAdapter.copyOf(elementEvent));
 		if(getScript()!=null){
 			try {
 				ItemScript script = (ItemScript)(getScript().getClass().getConstructor(PlayerItem.class).newInstance(item));

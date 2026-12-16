@@ -197,7 +197,7 @@ public class Joystick extends Touchpad implements PlayerItem {
 	public PlayerItem getClone(String newName) {
 	    JoyStickDef newDef = joystickDef.getClone(newName);
 		Joystick joystick = Joystick.create(stage,joystickDef.Button_Image,joystickDef.Pad_Image)
-				.setElementEvent(elementEvent).setDef(newDef);
+				.setElementEvent(com.star4droid.star2d.ElementDefs.ElementEventAdapter.copyOf(elementEvent)).setDef(newDef);
 		if(getScript()!=null){
 			try {
 				ItemScript script = (ItemScript)(getScript().getClass().getConstructor(PlayerItem.class).newInstance(joystick));

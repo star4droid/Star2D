@@ -57,6 +57,8 @@ public class EditorShell extends FrameLayout implements ControlLayer.NativeUi, T
         void openBlocksAt(String file, int block);
         /** Open a Java file at a line (highlighting the error there). */
         void openJavaAt(String path, int line, int col, int endCol, String message);
+        /** Where "Save to phone" of an export puts the APK (the system file picker); null = the app folder only. */
+        default com.star4droid.star2d.Adapters.ExportDialog.TargetPicker exportPicker() { return null; }
     }
 
     private final Activity activity;
@@ -74,6 +76,7 @@ public class EditorShell extends FrameLayout implements ControlLayer.NativeUi, T
     public final AiPanel ai;
     public final com.star4droid.star2d.ui.panels.GitPanel git;
     public final SettingsPanel settings;
+    public final com.star4droid.star2d.ui.panels.ExportPanel export;
     public final AddItemPanel addItem;
     public final com.star4droid.star2d.ui.panels.RemotePanel remote;
     public final com.star4droid.star2d.ui.panels.AiHubPanel aiHub;
@@ -137,10 +140,11 @@ public class EditorShell extends FrameLayout implements ControlLayer.NativeUi, T
         ai = new AiPanel(this);
         git = new com.star4droid.star2d.ui.panels.GitPanel(this);
         settings = new SettingsPanel(this);
+        export = new com.star4droid.star2d.ui.panels.ExportPanel(this);
         addItem = new AddItemPanel(this);
         remote = new com.star4droid.star2d.ui.panels.RemotePanel(this);
         aiHub = new com.star4droid.star2d.ui.panels.AiHubPanel(this, remote, ai);
-        panels.setNavigator(java.util.Arrays.asList(elements, properties, events, joints, variables, timeline, files, aiHub, git, settings),
+        panels.setNavigator(java.util.Arrays.asList(elements, properties, events, joints, variables, timeline, files, aiHub, git, settings, export),
                 p -> { if (com.star4droid.star2d.remote.RemoteSession.isLocked() && p != files && p != aiHub) togglePanel(p); else panels.show(p); });
         panels.setTransient(addItem);
         com.star4droid.star2d.remote.RemoteSession.addListener(sessionListener);
@@ -475,9 +479,7 @@ public class EditorShell extends FrameLayout implements ControlLayer.NativeUi, T
                         () -> Bridge.gl(() -> Bridge.controls().actionToggleOrientation())));
         into.addView(rot);
         into.addView(EdIcons.button(c, R.drawable.ic_s2_logs, Tr.t("ui_logs", "Logs"), v -> LogsDialog.show(activity)));
-        ImageView set = EdIcons.button(c, R.drawable.ic_s2_settings, Tr.t("settings", "Settings"), v -> panels.show(settings));
-        Tut.tag(set, "tool:settings");
-        into.addView(set);
+        // Settings and Export are in the dock's + menu (no top-bar button)
         ImageView coll = EdIcons.button(c, R.drawable.ic_s2_collections, Tr.t("ui_collections", "Collections (free assets)"), v ->
                 Bridge.query(() -> Bridge.editor().getProject().getPath(), p -> CollectionsDialog.show(activity, new java.io.File(p), files::refreshList)));
         Tut.tag(coll, "tool:collections");

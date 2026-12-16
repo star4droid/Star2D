@@ -296,7 +296,7 @@ public class UIHolder extends Group implements PlayerItem {
 	@Override
 	public PlayerItem getClone(String newName) {
 		UIHolderDef newDef = holderDef.getClone(newName);
-		UIHolder item = new UIHolder(stage).setElementEvent(elementEvent).setDef(newDef);
+		UIHolder item = new UIHolder(stage).setElementEvent(com.star4droid.star2d.ElementDefs.ElementEventAdapter.copyOf(elementEvent)).setDef(newDef);
 		if(getScript() != null){
 			try {
 				ItemScript script = (ItemScript)(getScript().getClass().getConstructor(PlayerItem.class).newInstance(item));

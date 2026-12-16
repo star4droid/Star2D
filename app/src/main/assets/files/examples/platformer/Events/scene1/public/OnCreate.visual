@@ -15,16 +15,16 @@
   },
   {
     "id": "1",
-    "title": "setGravity",
+    "title": "setWorldGravity",
     "x": "40.0",
     "y": "-233.33",
     "else": "false",
     "next": "null",
     "next_id": "null",
     "else_id": "",
-    "nf": "[{\"name\": \"x\", \"value\": \"0\"}, {\"name\": \"y\", \"value\": \"-300\"}]",
-    "code": "setGravity(%1$s,%2$s);\n%3$s",
-    "color": -7855813,
+    "nf": "[{\"name\": \"strength\", \"value\": \"900\"}]",
+    "code": "setSteps(1);\nsetGravity(0f,-(float)(%1$s)*com.star4droid.template.Items.StageImp.WORLD_SCALE);\n%2$s",
+    "color": -16743537,
     "close": "true"
   }
 ]

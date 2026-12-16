@@ -406,6 +406,11 @@ public final class GameplaySupport {
 				return;
 			}
 			Actor a = it.getActor();
+			// a panel saved as not visible (Visible off in the editor) must still appear when it is shown
+			if (!a.isVisible()) {
+				a.setVisible(true);
+				if (alpha <= 0f) alpha = 1f;
+			}
 			a.getColor().a = alpha;
 			a.setTouchable(touch);
 			Body b = it.getBody();

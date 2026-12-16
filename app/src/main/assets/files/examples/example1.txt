@@ -1,1 +1,1 @@
-Simple Game contains physics interactions and gravity, and joints
+2D Starter Core: a clean physics playground to start a 2D game from. A player that runs and jumps (with run and jump pictures), a camera that follows, gravity, crates to push, a seesaw on a revolute joint, a saw swinging on a chain of joints, spikes, coins and a coin counter. Behaviors, blocks and joints only.

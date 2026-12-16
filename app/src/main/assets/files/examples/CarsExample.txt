@@ -1,2 +1,1 @@
-choose your car and customize it, then enjoy driving :)
-this example contains many cars, and save and load system, and coins, and also curved ground.
+Vehicle Physics: drive a pickup truck built with physics (a body, two wheels and wheel joints made by the Car behavior) along a 9600 px hill track. Gas and brake pedals, tilt in the air, coins, two checkpoint flags, a finish flag, a distance bar and a win panel. Made with behaviors and blocks.

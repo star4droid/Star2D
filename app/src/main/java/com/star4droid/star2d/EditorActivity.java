@@ -308,14 +308,15 @@ public class EditorActivity extends AppCompatActivity implements AndroidFragment
 		TestApp app = editor.getApp();
 		app.openDonate = this::openDonate;
 		// show / hide the Android home screen together with the LibGDX editor
-		app.onProjectOpening = ()->runOnUiThread(()->{ homeView.setVisibility(View.GONE); com.star4droid.star2d.ads.AdsManager.setEditorOpen(true); com.star4droid.star2d.ads.AdsManager.onProjectOpened(this); });
+		app.onProjectOpening = ()->runOnUiThread(()->{ homeView.setVisibility(View.GONE); com.star4droid.star2d.ads.AdsManager.setEditorOpen(true); com.star4droid.star2d.ads.AdsManager.onProjectOpened(this); com.star4droid.star2d.ui.RateDialog.onProjectOpened(); });
 		app.onProjectClosed = ()->runOnUiThread(()->{
 			shell.onProjectClosed();
 			homeView.setVisibility(View.VISIBLE);
 			com.star4droid.star2d.ads.AdsManager.setEditorOpen(false);
 			homeView.refresh();
 			com.star4droid.star2d.ads.AdsManager.refresh(this, homeView);
-			com.star4droid.star2d.ads.AdsManager.onProjectClosed(this);
+			// the rating question (once), only when no interstitial is on screen
+			if (!com.star4droid.star2d.ads.AdsManager.onProjectClosed(this)) com.star4droid.star2d.ui.RateDialog.onProjectClosed(this);
 		});
 		app.getProjectsStage().setExportRunnable(()->exportProject(app.getProjectsStage().getSelectedProject().file()));
 		app.getProjectsStage().setBackupRunnable(()->backupProject(app.getProjectsStage().getSelectedProject().file()));

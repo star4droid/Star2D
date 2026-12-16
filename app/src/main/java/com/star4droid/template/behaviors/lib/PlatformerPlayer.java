@@ -47,7 +47,18 @@ public class PlatformerPlayer extends Behavior {
 	@Param(desc = "A jump pressed slightly before landing is remembered for this long.", unit = "s", min = 0, max = 1, step = 0.01)
 	public float jumpBuffer = 0.12f;
 
+	@Header("Look (optional)")
+	@Param(desc = "Animation played while running on the ground (its name in Animations). Empty = none.")
+	public String walkAnimation = "";
+	@Param(desc = "Picture while standing still on the ground. Empty = not changed.")
+	public String idleImage = "";
+	@Param(desc = "Picture while in the air (jumping or falling). Empty = not changed.")
+	public String jumpImage = "";
+
 	private float coyote, buffer, baseScaleX = 1;
+	/** What the element shows now: 0 nothing set yet, 1 standing, 2 running, 3 in the air (so it is set only on a change). */
+	private int look;
+	private float airTime;
 	private int jumpsUsed;
 	private boolean wasGrounded, jumpWasDown;
 
@@ -129,6 +140,30 @@ public class PlatformerPlayer extends Behavior {
 		return false;
 	}
 
+	/**
+	 * Running animation / standing / in-air pictures, decided every frame from the real state (on the ground, moving),
+	 * so they are always right: landing while a button is still held goes back to running, not to the standing picture.
+	 */
+	private void updateLook(boolean grounded, float dir) {
+		boolean hasWalk = walkAnimation != null && !walkAnimation.isEmpty();
+		boolean hasIdle = idleImage != null && !idleImage.isEmpty();
+		boolean hasJump = jumpImage != null && !jumpImage.isEmpty();
+		if (!hasWalk && !hasIdle && !hasJump) return;
+		int want = !grounded ? 3 : (dir != 0 ? 2 : 1);
+		if (want == look) return;
+		look = want;
+		try {
+			if (want == 2 && hasWalk) {
+				item.setAnimation(walkAnimation);
+				return;
+			}
+			item.removeAnimation();
+			String img = want == 3 ? (hasJump ? jumpImage : idleImage) : (hasIdle ? idleImage : null);
+			if (img != null && !img.isEmpty() && stage != null) stage.setImage(item, img);
+		} catch (Throwable ignored) {
+		}
+	}
+
 	public void onUpdate(float dt) {
 		Body b = body();
 		if (b == null) return;
@@ -154,6 +189,9 @@ public class PlatformerPlayer extends Behavior {
 			if (coyote <= 0 && jumpsUsed == 0) jumpsUsed = 1; // walked off a ledge: the first jump is gone
 		}
 		wasGrounded = grounded;
+		// a frame or two off the ground (tile seams, small steps) is not "in the air" for the pictures; a jump is at once
+		airTime = grounded ? 0 : airTime + dt;
+		updateLook(grounded || (airTime < 0.08f && velocity().y <= 1f), dir);
 
 		boolean jumpDown = isPressed(jumpButton) || (useKeyboard && keyDown(KEY_UP, KEY_W, KEY_SPACE));
 		if (jumpDown && !jumpWasDown) buffer = jumpBuffer;

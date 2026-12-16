@@ -38,6 +38,46 @@ public final class NoAdsDialog {
         return b;
     }
 
+    /**
+     * A gold pill with a star and the points balance (live), for the home header and the editor top bar: the points are
+     * seen at a glance and one tap opens this dialog. A small pulse when the balance grows. Null when ads cannot show.
+     */
+    public static View pill(Activity a, boolean compact) {
+        if (!BuildConfig.ADS_ENABLED || AdsManager.adFreeByPurchase(a)) return null;
+        Tr.init(a);
+        LinearLayout p = Ui.row(a);
+        p.setGravity(Gravity.CENTER_VERTICAL);
+        int ph = Ui.dp(a, compact ? 8 : 11);
+        p.setPadding(ph, 0, ph + Ui.dp(a, 2), 0);
+        p.setBackground(Ui.rounded(0xFF2A2412, Ui.dp(a, 20), 0xAAFFC94D, Math.max(1, Ui.dp(a, 1))));
+        p.addView(Ui.smallIcon(a, R.drawable.ic_s2_star, GOLD, compact ? 16 : 18));
+        TextView n = Ui.text(a, "0", compact ? 13 : 14.5f, GOLD);
+        n.setTypeface(Typeface.DEFAULT_BOLD);
+        n.setPadding(Ui.dp(a, 5), 0, 0, 0);
+        p.addView(n);
+        p.setContentDescription(Tr.t("sp_title", "Support points"));
+        p.setClickable(true);
+        final int[] last = {-1};
+        final Runnable upd = () -> a.runOnUiThread(() -> {
+            int b = SupportPoints.balance(a);
+            n.setText(String.valueOf(b));
+            if (last[0] >= 0 && b > last[0]) {
+                p.animate().cancel();
+                p.setScaleX(1.18f); p.setScaleY(1.18f);
+                p.animate().scaleX(1f).scaleY(1f).setDuration(380).setInterpolator(new android.view.animation.OvershootInterpolator(3f)).start();
+            }
+            last[0] = b;
+        });
+        p.setOnClickListener(v -> show(a, upd));
+        try { com.star4droid.star2d.ui.Motion.press(p, 0.9f); } catch (Throwable ignored) {}
+        p.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
+            @Override public void onViewAttachedToWindow(View v) { SupportPoints.addListener(upd); upd.run(); }
+            @Override public void onViewDetachedFromWindow(View v) { SupportPoints.removeListener(upd); }
+        });
+        upd.run();
+        return p;
+    }
+
     static void tint(Activity a, ImageView b) {
         b.setImageTintList(ColorStateList.valueOf(AdsManager.adFreeByReward(a) ? ON : OFF));
     }

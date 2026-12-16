@@ -288,20 +288,22 @@ public final class AdsManager {
         loadInterstitial(a.getApplicationContext());
     }
 
-    public static void onProjectClosed(Activity a) {
+    /** A project was closed; true when an interstitial is shown for it. */
+    public static boolean onProjectClosed(Activity a) {
         closes++;
-        if (!adsEnabled(a) || !sdkStarted) return;
+        if (!adsEnabled(a) || !sdkStarted) return false;
         long now = System.currentTimeMillis();
         // not allowed now: the loaded ad (if any) waits for the next close, nothing new is requested
-        if (closes < MIN_CLOSES || now - sessionStart < SESSION_GRACE_MS || now - lastInterstitial < INTERSTITIAL_GAP_MS) return;
+        if (closes < MIN_CLOSES || now - sessionStart < SESSION_GRACE_MS || now - lastInterstitial < INTERSTITIAL_GAP_MS) return false;
         InterstitialAd ad = freshInterstitial();
-        if (ad == null) return; // the next project opened asks for one
+        if (ad == null) return false; // the next project opened asks for one
         interstitial = null;
         lastInterstitial = now;
         ad.setFullScreenContentCallback(new FullScreenContentCallback() {
             @Override public void onAdFailedToShowFullScreenContent(AdError e) { lastError = "interstitial show: " + e.getMessage(); }
         });
         ad.show(a);
+        return true;
     }
 
     // ---- export gate: one full screen (video) ad before an APK export, see ExportAdGate ----
@@ -340,6 +342,19 @@ public final class AdsManager {
         return rewarded;
     }
 
+    /**
+     * Server-side verification: Google tells the SUDA3D server about every rewarded ad watched to the end, signed, with
+     * this user's id. The server adds the support points from that call only, so a changed app cannot make points.
+     */
+    private static void applyVerification(Context c, RewardedAd ad) {
+        try {
+            long uid = com.star4droid.star2d.suda.Suda3D.loggedIn(c) ? com.star4droid.star2d.suda.Suda3D.userId(c) : 0;
+            if (uid <= 0) return;
+            ad.setServerSideVerificationOptions(new com.google.android.gms.ads.rewarded.ServerSideVerificationOptions.Builder()
+                    .setUserId(Long.toString(uid)).setCustomData("sp").build());
+        } catch (Throwable ignored) {}
+    }
+
     public static void loadRewarded(Context c, Runnable onChange) {
         if (!sdkStarted || freshRewarded() != null || loadingRewarded) return;
         loadingRewarded = true;
@@ -357,6 +372,7 @@ public final class AdsManager {
         RewardedAd ad = freshRewarded();
         if (ad == null) { loadRewarded(a, null); return false; }
         rewarded = null;
+        applyVerification(a, ad);
         final boolean[] closed = {false};
         final Runnable close = () -> { if (closed[0]) return; closed[0] = true; loadRewarded(a, null); if (onClosed != null) onClosed.run(); };
         ad.setFullScreenContentCallback(new FullScreenContentCallback() {
@@ -376,6 +392,7 @@ public final class AdsManager {
         RewardedAd ad = freshRewarded();
         if (ad == null) { loadRewarded(a, onChange); return; }
         rewarded = null;
+        applyVerification(a, ad);
         ad.setFullScreenContentCallback(new FullScreenContentCallback() {
             @Override public void onAdDismissedFullScreenContent() { loadRewarded(a, onChange); if (onChange != null) onChange.run(); }
             @Override public void onAdFailedToShowFullScreenContent(AdError e) { loadRewarded(a, onChange); }

@@ -22,7 +22,21 @@
 
 **Support points**
 - Every rewarded ad you watch to the end now gives 10 support points. Spend them on a day without ads, an hour without ads, or an export without the ad wait (the Support points button in the editor's top bar).
-- Signed in to SUDA3D, the points are kept on your account, so they follow you to another phone. Points earned offline or before signing in are added at the next sync.
+- Your points balance is always in sight: a gold star with the number on the home screen and in the editor's top bar. Tap it to watch an ad or spend points.
+- Signed in to SUDA3D, the points are kept on your account, so they follow you to another phone. Each ad is confirmed to the server by Google before its points are added, so the balance stays fair.
+
+**Examples**
+- Vehicle Physics is new: a pickup truck on a long hill track with a jump, coins, checkpoint flags, a distance bar and a finish flag.
+- 2D Starter Core is new: a clean physics playground with a running player, crates, a seesaw and a saw swinging on a chain of joints.
+- Platformer: the player now plays the walking animation while running and no longer bounces when landing.
+
+**Behaviors**
+- Platformer player: optional Walk animation, Idle image and Jump image; the behavior switches them by itself (running, standing, in the air).
+- Car (side view): the wheels are driven by the joint motor, so cars climb hills and hold still on a slope while braking.
+- A win panel saved as hidden now appears when the level is won.
+
+**Rate Star3D**
+- Once, after you have worked in a project, a small window asks how you rate the engine; a star opens Google Play.
 - Before downloading a project, game or blocks from the store, you are asked if you would like to watch an ad, never forced. If no ad is ready, the download simply starts.
 - Fewer full-screen ads: one only when a project opens, and old ads are no longer shown or requested over and over.
 

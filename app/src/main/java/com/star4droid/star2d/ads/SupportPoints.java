@@ -8,9 +8,10 @@ import java.util.concurrent.CopyOnWriteArrayList;
 /**
  * Support points: every rewarded ad watched to the end gives {@link #PER_AD} points; the user spends them on small
  * conveniences (a day without ads, an export without the ad wait). No money value.
- * Kept on the phone; when signed in to SUDA3D the changes are sent to the account (POST /v1/me/ad-points) and the
- * balance comes back from the server, so it is the same on every phone. Changes made offline or before signing in wait
- * here and are sent at the next sync.
+ * Kept on the phone; when signed in to SUDA3D the account's balance is the real one: the server adds points only for
+ * ads Google confirms to it (AdMob server-side verification, see AdsManager.applyVerification), not for what the app
+ * reports, so a changed app cannot make points. The app shows a watched ad's points right away and sends what it
+ * spent; the next sync replaces the shown balance with the server's.
  */
 public final class SupportPoints {
     private SupportPoints() {}
@@ -55,7 +56,9 @@ public final class SupportPoints {
         p.edit().putInt("pe", p.getInt("pe", 0) + PER_AD).putInt("pv", p.getInt("pv", 0) + 1)
                 .putInt("views_total", p.getInt("views_total", 0) + 1).apply();
         changed();
-        sync(c);
+        // Google's confirmation reaches the server a few seconds after the ad closes: sync after it
+        final Context app = c.getApplicationContext();
+        new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> sync(app), 8000);
     }
 
     /** Spends points on an item; false when the balance is too low. */

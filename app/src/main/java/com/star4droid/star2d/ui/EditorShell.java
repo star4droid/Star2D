@@ -493,10 +493,14 @@ public class EditorShell extends FrameLayout implements ControlLayer.NativeUi, T
                 Bridge.query(() -> Bridge.editor().getProject().getPath(), p -> StringsDialog.show(activity, new java.io.File(p))));
         into.addView(trs);
         // No ads: one short video = one hour without ads (only in builds with ads, for users without a paid balance)
-        ImageView noAds = NoAdsDialog.button(activity);
-        if (noAds != null) {
-            Tut.tag(noAds, "tool:no_ads");
-            into.addView(noAds);
+        // support points: the balance itself, in gold, so it is seen at a glance (tap: watch an ad / spend points)
+        android.view.View pts = NoAdsDialog.pill(activity, true);
+        if (pts != null) {
+            Tut.tag(pts, "tool:no_ads");
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, Ui.dp(c, 32));
+            lp.gravity = android.view.Gravity.CENTER_VERTICAL;
+            lp.leftMargin = Ui.dp(c, 4); lp.rightMargin = Ui.dp(c, 4);
+            into.addView(pts, lp);
         }
     }
 

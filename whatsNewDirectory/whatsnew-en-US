@@ -1,6 +1,5 @@
-New: support points. Each ad you watch gives 10 points for a day without ads or an export without the wait.
-New: Export in the + menu inside the project.
-Fixed: copied objects (bullets) no longer share one timer or variables.
-AI: several API keys, NVIDIA NIM, free trial keys ready to use.
-New 2D scenes: real-time physics, better jumps.
-Fixed: silent sounds on the second run, .webp loading, renaming parents, Car3D wheels.
+New: support points, always shown with a gold star. Each ad gives 10 points for a day without ads or an export without the wait.
+New examples: Vehicle Physics (long hill track) and 2D Starter Core (joints playground).
+Fixed: platformer walk animation and bouncing; side-view cars climb hills.
+New: Export in the + menu. AI: NVIDIA NIM and free trial keys.
+Fixed: copied objects sharing variables, silent sounds, .webp, renaming parents.

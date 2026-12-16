@@ -243,7 +243,10 @@ public class ProjectsHomeView extends FrameLayout {
         grid.addView(banner(scene(R.drawable.home_banner_ad), 1025f / 175f, T("home_watch_ad", "Watch an ad to support the engine"),
                 new float[]{0.215f, 0.12f, 0.805f, 0.88f}, 0xFF8A2A06, 2, () -> {
                     if (com.star4droid.star2d.ads.AdsManager.rewardedReady())
-                        com.star4droid.star2d.ads.AdsManager.showRewarded(a, () -> toast(T("ads_thanks", "Thank you! No ads for 1 hour.")), null);
+                        com.star4droid.star2d.ads.AdsManager.showRewarded(a, () -> a.runOnUiThread(() -> {
+                            com.star4droid.star2d.ads.SupportPoints.earn(a);
+                            toast(String.format(java.util.Locale.US, T("sp_thanks", "Thank you! +%d points and no ads for 1 hour."), com.star4droid.star2d.ads.SupportPoints.PER_AD));
+                        }), null);
                     else {
                         com.star4droid.star2d.ads.AdsManager.loadRewarded(a, null);
                         toast(T("home_ad_loading", "The video is loading. Try again in a moment."));
@@ -907,7 +910,7 @@ public class ProjectsHomeView extends FrameLayout {
                         "Classic 2D platformer starter kit with jump physics, obstacle colliders, and level mechanics."};
             case "CarsExample":
                 return new String[]{"Vehicle Physics", "Simulation / Physics",
-                        "2D car steering simulation utilizing Box2D joint physics, friction, and suspension tuning."};
+                        "Hill-climb drive: a pickup truck on wheel joints (Car behavior) along a long hill track with a jump, coins, checkpoint flags, a distance bar and a finish flag."};
             case "Paul":
                 return new String[]{"Character Demo", "Platformer",
                         "Animated player character controller demonstrating state machine actions and sprite animations."};
@@ -931,7 +934,7 @@ public class ProjectsHomeView extends FrameLayout {
                         "Local multiplayer made of blocks: host or search a game on the same Wi-Fi (or a phone's hotspot), see the rooms and players, start for everybody. Each phone moves its own ball with a joystick; the host spawns the stars and counts the points, first to 10 wins."};
             case "example1":
                 return new String[]{"2D Starter Core", "Starter",
-                        "Clean empty scene with 2D camera viewport, physics world, gravity and joints ready to build on."};
+                        "A clean physics playground to build on: a running and jumping player, follow camera, gravity, crates, a seesaw and a swinging saw on joints."};
             default:
                 return new String[]{folder, "Example", readAssetText("files/examples/" + folder + ".txt")};
         }
@@ -1294,6 +1297,14 @@ public class ProjectsHomeView extends FrameLayout {
                 com.star4droid.star2d.ui.Motion.press(btns[i], 0.85f);
             }
             header.addView(cap, at, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(44)));
+            // support points next to the buttons, always in sight
+            View pts = com.star4droid.star2d.ui.NoAdsDialog.pill(activity, false);
+            if (pts != null) {
+                LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(38));
+                plp.rightMargin = dp(8);
+                plp.gravity = android.view.Gravity.CENTER_VERTICAL;
+                header.addView(pts, header.indexOfChild(cap), plp);
+            }
         } catch (Throwable ignored) {
         }
     }

@@ -1,1 +1,0 @@
-againBtn.getActor().setVisible(true);

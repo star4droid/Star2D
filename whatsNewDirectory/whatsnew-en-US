@@ -1,5 +1,5 @@
 New: support points, always shown with a gold star. Each ad gives 10 points for a day without ads or an export without the wait.
-New examples: Vehicle Physics (long hill track) and 2D Starter Core (joints playground).
-Fixed: platformer walk animation and bouncing; side-view cars climb hills.
+Better examples: Vehicle Physics (long desert road) and 2D Starter Core (gravity flip).
+Fixed: platformer walk animation and bouncing.
 New: Export in the + menu. AI: NVIDIA NIM and free trial keys.
 Fixed: copied objects sharing variables, silent sounds, .webp, renaming parents.

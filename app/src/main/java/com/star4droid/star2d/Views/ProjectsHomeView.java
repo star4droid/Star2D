@@ -910,7 +910,7 @@ public class ProjectsHomeView extends FrameLayout {
                         "Classic 2D platformer starter kit with jump physics, obstacle colliders, and level mechanics."};
             case "CarsExample":
                 return new String[]{"Vehicle Physics", "Simulation / Physics",
-                        "Hill-climb drive: a pickup truck on wheel joints (Car behavior) along a long hill track with a jump, coins, checkpoint flags, a distance bar and a finish flag."};
+                        "Pick one of five cars and its wheels in the garage, then drive a long desert road on wheel joints: dunes, a ramp, coins, flags and a finish."};
             case "Paul":
                 return new String[]{"Character Demo", "Platformer",
                         "Animated player character controller demonstrating state machine actions and sprite animations."};
@@ -934,7 +934,7 @@ public class ProjectsHomeView extends FrameLayout {
                         "Local multiplayer made of blocks: host or search a game on the same Wi-Fi (or a phone's hotspot), see the rooms and players, start for everybody. Each phone moves its own ball with a joystick; the host spawns the stars and counts the points, first to 10 wins."};
             case "example1":
                 return new String[]{"2D Starter Core", "Starter",
-                        "A clean physics playground to build on: a running and jumping player, follow camera, gravity, crates, a seesaw and a swinging saw on joints."};
+                        "A small gravity-flip level: touch the arrows to fall up or down, avoid the spikes, a box swinging on a rope of joints, and a lose scene."};
             default:
                 return new String[]{folder, "Example", readAssetText("files/examples/" + folder + ".txt")};
         }

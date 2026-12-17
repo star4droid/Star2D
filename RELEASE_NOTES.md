@@ -26,13 +26,12 @@
 - Signed in to SUDA3D, the points are kept on your account, so they follow you to another phone. Each ad is confirmed to the server by Google before its points are added, so the balance stays fair.
 
 **Examples**
-- Vehicle Physics is new: a pickup truck on a long hill track with a jump, coins, checkpoint flags, a distance bar and a finish flag.
-- 2D Starter Core is new: a clean physics playground with a running player, crates, a seesaw and a saw swinging on a chain of joints.
+- Vehicle Physics looks new: the same five cars, garage and pedals, now on a long desert road with dunes, a ramp, many more coins, start / checkpoint / finish flags and a finish message, under a cloudy sky.
+- 2D Starter Core looks new: the same gravity-flip idea (arrows, spikes, the box on a rope), restyled under a night sky, with a longer course, a goal and smoother controls. Its player script works with the current engine again.
 - Platformer: the player now plays the walking animation while running and no longer bounces when landing.
 
 **Behaviors**
 - Platformer player: optional Walk animation, Idle image and Jump image; the behavior switches them by itself (running, standing, in the air).
-- Car (side view): the wheels are driven by the joint motor, so cars climb hills and hold still on a slope while braking.
 - A win panel saved as hidden now appears when the level is won.
 
 **Rate Star3D**

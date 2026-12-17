@@ -525,14 +525,6 @@ public class Car extends Behavior {
 			return;
 		}
 		boolean touching = false;
-		// wheels whose joint has motor torque (the rear one by default) are driven by the joint motor: it pushes in every
-		// physics step, so the car climbs hills and holds still on a slope while braking. Without any, the wheels' spin
-		// is set directly (as before).
-		boolean anyMotor = false;
-		for (int i = 0; i < wheels.size(); i++) {
-			WheelJoint mj = wheelJoint(b, wheels.get(i));
-			if (mj != null && mj.getMaxMotorTorque() > 0) { anyMotor = true; break; }
-		}
 		for (int i = 0; i < wheels.size(); i++) {
 			PlayerItem w = wheels.get(i);
 			if (w == null) continue;
@@ -540,31 +532,6 @@ public class Car extends Behavior {
 			if (wb == null) continue;
 			float radius = Math.max(1f, Math.min(wPx(w), hPx(w)) * 0.5f);
 			float cur = wb.getAngularVelocity();
-			if (anyMotor) {
-				WheelJoint mj = wheelJoint(b, w);
-				if (mj != null && mj.getMaxMotorTorque() > 0) {
-					// enough torque to drive the whole car up a steep slope, whatever the sizes (the saved value is a minimum)
-					float need = 2.2f * totalMass(b) * Math.abs(b.getWorld().getGravity().y) * wb.getFixtureList().get(0).getShape().getRadius();
-					if (mj.getMaxMotorTorque() < need) mj.setMaxMotorTorque(need);
-					float rel = cur - b.getAngularVelocity();
-					if (hand || brake) {
-						mj.enableMotor(true);
-						mj.setMotorSpeed(0f);
-					} else if (dir != 0) {
-						// rad per physics second; the scene runs `steps` physics steps a frame, so the same px/s needs 1/steps
-						float target = -dir * (dir > 0 ? maxSpeed : reverseSpeed) / radius / Math.max(1, stage.getSteps());
-						float a = wheelAcceleration * dt;
-						mj.enableMotor(true);
-						mj.setMotorSpeed(rel + clamp(target - rel, -a, a));
-					} else {
-						mj.enableMotor(false);   // nothing pressed: rolls freely
-					}
-				} else if (hand) {
-					wb.setAngularVelocity(0f);
-				}
-				if (!touching) touching = wheelTouches(wb, b);
-				continue;
-			}
 			if (hand) {
 				wb.setAngularVelocity(0f);
 			} else if (brake) {
@@ -602,22 +569,6 @@ public class Car extends Behavior {
 			return true;
 		}
 		return false;
-	}
-
-	/** Mass of the car body and its wheels. */
-	private float totalMass(Body car) {
-		float m = car.getMass();
-		for (int i = 0; i < wheels.size(); i++) {
-			PlayerItem w = wheels.get(i);
-			if (w != null && w.getBody() != null) m += w.getBody().getMass();
-		}
-		return m;
-	}
-
-	/** The wheel joint between the car body and this wheel element (made here or in the editor), or null. */
-	private WheelJoint wheelJoint(Body car, PlayerItem w) {
-		if (w == null || w.getBody() == null) return null;
-		return existing(car, w.getBody());
 	}
 
 	private boolean isWheel(Body bd) {

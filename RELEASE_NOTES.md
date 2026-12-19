@@ -1,4 +1,4 @@
-## Star3D next version (not released yet)
+## Star3D 0.6.8 Beta
 
 ### What's new
 
@@ -69,6 +69,7 @@
 - Clearer build errors for an unknown variable (local vs object variable) and for getParent().
 - Game code sees every method of PlayerItem (getParentItem, setTint with a Color...): an old copy of it hid the newer ones.
 - Crash "No buffer allocated!" when a scene that was opened from another one closes itself (game -> game over -> game -> game over).
+- Crash when a post's comments were opened and the screen was closed before the post loaded.
 
 ### العربية
 
@@ -107,6 +108,7 @@
 - بلوكات جديدة: اجعل الأب، افصل عن الأب، وقيمتا "أب ___" و"الابن ___ من ___".
 - كود اللعبة يرى كل دوال PlayerItem (مثل getParentItem)، كانت نسخة قديمة منه تخفي الدوال الجديدة.
 - انهيار "No buffer allocated!" عند إغلاق مشهد فُتح من مشهد آخر (اللعب ← الخسارة ← اللعب ← الخسارة).
+- انهيار عند فتح تعليقات منشور ثم إغلاق الشاشة قبل أن يكتمل تحميله.
 
 ## Star3D 0.6.7 Beta
 

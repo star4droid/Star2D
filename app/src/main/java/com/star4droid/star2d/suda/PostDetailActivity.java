@@ -40,6 +40,7 @@ public class PostDetailActivity extends Activity implements PostView.Host {
             try {
                 JsonObject p = CommunityApi.post(this, id);
                 Ui.ui(() -> {
+                    if (isFinishing() || isDestroyed()) return;
                     holder.removeAllViews();
                     holder.addView(PostView.build(this, p, false, true, this));
                     if (openComments) CommentsSheet.show(this, "post", id, (int) Suda3D.num(p, "comments", 0), null);

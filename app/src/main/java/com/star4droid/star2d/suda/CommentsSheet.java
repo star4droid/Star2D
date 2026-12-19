@@ -58,6 +58,8 @@ public final class CommentsSheet {
     private int total;
 
     public static void show(Activity a, String type, long id, int total, IntConsumer onCount) {
+        // the post loads in the background: the screen may be closed by the time it arrives (no window to show a sheet in)
+        if (a == null || a.isFinishing() || a.isDestroyed()) return;
         new CommentsSheet(a, type, id, total, onCount);
     }
 
@@ -155,7 +157,12 @@ public final class CommentsSheet {
             if (pad != root.getPaddingBottom()) root.setPadding(0, 0, 0, pad);
         });
         paintTitle();
-        dlg.show(); com.star4droid.star2d.ui.Ui.fitDialog(dlg);
+        try {
+            dlg.show();
+        } catch (android.view.WindowManager.BadTokenException ex) {
+            return; // the screen closed meanwhile
+        }
+        com.star4droid.star2d.ui.Ui.fitDialog(dlg);
         loadTop(true);
     }
 

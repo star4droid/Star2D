@@ -36,6 +36,32 @@ public final class Fx {
 	}
 
 	/** Remembered base look + the offsets a behavior has added on top of it. One instance per behavior, no allocation afterwards. */
+	private static final java.util.WeakHashMap<PlayerItem, Float> NORMAL_ALPHA = new java.util.WeakHashMap<>();
+
+	/**
+	 * The element's normal opacity, read the first time a fade asks (before any fade changed it). Fade in and fade out on the same
+	 * element share it, so one never takes the other's half-faded look as "normal".
+	 */
+	public static float normalAlpha(PlayerItem it) {
+		Float a = NORMAL_ALPHA.get(it);
+		if (a == null) NORMAL_ALPHA.put(it, a = it.getActor().getColor().a);
+		return a;
+	}
+
+	/** Stops the other fade of the element (fade in vs fade out) so they don't fight over the opacity. */
+	public static void stopOtherFade(Behavior self) {
+		PlayerItem it = self.item;
+		if (it == null || it.getScript() == null) return;
+		java.util.ArrayList<Behavior> list = it.getScript().getBehaviors();
+		if (list == null) return;
+		for (int i = 0; i < list.size(); i++) {
+			Behavior b = list.get(i);
+			if (b == self) continue;
+			if (b instanceof com.star4droid.template.behaviors.lib.FadeIn) ((com.star4droid.template.behaviors.lib.FadeIn) b).halt();
+			else if (b instanceof com.star4droid.template.behaviors.lib.FadeOut) ((com.star4droid.template.behaviors.lib.FadeOut) b).halt();
+		}
+	}
+
 	public static final class Base {
 		public float sx = 1, sy = 1, alpha = 1, r = 1, g = 1, b = 1;
 		private float originX, originY;

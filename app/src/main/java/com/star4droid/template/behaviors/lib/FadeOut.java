@@ -36,17 +36,23 @@ public class FadeOut extends Behavior {
 
 	private final Fx.Base base = new Fx.Base();
 	private boolean playing, hidden;
+	private float from = 1;
+	private boolean begun;
 	private float t;
 
 	public void onStart() {
 		base.capture(item);
+		base.alpha = Fx.normalAlpha(item);
 		if (toScale != 1f) base.centerOrigin(item);
 		if (trigger == Trigger.ON_CLICK) Fx.enableTouch(item);
 		if (trigger == Trigger.ON_START) play();
 	}
 
 	public void onEnable() {
-		if (item != null) base.capture(item);
+		if (item != null) {
+			base.capture(item);
+			base.alpha = Fx.normalAlpha(item);
+		}
 		if (item != null && trigger == Trigger.ON_START) play();
 	}
 
@@ -76,8 +82,19 @@ public class FadeOut extends Behavior {
 	@Block(label = "play fade out", desc = "Fades the element away.", labelAr = "شغّل الاختفاء التدريجي", descAr = "يخفي العنصر تدريجياً.", category = "Fade out")
 	public void play() {
 		if (hidden) show();
+		begun = false;
 		playing = true;
 		t = 0;
+	}
+
+	/**
+	 * A fade in of the same element started: a fade that is running (or done) stops, it no longer counts as hidden by this fade.
+	 * One still waiting for its delay keeps waiting (fade in now, fade out later).
+	 */
+	public void halt() {
+		if (playing && !begun) return;
+		playing = false;
+		hidden = false;
 	}
 
 	@Block(label = "stop fade out", desc = "Stops the fade and shows the element normally again.", labelAr = "أوقف الاختفاء", descAr = "يوقف الاختفاء ويعيد العنصر لشكله العادي.", category = "Fade out")
@@ -105,9 +122,16 @@ public class FadeOut extends Behavior {
 	public void onUpdate(float dt) {
 		if (!playing) return;
 		t += dt;
+		if (t < delay) return;
+		if (!begun) {
+			begun = true;
+			Fx.stopOtherFade(this);
+			// fades from the opacity it has now (a fade in may have stopped half way)
+			from = base.alpha > 0 ? clamp(actor().getColor().a / base.alpha, 0, 1) : 1;
+		}
 		float u = clamp((t - delay) / Math.max(0.001f, duration), 0, 1);
 		float k = Easing.apply(ease.ordinal(), u);
-		base.opacity(item, clamp(1 + (toOpacity - 1) * k, 0, 1));
+		base.opacity(item, clamp(from + (toOpacity - from) * k, 0, 1));
 		if (toScale != 1f) {
 			float s = 1 + (toScale - 1) * k;
 			base.scale(item, s, s);

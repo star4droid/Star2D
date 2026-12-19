@@ -52,7 +52,7 @@ Some behaviors raise events (`Shooter`: onShoot, onEnemyHit, onEnemyKilled...). 
 
 `events {"operations":[{"op":"set","scope":"element","element":"hero","event":"behaviors/Shooter/onEnemyKilled","blocks":[...]}]}`
 
-`info` shows the signature of each event; inside the code `current` is the element and the arguments are typed local variables with the names of the signature. Blocks work as in any element event.
+`info` shows the signature of each event; inside the code `current` is the element and the arguments are typed local variables with the names of the signature. The element's object variables are usable there by name too (each clone uses its own). Blocks work as in any element event.
 
 ## Order of execution
 

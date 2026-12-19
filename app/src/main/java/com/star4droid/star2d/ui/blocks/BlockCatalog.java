@@ -365,6 +365,8 @@ public final class BlockCatalog {
                 "%1$s.getActor().getColor().a = (float)(%2$s);\n%3$s");
         def("Looks", looks, "flipX", "body(Body)", "", false, "%1$s.getActor().setScaleX(-%1$s.getActor().getScaleX());\n%2$s");
         def("Looks", looks, "bringToFront", "body(Body)", "", false, "%1$s.getActor().toFront();\n%2$s");
+        def("Looks", looks, "setParentOf", "body(Body) parent(Body)", "", false, "%1$s.setParent(%2$s);\n%3$s");
+        def("Looks", looks, "detachFromParent", "body(Body)", "", false, "%1$s.detachFromParent();\n%2$s");
         def("Looks", looks, "sendToBack", "body(Body)", "", false, "%1$s.getActor().toBack();\n%2$s");
         def("Looks", looks, "setAnimation", "body(Body) name", "|\"idle\"", false, "%1$s.setAnimation(String.valueOf(%2$s));\n%3$s");
         def("Looks", looks, "removeAnimation", "body(Body)", "", false, "%1$s.removeAnimation();\n%2$s");
@@ -561,6 +563,8 @@ public final class BlockCatalog {
         r("Elements", "distance ___ to ___", "(%1$s.distTo(%2$s)/" + WS + ")");
         r("Elements", "angle ___ to ___", "%1$s.angleTo(%2$s)");
         r("Elements", "name of ___", "%1$s.getName()");
+        r("Elements", "parent of ___", "%1$s.getParentItem()");
+        r("Elements", "child ___ of ___", "%2$s.getChild(String.valueOf(%1$s))");
         r("Elements", "width of ___", "%1$s.getActor().getWidth()");
         r("Elements", "height of ___", "%1$s.getActor().getHeight()");
         r("Elements", "is visible ___", "%1$s.getActor().isVisible()");

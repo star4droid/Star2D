@@ -57,7 +57,7 @@ public class EditorProgressItem extends Group implements EditorItem {
         
         setSize(width, height);
         setPosition(x, y);
-        setZIndex(Math.max(0, propertySet.getInt("z")));
+        if (getStage() instanceof com.star4droid.star2d.editor.LibgdxEditor) ((com.star4droid.star2d.editor.LibgdxEditor) getStage()).requestZOrder();
         setVisible(propertySet.getString("Visible").equals("true"));
         setRotation(-propertySet.getFloat("rotation"));
 

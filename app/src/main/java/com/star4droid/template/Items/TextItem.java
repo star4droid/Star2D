@@ -109,6 +109,8 @@ public class TextItem extends Label implements PlayerItem {
 	@Override
 	public void act(float delta) {
 		super.act(delta);
+		// a hidden element is not drawn, so draw() can't run its behaviors / events: run them here
+		if(StageImp.hiddenNow(this)) update();
 		fitText();
 		if(transKey!=null && transVersion!=com.star4droid.template.Utils.GameStrings.version){
 			transVersion = com.star4droid.template.Utils.GameStrings.version;

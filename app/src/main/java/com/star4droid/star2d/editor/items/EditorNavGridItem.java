@@ -109,7 +109,7 @@ public class EditorNavGridItem extends Actor implements EditorItem {
 		} else {
 			setBounds(propertySet.getFloat("x"), propertySet.getFloat("y"), Math.max(1, propertySet.getFloat("width")), Math.max(1, propertySet.getFloat("height")));
 		}
-		if (getStage() != null) setZIndex(Math.max(0, propertySet.getInt("z")));
+		if (getStage() != null) if (getStage() instanceof com.star4droid.star2d.editor.LibgdxEditor) ((com.star4droid.star2d.editor.LibgdxEditor) getStage()).requestZOrder();
 	}
 
 	@Override

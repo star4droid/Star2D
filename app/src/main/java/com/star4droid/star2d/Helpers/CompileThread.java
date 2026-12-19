@@ -143,7 +143,9 @@ public class CompileThread extends Thread {
 			return;
 		}
         //Utils.extractAssetFile(context,"java/PlayerItem.java",filesPath+"/com/star4droid/star2d/player/PlayerItem.java");
-        Gdx.files.internal("java/PlayerItem.java").copyTo(Gdx.files.absolute(filesPath+"/com/star4droid/star2d/player/PlayerItem.java"));
+        // The game code compiles against the real PlayerItem of the template (game.zip). The old copied stub hid every newer
+        // method (getParentItem, setTint(Color)...) with "undefined for the type PlayerItem": remove it from older projects.
+        FileUtil.deleteFile(filesPath+"/com/star4droid/star2d/player/PlayerItem.java");
         Gdx.files.internal("java/Timer.java").copyTo(Gdx.files.absolute(filesPath+"/com/badlogic/gdx/utils/Timer.java"));
 		//FileUtil.deleteFile(filesPath+"/com/star4droid/star2d/player/PlayerItem.java");
 		//Utils.extractAssetFile(context,"java/game.zip",dataDir+"/bin/addition.jar");

@@ -231,11 +231,17 @@ public final class ObjectVarsGen {
 	 * Same placeholders as the other item templates (1 def type, 2 name, 3 property init, 4 events) plus the fields.
 	 */
 	public static String itemCode(String defType, String name, String initCode, String events, List<Var> vars) {
+		return itemCode(defType, name, initCode, events, vars, "");
+	}
+
+	/** @param handlers behavior event handlers (BehaviorCodeGen.handlerFields), fields of the class too */
+	public static String itemCode(String defType, String name, String initCode, String events, List<Var> vars, String handlers) {
 		String cls = name + "_Events";
 		return "\n\t\t" + defType + " " + name + "_def = new " + defType + "();\n" + initCode + "\n"
 				+ "\t\tclass " + cls + " extends ElementEventAdapter {\n"
 				+ "\t\t\t" + cls + "(){ super(\"" + name + "\"); }\n"
 				+ fields(vars)
+				+ (handlers == null ? "" : handlers)
 				+ "\t\t\t@Override public ElementEventAdapter fresh(){ return new " + cls + "(); }\n"
 				+ events
 				+ "\t\t}\n"

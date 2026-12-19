@@ -81,11 +81,50 @@ public final class ItemActions {
         while (bodies.contains(result + num)) num++;
         ps.put("name", result + num);
         ((Actor) i).setName(result + num);
+        copyBehaviorEvents(editor, source.getName(), result + num);
         i.setProperties(ps);
         i.update();
         editor.selectActor((Actor) i);
         EditorAction.itemAdded(editor, (Actor) i);
         return (Actor) i;
+    }
+
+    /**
+     * The events of the element's behaviors are kept per element name (Events/&lt;scene&gt;/private/&lt;name&gt;/behaviors): the copy
+     * gets its own copy of them (its other events follow its Script, which the copy shares).
+     */
+    public static void copyBehaviorEvents(LibgdxEditor editor, String from, String to) {
+        try {
+            if (from == null || to == null || from.equals(to)) return;
+            java.io.File src = new java.io.File(editor.getProject().getEventPath(editor.getScene(), from + "/behaviors", "x")).getParentFile();
+            java.io.File dst = new java.io.File(editor.getProject().getEventPath(editor.getScene(), to + "/behaviors", "x")).getParentFile();
+            if (src == null || !src.isDirectory() || dst == null || dst.exists()) return;
+            copyDir(src, dst);
+        } catch (Exception ex) {
+            com.star4droid.star2d.logs.Logs.editor("duplicate", "behavior events of " + from + ": " + ex + "\n");
+        }
+    }
+
+    private static void copyDir(java.io.File src, java.io.File dst) throws java.io.IOException {
+        dst.mkdirs();
+        java.io.File[] list = src.listFiles();
+        if (list == null) return;
+        for (java.io.File f : list) {
+            java.io.File t = new java.io.File(dst, f.getName());
+            if (f.isDirectory()) copyDir(f, t);
+            else {
+                java.io.InputStream in = new java.io.FileInputStream(f);
+                java.io.OutputStream out = new java.io.FileOutputStream(t);
+                try {
+                    byte[] buf = new byte[8192];
+                    int n;
+                    while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+                } finally {
+                    in.close();
+                    out.close();
+                }
+            }
+        }
     }
 
     /** One copy of an element with a fresh unique name; it is added to the editor, nothing is selected or pushed. */
@@ -108,6 +147,7 @@ public final class ItemActions {
         ps.put("name", result + num);
         if (parentName != null) ps.put("parent", parentName);
         ((Actor) i).setName(result + num);
+        copyBehaviorEvents(editor, source.getName(), result + num);
         i.setProperties(ps);
         i.update();
         return (Actor) i;

@@ -784,7 +784,7 @@ public class ControlLayer extends Table {
 				app.toast("Error : could not create the default properties of "+item.getClass().getSimpleName()+" (see logs/add_body.error.txt)");
 				return;
 			}
-			item.getPropertySet().put("z",pos == 10 ? Math.max(100, app.getEditor().getActors().size) : app.getEditor().getActors().size);
+			item.getPropertySet().put("z","0"); // new elements start at z 0 (equal z: the newest is drawn on top)
 			app.getEditor().selectActor((Actor)item);
 			EditorAction.itemAdded(app.getEditor(),(Actor)item);
 			item.update();
@@ -900,7 +900,7 @@ public class ControlLayer extends Table {
 				item.getPropertySet().put("x",String.valueOf(Math.round(p.x) - 12));
 				item.getPropertySet().put("z",String.valueOf(Math.round(p.z) - 12));
 			} else {
-				item.getPropertySet().put("z",String.valueOf(ed.getActors().size));
+				item.getPropertySet().put("z","0");
 			}
 			item.update();
 			ed.selectActor(item);
@@ -949,7 +949,7 @@ public class ControlLayer extends Table {
 			app.getEditor().addActor(lightItem);
 			lightItem.setName(app.getEditor().getName(lightItem));
 			lightItem.setDefault(getLightType(pos));
-			lightItem.getPropertySet().put("z",app.getEditor().getActors().size);
+			lightItem.getPropertySet().put("z","0");
 			app.getEditor().selectActor(lightItem);
 			lightItem.update();
 			EditorAction.itemAdded(app.getEditor(),lightItem);

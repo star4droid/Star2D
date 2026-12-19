@@ -71,7 +71,7 @@ Everything below is available by plain name in events, `scripts/` members and sc
 
 ## PlayerItem (every element; also `current`, `body1`, `body2`)
 
-- Identity: `getName()`, `getParentName()` (clones return the template's name), `getChild(String)`, `addChild(PlayerItem)`, `setParent(PlayerItem)`, `getProperties()` (the element's definition object, fields like `Tint`, `Text`, ...).
+- Identity: `getName()`, `getParentName()` (clones return the template's name), `getChild(String)`, `addChild(PlayerItem)`, `setParent(PlayerItem)`, `getParentItem()` (the parent element or null; `getParent()` is the libGDX draw group, not the element), `detachFromParent()`, `getProperties()` (the element's definition object, fields like `Tint`, `Text`, ...).
 - Objects: `getBody()` (Box2D Body or null), `getActor()` (scene2d Actor: `getX/getY/getWidth/getHeight/setVisible/setColor/getColor/setScale/setRotation/toFront/toBack`), `getScript()`, `getElementEvents()`.
 - Position: `getBodyX()`, `getBodyY()` (body center, WORLD units), `getActorX()`, `getActorY()`, `getActorWidth()`, `getActorHeight()` (world units for world elements), `setActorX(float)`; teleport with `getBody().setTransform(x*0.25f, y*0.25f, angleRadians)`.
 - Distances: `distTo(PlayerItem)`, `distToPoint(x,y)` (world units), `angleTo(PlayerItem)` (radians, direction from the argument toward this), `angleDegreesTo`, `angleToPoint(x,y)`.

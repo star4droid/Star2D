@@ -49,6 +49,13 @@ public class StageImp extends ApplicationAdapter {
 	public String sceneName;
 	/** True while a CameraView draws the scene again: elements must not run their update a second time. */
 	public static boolean secondaryPass = false;
+
+	/** True when the actor (or a parent of it) is hidden: the stage does not draw it this frame. */
+	public static boolean hiddenNow(Actor a) {
+		for (Actor x = a; x != null; x = x.getParent())
+			if (!x.isVisible()) return true;
+		return false;
+	}
 	/** The 3D world of a 3D scene (null in 2D scenes until something asks for it). */
 	protected com.star4droid.template.d3.World3D world3d;
 	public Stage UiStage,GameStage;
@@ -777,8 +784,15 @@ public class StageImp extends ApplicationAdapter {
 			finishFunc.onFinish(this);
 			finished=true;
 			if(world3d!=null) com.star4droid.template.d3.Sounds3D.stopAll(); // a closed 3D scene stays silent
-			GameStage.dispose();
-			UiStage.dispose();
+			// finish() is often called from the scene's own events, in the middle of its act() or draw(): disposing the
+			// stages now left draw() ending a disposed SpriteBatch ("No buffer allocated!"). They go once this frame is over.
+			final Stage gs = GameStage, us = UiStage;
+			Gdx.app.postRunnable(new Runnable() {
+				public void run() {
+					try { gs.dispose(); } catch(Throwable ignored){}
+					try { us.dispose(); } catch(Throwable ignored){}
+				}
+			});
 			return;
 		}
 		if(currentStage==null || currentStage.equals(this))

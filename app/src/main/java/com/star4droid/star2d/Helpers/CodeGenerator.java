@@ -249,6 +249,8 @@ public class CodeGenerator {
                 // Initialize code building variables - preserved from original implementation
                 String itemsCode = "";
                 String fixZ = "";
+                // drawing order: one sort by z at the end (equal z keep the scene order)
+                StringBuilder zNames = new StringBuilder(), zVals = new StringBuilder();
                 String addChilds = "";
                 String vars = "";
                 String lightsVar = "";
@@ -381,6 +383,15 @@ public class CodeGenerator {
                         if (!isLight) {
                             StringBuilder allEvents = new StringBuilder();
                             for (int ev = 0; ev < eventsList.length - 1; ev++) if (eventsList[ev] != null) allEvents.append(eventsList[ev]).append('\n');
+                            // "object variable" blocks inside the element's behavior events count too
+                            try {
+                                for (com.star4droid.star2d.behaviors.BehaviorData.Entry be : com.star4droid.star2d.behaviors.BehaviorData.parse(propertySet.getString("behaviors"))) {
+                                    com.star4droid.star2d.behaviors.BehaviorMeta bm = com.star4droid.star2d.behaviors.BehaviorCatalog.find(be.type, project.getPath());
+                                    if (bm == null) continue;
+                                    for (com.star4droid.star2d.behaviors.BehaviorMeta.EventSpec es : bm.events)
+                                        allEvents.append(FileUtil.readFile(project.getEventPath(scene, com.star4droid.star2d.behaviors.BehaviorCodeGen.eventBody(name, bm.id), es.name) + ".java")).append('\n');
+                                }
+                            } catch (Exception ignored) {}
                             objectVars = com.star4droid.star2d.behaviors.ObjectVarsGen.merge(
                                     com.star4droid.star2d.behaviors.ObjectVarsGen.parse(propertySet.getString(com.star4droid.star2d.behaviors.ObjectVarsGen.PROPERTY)),
                                     com.star4droid.star2d.behaviors.ObjectVarsGen.fromCode(allEvents.toString()));
@@ -454,7 +465,8 @@ public class CodeGenerator {
                         // Generate item code using appropriate template
                         if (!objectVars.isEmpty()) {
                             itemsCode = itemsCode + (itemsCode.equals("") ? "" : "\n")
-                                    + com.star4droid.star2d.behaviors.ObjectVarsGen.itemCode(defType, name, initCode, events, objectVars);
+                                    + com.star4droid.star2d.behaviors.ObjectVarsGen.itemCode(defType, name, initCode, events, objectVars,
+                                            bhvHandlersOf(behaviorEnv, name, propertySet.getString("behaviors")));
                             behaviorCode.append(com.star4droid.star2d.behaviors.ObjectVarsGen.afterBuild(name, objectVars));
                         } else
                         itemsCode = itemsCode + (itemsCode.equals("") ? "" : "\n") + 
@@ -469,7 +481,8 @@ public class CodeGenerator {
                         // Add Z-index fixing code for non-light objects
                         // (3D elements: z is a position in meters, not a drawing order)
                         if (!isLight && !java.util.Arrays.asList("OBJ3D", "LIGHT3D", "CAMERA3D", "NAVGRID", "NETWORK").contains(propertySet.getString("TYPE"))) {
-                            fixZ = fixZ + String.format(fixZIndexDefault, name);
+                            zNames.append(zNames.length() == 0 ? "" : ",").append(name);
+                            zVals.append(zVals.length() == 0 ? "" : ",").append(name).append("_def.z");
                         }
 
                         // A TEXT / PROGRESS that reacts to no touch lets the touch pass to what lies below it (label on a button).
@@ -514,7 +527,7 @@ public class CodeGenerator {
                             String bodyScriptFile = project.getBodyScriptPath(script, scriptScene);
                             String bhv = com.star4droid.star2d.behaviors.BehaviorCodeGen.forItem(behaviorEnv, name,
                                     propertySet.getString("behaviors"), propertySet.getString("scriptVars"),
-                                    FileUtil.readFile(bodyScriptFile).equals("") ? null : bodyScriptFile);
+                                    FileUtil.readFile(bodyScriptFile).equals("") ? null : bodyScriptFile, !objectVars.isEmpty());
                             if (bhv != null && !bhv.isEmpty()) {
                                 behaviorCode.append(bhv);
                                 thereIsScript = true;
@@ -556,6 +569,8 @@ public class CodeGenerator {
                 boolean hasSceneScript = FileUtil.isExistFile(project.getSceneScript(scene));
                 // Scripts that extend the generated <scene>ItemRefs / <scene>SceneRefs get the elements once ALL of them exist
                 String bindRefs = (thereIsScript || hasSceneScript) ? "\nbindScriptRefs();\n" : "";
+                if (zNames.length() > 0)
+                    fixZ = "\n\t\tcom.star4droid.template.Utils.ZOrder.apply(new PlayerItem[]{" + zNames + "}, new float[]{" + zVals + "});\n" + fixZ;
                 itemsCode += "\n" + fixZ + (addChilds.equals("")?"":("\n"+addChilds)) + joint.toString() + bindRefs + behaviorCode + readTraced(trace, project, scene, "", "OnCreate", scene + " › OnCreate");
                 
                 // Finalize variable declarations
@@ -970,6 +985,15 @@ public class CodeGenerator {
             case "NAVGRID": return "NavGridDef";
             case "NETWORK": return "NetworkDef";
             default: return "Unknown";
+        }
+    }
+
+    /** Behavior event handlers as fields of the element's event class (so they see its object variables); "" on any problem. */
+    private static String bhvHandlersOf(com.star4droid.star2d.behaviors.BehaviorCodeGen.Env env, String name, String behaviorsJson) {
+        try {
+            return com.star4droid.star2d.behaviors.BehaviorCodeGen.handlerFields(env, name, behaviorsJson);
+        } catch (Exception ex) {
+            return "";
         }
     }
 }

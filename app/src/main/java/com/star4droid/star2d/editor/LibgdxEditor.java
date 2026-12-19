@@ -875,13 +875,10 @@ public class LibgdxEditor extends Stage {
 			}
 		});
 		
-		// Add the names to the bodies list in the sorted order
-		int z = 0;
-		for (Pair<Float, PropertySet<String,Object>> pair : zValues) {
+		// Add the names to the bodies list in the sorted order (the z values stay as the user set them: equal z = scene order)
+		for (Pair<Float, PropertySet<String,Object>> pair : zValues)
 			bodies.add(pair.second.getString("name"));
-			pair.second.put("z",z);
-			z++;
-		}
+		requestZOrder();
 		bodies.addAll(fixed);
 		
 		return bodies;
@@ -1653,11 +1650,57 @@ public class LibgdxEditor extends Stage {
 	boolean childsUpdated = false;
 	boolean SHOW_GRIDS = true;
 	
+	private boolean zDirty = true;
+
+	/** The drawing order is applied again before the next frame (an element's z changed, one was added...). */
+	public void requestZOrder() {
+		zDirty = true;
+	}
+
+	/**
+	 * Drawing order of the 2D elements: lower z below, equal z keep their scene order (a new element goes on top of the ones with
+	 * the same z). z is a plain sort value (0, 10, 100...), never renumbered. Other actors (gizmos...) keep their places.
+	 */
+	public void applyZOrder() {
+		com.badlogic.gdx.utils.SnapshotArray<Actor> ch = getRoot().getChildren();
+		final ArrayList<Actor> items = new ArrayList<>();
+		final ArrayList<Integer> slots = new ArrayList<>();
+		final java.util.HashMap<Actor, Float> zs = new java.util.HashMap<>();
+		for (int i = 0; i < ch.size; i++) {
+			Actor a = ch.get(i);
+			if (!(a instanceof EditorItem) || a instanceof Editor3DItem || (a instanceof EditorNavGridItem && is3DScene())) continue;
+			PropertySet<String,Object> ps = PropertySet.getPropertySet(a);
+			if (ps == null) continue;
+			float z = 0;
+			try { z = ps.getFloat("z"); } catch (Exception ignored) {}
+			items.add(a);
+			slots.add(i);
+			zs.put(a, z);
+		}
+		if (items.size() < 2) return;
+		ArrayList<Actor> sorted = new ArrayList<>(items);
+		Collections.sort(sorted, new Comparator<Actor>() {
+			@Override
+			public int compare(Actor a, Actor b) {
+				return Float.compare(zs.get(a), zs.get(b));
+			}
+		});
+		if (sorted.equals(items)) return;
+		Actor[] arr = ch.toArray(Actor.class);
+		for (int k = 0; k < sorted.size(); k++) arr[slots.get(k)] = sorted.get(k);
+		ch.clear();
+		ch.addAll(arr);
+	}
+
 	@Override
 	public void draw() {
 		if(!childsUpdated){
 			updateChilds();
 			childsUpdated = true;
+		}
+		if(zDirty){
+			zDirty = false;
+			try { applyZOrder(); } catch(Throwable t){ Gdx.app.error("Star2D","z order: "+t); }
 		}
 		// timeline being edited: preview of the playhead, keys of the recorded changes
 		if(timeline != null && !loadingScene) try { timeline.frame(Math.min(0.05f, Gdx.graphics.getDeltaTime())); } catch(Throwable t){ Gdx.app.error("Star2D","timeline: "+t); }

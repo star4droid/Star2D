@@ -212,4 +212,24 @@ public final class ObjectVars {
 		} catch (Throwable ignored) {
 		}
 	}
+
+	/**
+	 * Handler of a behavior event whose code lives in the element's generated event class (field {@code name}): it runs the
+	 * handler of the element that fired the event, so the code sees that element's object variables (each clone its own).
+	 */
+	public static com.star4droid.template.behaviors.Behavior.Handler handler(final String name) {
+		return new com.star4droid.template.behaviors.Behavior.Handler() {
+			public void run(PlayerItem current, Object[] args) {
+				Field f = field(current, name);
+				if (f == null) return;
+				try {
+					Object h = f.get(current.getElementEvents());
+					if (h instanceof com.star4droid.template.behaviors.Behavior.Handler)
+						((com.star4droid.template.behaviors.Behavior.Handler) h).run(current, args);
+				} catch (IllegalAccessException ex) {
+					Utils.Log("behavior event " + name, Utils.getStackTraceString(ex));
+				}
+			}
+		};
+	}
 }

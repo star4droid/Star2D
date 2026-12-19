@@ -52,7 +52,7 @@ public class ParticleItem extends Image implements EditorItem,Disposable {
 			setName(name);
 		setPosition(x,y);
 		particleEffect.reset();
-		setZIndex(Math.max(0, propertySet.getInt("z")));
+		if (getStage() instanceof com.star4droid.star2d.editor.LibgdxEditor) ((com.star4droid.star2d.editor.LibgdxEditor) getStage()).requestZOrder();
 		//setRotation(-propertySet.getFloat("rotation"));
 		setVisible(propertySet.getString("Visible").equals("true"));
 		particleEffect.setPosition(x,y);

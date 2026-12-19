@@ -183,6 +183,14 @@ public class BuildConsole extends LinearLayout {
         LayoutParams mp = Ui.matchWrap();
         mp.topMargin = Ui.dp(c, 4);
         text.addView(m, mp);
+        String hint = hintFor(e.message);
+        if (hint != null) {
+            TextView h = Ui.text(c, hint, 12.5f, Ui.TEXT_2);
+            h.setTextIsSelectable(true);
+            LayoutParams hp = Ui.matchWrap();
+            hp.topMargin = Ui.dp(c, 6);
+            text.addView(h, hp);
+        }
 
         if (land) {
             card.addView(text, Ui.weight(1));
@@ -208,5 +216,28 @@ public class BuildConsole extends LinearLayout {
         float frac = Ui.isLandscape(getContext()) ? 0.62f : 0.5f;
         int cap = max > 0 ? (int) (max * frac) : Integer.MAX_VALUE;
         super.onMeasure(w, MeasureSpec.makeMeasureSpec(Math.min(cap, Integer.MAX_VALUE >> 3), MeasureSpec.AT_MOST));
+    }
+
+    private static final java.util.regex.Pattern UNRESOLVED = java.util.regex.Pattern.compile("(\\w+) cannot be resolved(?: to a variable)?$");
+
+    /** A plain explanation (and the fix) of the errors beginners meet most, or null. */
+    static String hintFor(String msg) {
+        if (msg == null) return null;
+        String m = msg.trim();
+        java.util.regex.Matcher u = UNRESOLVED.matcher(m);
+        if (u.find() && m.endsWith("to a variable")) {
+            return Tr.t("console_hint_unresolved",
+                    "\"{0}\" is not known here. A Local variable lives only in the event that creates it (and the blocks after it). To use it in every event of this object, also in its behavior events: long-press its block > Make it an object variable. For the whole scene: use a scene variable.")
+                    .replace("{0}", u.group(1));
+        }
+        if (m.contains("getParent()") && m.contains("PlayerItem")) {
+            return Tr.t("console_hint_parent",
+                    "Use getParentItem() to get the parent element (null when it has none), or the value block \"parent of ___\". getParent() is the libGDX draw group, not the parent element.");
+        }
+        if (m.contains("needs to be declared final") || m.contains("non-final local variable")) {
+            return Tr.t("console_hint_final",
+                    "Blocks like wait / every / do after run later, so the variables they use must not change. Use an object or scene variable instead of a Local variable here.");
+        }
+        return null;
     }
 }

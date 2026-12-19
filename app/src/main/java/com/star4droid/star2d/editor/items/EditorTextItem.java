@@ -66,7 +66,7 @@ public class EditorTextItem extends Label implements EditorItem {
 			}
 		//}
 		//Gdx.files.external("logs/text.txt").writeString("eh : "+getStage().getHeight()+", txh : "+height+", y : "+y+" \n = "+getY()+"\n"+"_".repeat(10)+"\n",true);
-		setZIndex(Math.max(0, propertySet.getInt("z")));
+		if (getStage() instanceof com.star4droid.star2d.editor.LibgdxEditor) ((com.star4droid.star2d.editor.LibgdxEditor) getStage()).requestZOrder();
 		setRotation(-propertySet.getFloat("rotation"));
 		setVisible(propertySet.getString("Visible").equals("true"));
 		String shownText = com.star4droid.star2d.Helpers.EditorStrings.show(editor.getProject().getPath(), propertySet.get("Text").toString());

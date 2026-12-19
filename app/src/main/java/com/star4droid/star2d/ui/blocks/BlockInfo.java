@@ -260,6 +260,8 @@ public final class BlockInfo {
         b("setOpacity", "Set opacity", "اضبط الشفافية", "0 = invisible, 1 = solid.", "0 = غير مرئي، 1 = واضح.");
         b("flipX", "Flip horizontally", "اقلب أفقياً", "Mirrors the picture.", "يعكس الصورة.");
         b("bringToFront", "Bring to front", "إلى المقدمة", "Draws on top of others.", "يُرسم فوق الباقي.");
+        b("setParentOf", "Set parent", "اجعل الأب", "Makes the element a child of another one (it keeps its place on screen and then moves with its parent).", "يجعل العنصر ابناً لعنصر آخر (يبقى في مكانه ثم يتحرك مع أبيه).");
+        b("detachFromParent", "Detach from parent", "افصل عن الأب", "The element is no longer a child of its parent (it stays where it is).", "لم يعد العنصر ابناً لأبيه (يبقى في مكانه).");
         b("sendToBack", "Send to back", "إلى الخلف", "Draws behind others.", "يُرسم خلف الباقي.");
         b("showText", "Show text", "اعرض نصاً", "Shows a value in a Text element (score...).", "يعرض قيمة في عنصر نص (النقاط...).");
         // input

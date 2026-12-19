@@ -56,7 +56,7 @@ public class EditorMapItem extends Image implements EditorItem {
 		if(!name.equals(""))
 			setName(name);
 		setPosition(x,y);
-		setZIndex(Math.max(0, propertySet.getInt("z")));
+		if (getStage() instanceof com.star4droid.star2d.editor.LibgdxEditor) ((com.star4droid.star2d.editor.LibgdxEditor) getStage()).requestZOrder();
 		//setRotation(-propertySet.getFloat("rotation"));
 		String mp = propertySet.getString("Map");
 		if(!mp.equals(mapStr)){

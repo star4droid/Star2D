@@ -65,7 +65,7 @@ public class EditorCameraViewItem extends Image implements EditorItem {
 		setSize(Math.max(8, propertySet.getFloat("width")), Math.max(8, propertySet.getFloat("height")));
 		setOrigin(getWidth() * 0.5f, getHeight() * 0.5f);
 		setPosition(propertySet.getFloat("x"), propertySet.getFloat("y"));
-		setZIndex(Math.max(0, propertySet.getInt("z")));
+		if (getStage() instanceof com.star4droid.star2d.editor.LibgdxEditor) ((com.star4droid.star2d.editor.LibgdxEditor) getStage()).requestZOrder();
 		setRotation(-propertySet.getFloat("rotation"));
 	}
 

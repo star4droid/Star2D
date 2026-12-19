@@ -155,7 +155,7 @@ public class EditorUIHolderItem extends Group implements EditorItem {
 		if(!name.equals(""))
 			setName(name);
 		setPosition(px, py);
-		setZIndex(Math.max(0, propertySet.getInt("z")));
+		if (getStage() instanceof com.star4droid.star2d.editor.LibgdxEditor) ((com.star4droid.star2d.editor.LibgdxEditor) getStage()).requestZOrder();
 		setRotation(-propertySet.getFloat("rotation"));
 		setVisible(!propertySet.getString("Visible").equals("false"));
 		ensureView(false);

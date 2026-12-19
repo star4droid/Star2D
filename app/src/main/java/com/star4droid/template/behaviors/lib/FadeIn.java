@@ -32,6 +32,7 @@ public class FadeIn extends Behavior {
 
 	public void onStart() {
 		base.capture(item);
+		base.alpha = Fx.normalAlpha(item);
 		if (fromScale != 1f) base.centerOrigin(item);
 		if (autoPlay) play();
 	}
@@ -39,6 +40,7 @@ public class FadeIn extends Behavior {
 	public void onEnable() {
 		if (item != null) {
 			base.capture(item);
+			base.alpha = Fx.normalAlpha(item);
 			if (autoPlay) play();
 		}
 	}
@@ -54,9 +56,19 @@ public class FadeIn extends Behavior {
 
 	@Block(label = "play fade in", desc = "Hides the element and fades it in.", labelAr = "شغّل الظهور التدريجي", descAr = "يخفي العنصر ثم يظهره تدريجياً.", category = "Fade in")
 	public void play() {
+		Fx.stopOtherFade(this);
+		// a hidden element (hide block, fade out with HIDE...) is shown again, physics on
+		if (!actor().isVisible()) actor().setVisible(true);
+		com.badlogic.gdx.physics.box2d.Body b = body();
+		if (b != null && !b.isActive()) b.setActive(true);
 		playing = true;
 		t = 0;
 		apply(0);
+	}
+
+	/** Stopped by a fade out of the same element: the look stays as it is now. */
+	public void halt() {
+		playing = false;
 	}
 
 	@Block(label = "set fade in time", desc = "How long the fade lasts (seconds).", labelAr = "اضبط مدة الظهور", descAr = "مدة الظهور التدريجي (ثانية).", category = "Fade in", args = {"seconds"})

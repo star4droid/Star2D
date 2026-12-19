@@ -34,6 +34,47 @@ public final class BehaviorCodeGen {
 	 * @return statements, or "" when the element has neither behaviors nor overrides
 	 */
 	public static String forItem(Env env, String item, String behaviorsJson, String scriptVarsJson, String scriptFile) {
+		return forItem(env, item, behaviorsJson, scriptVarsJson, scriptFile, false);
+	}
+
+	/** Field name (in the element's generated event class) of one behavior event's handler. */
+	public static String handlerField(String behaviorId, String event) {
+		return "__bh_" + behaviorId.replaceAll("[^A-Za-z0-9_]", "_") + "_" + event.replaceAll("[^A-Za-z0-9_]", "_");
+	}
+
+	private static String handlerCode(BehaviorMeta.EventSpec ev, String code) {
+		StringBuilder out = new StringBuilder();
+		out.append("new ").append(HANDLER).append("() {\n");
+		out.append("public void run(final ").append(PI).append(" current, final Object[] args) {\n");
+		for (int i = 0; i < ev.args.size(); i++) out.append(argLocal(ev.args.get(i)[0], ev.args.get(i)[1], i));
+		out.append(code).append("\n}\n}");
+		return out.toString();
+	}
+
+	/**
+	 * Behavior event handlers as fields of the element's generated event class (an element with object variables): the event code
+	 * then sees the object variables by name, and every clone runs with its own variables. Pair with forItem(..., true).
+	 */
+	public static String handlerFields(Env env, String item, String behaviorsJson) {
+		StringBuilder out = new StringBuilder();
+		for (BehaviorData.Entry e : BehaviorData.parse(behaviorsJson)) {
+			BehaviorMeta m = BehaviorCatalog.find(e.type, env.projectPath());
+			if (m == null) continue;
+			for (BehaviorMeta.EventSpec ev : m.events) {
+				String code = env.eventCode(eventBody(item, m.id), ev.name);
+				if (code == null || code.trim().length() == 0) continue;
+				out.append("\t\t\tfinal ").append(HANDLER).append(' ').append(handlerField(m.id, ev.name)).append(" = ")
+						.append(handlerCode(ev, code)).append(";\n");
+			}
+		}
+		return out.toString();
+	}
+
+	/**
+	 * @param inEvents the handlers are fields of the element's event class ({@link #handlerFields}): the behavior only gets a
+	 *                 small handler that runs the one of the element it belongs to (each clone has its own)
+	 */
+	public static String forItem(Env env, String item, String behaviorsJson, String scriptVarsJson, String scriptFile, boolean inEvents) {
 		StringBuilder out = new StringBuilder();
 		Map<String, Object> vars = BehaviorData.parseVars(scriptVarsJson);
 		if (ScriptVarSync.hasValues(vars) && scriptFile != null) {
@@ -56,10 +97,10 @@ public final class BehaviorCodeGen {
 			for (BehaviorMeta.EventSpec ev : m.events) {
 				String code = env.eventCode(eventBody(item, m.id), ev.name);
 				if (code == null || code.trim().length() == 0) continue;
-				out.append("__b.on(").append(ValueEmit.quote(ev.name)).append(", new ").append(HANDLER).append("() {\n");
-				out.append("public void run(final ").append(PI).append(" current, final Object[] args) {\n");
-				for (int i = 0; i < ev.args.size(); i++) out.append(argLocal(ev.args.get(i)[0], ev.args.get(i)[1], i));
-				out.append(code).append("\n}\n});\n");
+				out.append("__b.on(").append(ValueEmit.quote(ev.name)).append(", ");
+				if (inEvents) out.append("com.star4droid.template.Utils.ObjectVars.handler(").append(ValueEmit.quote(handlerField(m.id, ev.name))).append(")");
+				else out.append(handlerCode(ev, code));
+				out.append(");\n");
 			}
 			out.append("__b.attach(").append(item).append(", this);\n}\n");
 			n++;

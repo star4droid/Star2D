@@ -224,4 +224,11 @@ public class MapItem extends Actor implements PlayerItem {
 	public ElementEvent getElementEvents() {
 		return elementEvent;
 	}
+
+	@Override
+	public void act(float delta) {
+		super.act(delta);
+		// a hidden element is not drawn, so draw() can't run its behaviors / events: run them here
+		if(StageImp.hiddenNow(this)) update();
+	}
 }

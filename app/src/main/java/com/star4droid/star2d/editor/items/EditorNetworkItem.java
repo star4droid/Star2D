@@ -70,7 +70,7 @@ public class EditorNetworkItem extends Image implements EditorItem {
 		if (!name.isEmpty()) setName(name);
 		setSize(Math.max(24, propertySet.getFloat("width")), Math.max(24, propertySet.getFloat("height")));
 		setPosition(propertySet.getFloat("x"), propertySet.getFloat("y"));
-		setZIndex(Math.max(0, propertySet.getInt("z")));
+		if (getStage() instanceof com.star4droid.star2d.editor.LibgdxEditor) ((com.star4droid.star2d.editor.LibgdxEditor) getStage()).requestZOrder();
 		setVisible(!"false".equals(propertySet.getString("Visible")));
 	}
 

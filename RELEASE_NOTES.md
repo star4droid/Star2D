@@ -33,6 +33,10 @@
 **Behaviors**
 - Platformer player: optional Walk animation, Idle image and Jump image; the behavior switches them by itself (running, standing, in the air).
 - A win panel saved as hidden now appears when the level is won.
+- Behavior events (onDone of Fade out...) can use the object's variables by name; each copy uses its own.
+- Behaviors and events keep running while the element is hidden (a fade in can show it again).
+- Fade in and Fade out together: Fade out with STAY now stays faded, Fade in shows a hidden element again.
+- New blocks: Set parent, Detach from parent, value blocks "parent of" and "child of". In Java: getParentItem().
 
 **Rate Star3D**
 - Once, after you have worked in a project, a small window asks how you rate the engine; a star opens Google Play.
@@ -60,6 +64,11 @@
 - A .webp image could stop the project from loading.
 - Renaming an element left its children behind (also after undo and redo).
 - Car wheels set in a Car3D behavior now spin while driving.
+- Drawing order (z): a new element starts at z 0 and a duplicate keeps the z of the original; z values are no longer renumbered.
+- Duplicating an element copies the events of its behaviors too.
+- Clearer build errors for an unknown variable (local vs object variable) and for getParent().
+- Game code sees every method of PlayerItem (getParentItem, setTint with a Color...): an old copy of it hid the newer ones.
+- Crash "No buffer allocated!" when a scene that was opened from another one closes itself (game -> game over -> game -> game over).
 
 ### العربية
 
@@ -90,6 +99,14 @@
 - صورة ‎.webp كانت قد تمنع تحميل المشروع.
 - إعادة تسمية عنصر كانت تفصل أبناءه عنه (وأيضاً بعد التراجع والإعادة).
 - عجلات السيارة في سلوك Car3D تدور الآن أثناء القيادة.
+- أحداث السلوكيات تستطيع استخدام متغيرات الكائن بأسمائها، وكل نسخة تستخدم متغيراتها.
+- السلوكيات والأحداث تستمر في العمل والعنصر مخفي.
+- الاختفاء التدريجي مع STAY يبقى مختفياً، والظهور التدريجي يُظهر العنصر المخفي.
+- ترتيب الرسم (z): العنصر الجديد يبدأ من 0 والنسخة تحتفظ بقيمة الأصل، ولم تعد القيم يُعاد ترقيمها.
+- نسخ عنصر ينسخ أحداث سلوكياته أيضاً.
+- بلوكات جديدة: اجعل الأب، افصل عن الأب، وقيمتا "أب ___" و"الابن ___ من ___".
+- كود اللعبة يرى كل دوال PlayerItem (مثل getParentItem)، كانت نسخة قديمة منه تخفي الدوال الجديدة.
+- انهيار "No buffer allocated!" عند إغلاق مشهد فُتح من مشهد آخر (اللعب ← الخسارة ← اللعب ← الخسارة).
 
 ## Star3D 0.6.7 Beta
 

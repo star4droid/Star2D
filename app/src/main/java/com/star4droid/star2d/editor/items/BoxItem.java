@@ -57,7 +57,7 @@ public class BoxItem extends Image implements EditorItem {
 		if(!name.equals(""))
 			setName(name);
 		setPosition(x,y);
-		setZIndex(Math.max(0, propertySet.getInt("z")));
+		if (getStage() instanceof com.star4droid.star2d.editor.LibgdxEditor) ((com.star4droid.star2d.editor.LibgdxEditor) getStage()).requestZOrder();
 		setRotation(-propertySet.getFloat("rotation"));
 		setScale(propertySet.getFloat("Scale X"),propertySet.getFloat("Scale Y"));
 		setVisible(propertySet.getString("Visible").equals("true"));

@@ -510,7 +510,11 @@ public class BlockModel {
         try { return Float.parseFloat(s); } catch (Exception e) { return 0; }
     }
 
+    /** Largest blocks / animation file read whole (a damaged file of hundreds of MB ran the app out of memory). */
+    private static final long MAX_READ = 32L * 1024 * 1024;
+
     public static String read(File f) throws Exception {
+        if (f.length() > MAX_READ) throw new java.io.IOException("file too large: " + f.getName() + " (" + (f.length() >> 20) + " MB)");
         try (InputStream in = new FileInputStream(f)) {
             byte[] b = new byte[(int) f.length()];
             int off = 0, r;

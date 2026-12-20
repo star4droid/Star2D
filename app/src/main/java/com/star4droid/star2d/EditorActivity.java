@@ -124,12 +124,21 @@ public class EditorActivity extends AppCompatActivity implements AndroidFragment
         try {
             Utils.extractAssetFile(this, "cp.zip", FileUtil.getPackageDataDir(this) + "/bin/cp.jar");
         } catch (Exception e) {
-            throw new RuntimeException("extracting cp error "+e);
+            // (storage full...) the editor still opens; a build will report the missing library instead of the app closing
+            com.star4droid.star2d.logs.Logs.editor("startup", "extracting cp.zip: " + e + "\n");
+            com.star4droid.star2d.ui.Ui.toast(this, com.star4droid.star2d.ui.Tr.t("cp_extract_failed", "Could not prepare the build library (is the storage full?):") + " " + e.getMessage());
         }
 		files_picker =
         registerForActivityResult(
             new ActivityResultContracts.OpenMultipleDocuments(),
             uriList -> {
+				if(uriList == null || uriList.isEmpty()) return;
+				if(filePickerAction.equals("files") || filePickerAction.equals("native")){
+					// big files (models, videos) took long to copy on the UI thread: the app froze (ANR in UriUtils.copyUriToUri)
+					final String action = filePickerAction;
+					new Thread(() -> importFiles(uriList, action), "files-import").start();
+					return;
+				}
 				String path = editor.getApp().getFileBrowser() != null ? editor.getApp().getFileBrowser().getCurrentDir().file().getAbsolutePath() : "";
 				for(Uri uri:uriList){
 				    if(filePickerAction.equals("files")){
@@ -176,18 +185,29 @@ public class EditorActivity extends AppCompatActivity implements AndroidFragment
 			final String target = importTargetDir;
 			final Runnable done = importDone;
 			if(treeUri == null || target == null) return;
-			int n = 0;
-			try {
-				DocumentFile root = DocumentFile.fromTreeUri(EditorActivity.this, treeUri);
-				if(root != null){
-					String name = root.getName() == null ? "model" : root.getName().replaceAll("[\\\\/:*?\"<>|]", "_");
-					n = copyTree(root, new java.io.File(target, name), 0);
+			// a folder of models and textures takes long to copy: on the UI thread it froze the app (ANR in copyTree)
+			com.star4droid.star2d.ui.Ui.toast(EditorActivity.this, com.star4droid.star2d.ui.Tr.t("importing", "Importing…"));
+			new Thread(() -> {
+				int n = 0;
+				String err = null;
+				try {
+					DocumentFile root = DocumentFile.fromTreeUri(EditorActivity.this, treeUri);
+					if(root != null){
+						String name = root.getName() == null ? "model" : root.getName().replaceAll("[\\\\/:*?\"<>|]", "_");
+						n = copyTree(root, new java.io.File(target, name), 0);
+					}
+				} catch(Exception ex){
+					err = "Import error : "+ex;
 				}
-			} catch(Exception ex){
-				com.star4droid.star2d.ui.Ui.toast(EditorActivity.this,"Import error : "+ex);
-			}
-			if(done != null) done.run();
-			com.star4droid.star2d.ui.Ui.toast(EditorActivity.this, n+" file(s) imported");
+				final int count = n;
+				final String error = err;
+				runOnUiThread(() -> {
+					if(isFinishing() || isDestroyed()) return;
+					if(error != null) com.star4droid.star2d.ui.Ui.toast(EditorActivity.this, error);
+					if(done != null) done.run();
+					com.star4droid.star2d.ui.Ui.toast(EditorActivity.this, String.format(com.star4droid.star2d.ui.Tr.t("import_files_done", "%d file(s) imported"), count));
+				});
+			}, "folder-import").start();
 		});
 		
 		saveFile = registerForActivityResult(new ActivityResultContracts.StartActivityForResult(),new ActivityResultCallback<ActivityResult>(){
@@ -532,6 +552,40 @@ public class EditorActivity extends AppCompatActivity implements AndroidFragment
 	
 
 	/** Copies a folder picked with the system picker (sub folders too, 6 levels at most); returns the number of files. */
+	/** Copies picked files into the project (a background thread); the file list and the toasts are updated after. */
+	private void importFiles(java.util.List<Uri> uriList, String action){
+		String path = "";
+		try { if(editor.getApp().getFileBrowser() != null) path = editor.getApp().getFileBrowser().getCurrentDir().file().getAbsolutePath(); } catch(Throwable ignored){}
+		final String dir = action.equals("native") ? importTargetDir : path;
+		String error = null;
+		int n = 0;
+		for(Uri uri : uriList){
+			try {
+				String last = Objects.requireNonNull(DocumentFile.fromSingleUri(EditorActivity.this, uri)).getName();
+				if(last == null) last = "file";
+				if(last.contains("/")) last = last.substring(last.lastIndexOf("/")+1);
+				if(dir == null || dir.isEmpty()) continue;
+				java.io.File target = new java.io.File(dir, last);
+				FileUtil.writeFile(target.getAbsolutePath(),"");
+				UriUtils.copyUriToUri(EditorActivity.this,uri,Uri.fromFile(target));
+				n++;
+			} catch(Exception ex){
+				error = com.star4droid.star2d.ui.Tr.t("import_error", "Import error:") + " " + ex;
+			}
+		}
+		final String err = error;
+		final int count = n;
+		if(action.equals("files")) Gdx.app.postRunnable(()->{ try { editor.getApp().getFileBrowser().refreshFileList(); } catch(Throwable ignored){} });
+		runOnUiThread(() -> {
+			if(isFinishing() || isDestroyed()) return;
+			if(err != null) com.star4droid.star2d.ui.Ui.toast(EditorActivity.this, err);
+			if(action.equals("native") && importDone != null){
+				importDone.run();
+				com.star4droid.star2d.ui.Ui.toast(EditorActivity.this, count+" file(s) imported");
+			}
+		});
+	}
+
 	private int copyTree(DocumentFile dir, java.io.File to, int depth){
 		int n = 0;
 		if(depth > 6) return 0;

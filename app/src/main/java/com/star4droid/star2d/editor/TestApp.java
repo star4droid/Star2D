@@ -108,6 +108,7 @@ public class TestApp implements ApplicationListener {
 	
 	@Override
 	public void create() {
+		try { com.badlogic.gdx.graphics.glutils.SafeFrameBuffers.install(); } catch (Throwable ignored) {} // frame buffers rebuilt safely after a resume
 		//Gdx.files.external("logs/testapp.txt").writeString("test app created\n"+"_".repeat(10)+"\n",true);
 		currentApp = this;
 		preferences = Gdx.app.getPreferences("prefs");
@@ -767,16 +768,37 @@ public class TestApp implements ApplicationListener {
 	}
 	
 	public void play(String path,String scene){
-		play(StageImp.getFromDex(path,scene,null,null));
+		StageImp st;
+		try {
+			st = StageImp.getFromDex(path,scene,null,null);
+		} catch(Throwable t){
+			// the scene's code could not be loaded (missing class, old build...): show why instead of closing the app
+			final String msg = "Error :\n"+Utils.getStackTraceString(t);
+			Gdx.app.postRunnable(()->showErrorText(msg));
+			return;
+		}
+		play(st);
 	}
 	
+	/** Set while a game is being stopped because of an error, so one error is shown once. */
+	private volatile boolean stoppingOnError;
+
 	public void play(StageImp stage){
 		Gdx.app.postRunnable(()->{
+			stoppingOnError = false;
 			if(stage!=null){
 				// the last stop paused the Android audio (sound pool auto-pause): a new run starts with it playing again
 				try { if(Gdx.app.getAudio() instanceof AndroidAudio) ((AndroidAudio)Gdx.app.getAudio()).resume(); } catch(Throwable ignored){}
 				try { com.star4droid.template.d3.Sounds3D.clearPause(); } catch(Throwable ignored){}
-				stage.create();
+				try {
+					stage.create();
+				} catch(Throwable t){
+					// the game failed while starting (its OnCreate, a joint without its bodies...): back to the editor with the error
+					try { stage.stopScene(); } catch(Throwable ignored){}
+					showErrorText("Error :\n"+Utils.getStackTraceString(t));
+					if(nativeHooks != null) nativeHooks.onPlayStateChanged(false);
+					return;
+				}
 				Thread.setDefaultUncaughtExceptionHandler((thread,exc)->{
 					Gdx.app.postRunnable(()->{
 						play(null);
@@ -828,8 +850,16 @@ public class TestApp implements ApplicationListener {
 	public void render() {
 	    try {
 	        renderIn();
-	    } catch(Exception ex){
+	    } catch(Throwable ex){
 	        com.star4droid.star2d.logs.Logs.editor("render", Utils.getStackTraceString(ex)+"\n");
+	        // an error of the game being played (its events, a collision, a touch): stop it and show the error, as the
+	        // uncaught-exception handler does, instead of the app closing or the game running on half broken
+	        if(stageImp != null && !stoppingOnError){
+	            stoppingOnError = true;
+	            final String msg = "Error :\n"+Utils.getStackTraceString(ex);
+	            try { play(null); } catch(Throwable ignored){}
+	            showErrorText(msg);
+	        }
 	    }
 	    Runnable hook = frameHook;
 	    if(hook != null){

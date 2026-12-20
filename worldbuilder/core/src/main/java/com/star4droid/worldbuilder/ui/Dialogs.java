@@ -297,6 +297,8 @@ public final class Dialogs {
         Slider.SliderStyle s = new Slider.SliderStyle();
         TextureRegionDrawable knob = new TextureRegionDrawable(Ui.circle); knob.setMinWidth(dp(20)); knob.setMinHeight(dp(20));
         s.knob = knob;
+        // libGDX reads the background's paddings when the slider is touched: without one it crashes (NPE in calculatePositionAndValue)
+        s.background = new com.badlogic.gdx.scenes.scene2d.utils.BaseDrawable();
         Slider sl = new Slider(min, max, (max - min) / 360f, false, s);
         sl.setValue(v);
         return sl;

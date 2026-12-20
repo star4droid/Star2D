@@ -142,9 +142,14 @@ public final class UiPreviewGl {
             stage = new Stage(vp);
         }
         vp.configure(lw, lh, pw, ph);
-        if (fb == null || this.pw != pw || this.ph != ph) {
+        if (fb == null || com.badlogic.gdx.graphics.glutils.SafeFrameBuffers.isBroken(fb) || this.pw != pw || this.ph != ph) {
             if (fb != null) fb.dispose();
-            fb = new FrameBuffer(Pixmap.Format.RGBA8888, pw, ph, false);
+            fb = null;
+            try {
+                fb = new FrameBuffer(Pixmap.Format.RGBA8888, pw, ph, false);
+            } catch (Throwable t) {
+                com.badlogic.gdx.Gdx.app.error("Star2D", "ui preview buffer: " + t);
+            }
         }
         this.lw = lw;
         this.lh = lh;
@@ -153,6 +158,7 @@ public final class UiPreviewGl {
     }
 
     private void draw(Frame f, int bg, float delta, int acts) {
+        if (fb == null) return;
         Gdx.gl.glGetIntegerv(GL20.GL_VIEWPORT, saved);
         int vx = saved.get(0), vy = saved.get(1), vw = saved.get(2), vh = saved.get(3);
         boolean scissor = Gdx.gl.glIsEnabled(GL20.GL_SCISSOR_TEST);

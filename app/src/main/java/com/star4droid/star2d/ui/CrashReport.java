@@ -131,6 +131,26 @@ public final class CrashReport {
 		return o;
 	}
 
+	public interface Sent { void done(boolean ok); }
+
+	/** The Logs window's Send: all logs as one report (with the same phone details as a crash). Kept and sent later when offline. */
+	public static void sendLogs(Activity a, String text, Sent done) {
+		final com.google.gson.JsonObject body;
+		try {
+			String sig = "logs-" + Integer.toHexString(text.hashCode()) + "-" + Long.toHexString(System.currentTimeMillis());
+			body = report(a, com.star4droid.star2d.logs.Logs.root(), text, sig, "Logs sent from the editor's Logs window");
+		} catch (Throwable t) {
+			if (done != null) done.done(false);
+			return;
+		}
+		final android.content.Context app = a.getApplicationContext();
+		com.star4droid.star2d.suda.Suda3D.IO.execute(() -> {
+			boolean ok = post(app, body);
+			if (!ok) saveOutbox(app, body);
+			a.runOnUiThread(() -> { if (done != null) done.done(ok); });
+		});
+	}
+
 	private static boolean post(android.content.Context c, com.google.gson.JsonObject body) {
 		try {
 			com.star4droid.star2d.suda.Suda3D.sendCrash(c, body);

@@ -186,6 +186,7 @@ public class ModelViewerCore implements ApplicationListener {
 
     @Override
     public void create() {
+		try { com.badlogic.gdx.graphics.glutils.SafeFrameBuffers.install(); } catch (Throwable ignored) {} // frame buffers rebuilt safely after a resume
         cam = new PerspectiveCamera(50, Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
         shapes = new ShapeRenderer(20000);
         PBRShaderConfig pc = PBRShaderProvider.createDefaultConfig();

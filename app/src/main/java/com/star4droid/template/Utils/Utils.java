@@ -230,13 +230,18 @@ public class Utils {
 	
 	public static BitmapFont generateFontFrom(FileHandle dir,String json){
 		//Gdx.files.external("logs/font.txt").writeString("start : "+dir+",json : \n"+json+"\n\n",false);
-		PropertySet<String,Object> propertySet = json != null ? PropertySet.getFrom(json) : null;
-		FileHandle fontHandle = dir!=null?dir.child(propertySet.getString("font")):null;
-		if(dir == null || json == null || json.isEmpty() || fontHandle.isDirectory() || !fontHandle.exists()){
+		// a missing or damaged .s2df file gives the default font instead of closing the game
+		PropertySet<String,Object> propertySet = null;
+		if(json != null && !json.trim().isEmpty()){
+			try { propertySet = PropertySet.getFrom(json); } catch(RuntimeException ignored){}
+		}
+		String fontName = propertySet != null ? propertySet.getString("font") : null;
+		FileHandle fontHandle = (dir!=null && fontName != null && !fontName.isEmpty())?dir.child(fontName):null;
+		if(dir == null || propertySet == null || fontHandle == null || fontHandle.isDirectory() || !fontHandle.exists()){
 			//Gdx.files.external("logs/font.txt").writeString("not procced : "+fontHandle.path()+"\n",true);
 			return new BitmapFont(Gdx.files.internal("files/default.fnt"));
 		}
-		boolean isRtl = propertySet.getString("rtl").equals("true");
+		boolean isRtl = "true".equals(propertySet.getString("rtl"));
 		FreeTypeFontGenerator generator = isRtl ? new RtlFreeTypeFontGenerator(fontHandle) : new FreeTypeFontGenerator(fontHandle);
 		FreeTypeFontGenerator.FreeTypeFontParameter parameter = isRtl ? new RtlFreeTypeFontGenerator.FreeTypeFontParameter() : new FreeTypeFontGenerator.FreeTypeFontParameter();
 		if(isRtl)

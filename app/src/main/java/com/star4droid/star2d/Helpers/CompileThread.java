@@ -54,7 +54,7 @@ public class CompileThread extends Thread {
 			return;
 		}
 		try {
-			push(CHANGE_STATUS,"Compiling...");
+			push(CHANGE_STATUS,com.star4droid.star2d.ui.Tr.t("play_compiling","Compiling..."));
 			deleteFile(buildDir+"/classes");
 			deleteFile(buildDir+"/classes.jar");
 			deleteFile(buildDir+"/dex-out");
@@ -67,7 +67,7 @@ public class CompileThread extends Thread {
 			} catch(OutOfMemoryError oom){
 				lastErrors = new ArrayList<>();
 				com.star4droid.star2d.logs.Logs.build(projectName(), "build", "Out of memory while building\n" + com.star4droid.star2d.logs.Logs.trace(oom));
-				push(CHANGE_ERROR, "Not enough memory to build this project. Close other apps and press Play again.");
+				push(CHANGE_ERROR, com.star4droid.star2d.ui.Tr.t("play_no_memory", "Not enough memory to build this project. Close other apps and press Play again."));
 			} catch(Error | Exception exception){
 				com.star4droid.star2d.logs.Logs.build(projectName(), "build", com.star4droid.star2d.logs.Logs.trace(exception));
 				push(CHANGE_ERROR,Utils.getStackTraceString(exception));
@@ -127,7 +127,7 @@ public class CompileThread extends Thread {
 	}
 	
 	public void RunEcj() throws Exception {
-		push(CHANGE_STATUS,"Running "+EngineSettings.get().getString("compiler","ecj")+"...");
+		push(CHANGE_STATUS,String.format(com.star4droid.star2d.ui.Tr.t("play_running_compiler","Running %s..."), EngineSettings.get().getString("compiler","ecj")));
 		ArrayList<String> opt = new ArrayList<>();
 		String jv=readFile(filesPath+"/java.version").trim();
 		boolean dxDexer = "dx".equals(EngineSettings.get().getString("dexer", "d8"));
@@ -215,7 +215,7 @@ public class CompileThread extends Thread {
 			
 			if(main.globalErrorsCount > 0) {
 				publishErrors(found);
-				push(CHANGE_ERROR,"errors : "+errs.toString("UTF-8"));
+				push(CHANGE_ERROR,com.star4droid.star2d.ui.Tr.t("play_errors","Errors:") + " "+errs.toString("UTF-8"));
 				return;
 			}
 		} else {
@@ -281,14 +281,14 @@ public class CompileThread extends Thread {
 							diagnostic.getLineNumber(),(diagnostic.getSource()==null?"UnknownSource":((JavaFileObject)diagnostic.getSource()).toUri()),diagnostic.getMessage(null)));
 				fileManager.close();
 				publishErrors(found);
-				push(CHANGE_ERROR,"Error : \n"+errors.toString()+"\n"+sbt.toString());
+				push(CHANGE_ERROR,com.star4droid.star2d.ui.Tr.t("play_error","Error:") + "\n"+errors.toString()+"\n"+sbt.toString());
 				return;
 			}
 		}
 		/*
 		packaging jar
 		*/
-		push(CHANGE_STATUS,"Packaging JAR...");
+		push(CHANGE_STATUS,com.star4droid.star2d.ui.Tr.t("play_packaging","Packaging JAR..."));
 		try {
 			new JarPackager(
 			
@@ -298,7 +298,7 @@ public class CompileThread extends Thread {
 			
 			).create();
 			} catch (Exception e) {
-			push(CHANGE_ERROR,"Packaging JAR failed: " + Utils.getStackTraceString(e));
+			push(CHANGE_ERROR,com.star4droid.star2d.ui.Tr.t("play_packaging_failed","Packaging JAR failed:") + " " + Utils.getStackTraceString(e));
 			return;
 		}
 		compile();
@@ -329,7 +329,7 @@ public class CompileThread extends Thread {
 			else runD8(jar, cp, addition, out);
 		} catch(OutOfMemoryError oom){
 			com.star4droid.star2d.logs.Logs.build(projectName(), "build", "Out of memory while dexing\n" + com.star4droid.star2d.logs.Logs.trace(oom));
-			push(CHANGE_ERROR, "Not enough memory to build this project. Close other apps and press Play again.");
+			push(CHANGE_ERROR, com.star4droid.star2d.ui.Tr.t("play_no_memory", "Not enough memory to build this project. Close other apps and press Play again."));
 			return;
 		} catch(Throwable e){
 			String msg = e.getMessage() == null ? e.toString() : e.getMessage();
@@ -355,12 +355,12 @@ public class CompileThread extends Thread {
 			catch(Throwable t){ push(CHANGE_ERROR, "Could not move the dex: " + t); return; }
 		}
 		deleteFile(out.getAbsolutePath());
-		push(CHANGE_DONE,"Compiled...√");
+		push(CHANGE_DONE,com.star4droid.star2d.ui.Tr.t("play_compiled","Compiled") + " √");
 	}
 
 	/** D8 through its API: errors come back as messages (D8.main printed them and could end the process). */
 	private void runD8(java.io.File jar, java.io.File cp, java.io.File addition, java.io.File out) throws Exception {
-		push(CHANGE_STATUS,"Dexing with D8...");
+		push(CHANGE_STATUS,String.format(com.star4droid.star2d.ui.Tr.t("play_dexing","Converting the code with %s..."), "D8"));
 		final StringBuilder problems = new StringBuilder();
 		com.android.tools.r8.DiagnosticsHandler handler = new com.android.tools.r8.DiagnosticsHandler(){
 			@Override public void error(com.android.tools.r8.Diagnostic d){ problems.append("Error: ").append(d.getDiagnosticMessage()).append('\n'); }
@@ -383,7 +383,7 @@ public class CompileThread extends Thread {
 
 	/** The old dx (1.16, its last version) through its API: dx's main() ends the process with System.exit. Needs Java 7 code. */
 	private void runDx(java.io.File jar, java.io.File out) throws Exception {
-		push(CHANGE_STATUS,"Dexing with dx...");
+		push(CHANGE_STATUS,String.format(com.star4droid.star2d.ui.Tr.t("play_dexing","Converting the code with %s..."), "dx"));
 		java.io.ByteArrayOutputStream log = new java.io.ByteArrayOutputStream();
 		com.android.dx.command.dexer.DxContext ctx = new com.android.dx.command.dexer.DxContext(log, log);
 		com.android.dx.command.dexer.Main.Arguments a = new com.android.dx.command.dexer.Main.Arguments(ctx);

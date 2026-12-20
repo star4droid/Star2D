@@ -66,31 +66,43 @@ public class ProjectAssetLoader extends AssetManager {
 		// name.9.png is drawn through NinePatchLoader (cropped, with stretch splits), not as a plain Texture
 		if(NinePatchLoader.is9(file)) return;
 		if(endsWith(file,".jpg",".png",".jpeg")){
-			load(file,Texture.class);
+			safeLoad(file,Texture.class);
 			return;
 		}
 		if(endsWith(file,".tmx")){
-			load(file,TiledMap.class);
+			safeLoad(file,TiledMap.class);
 			return;
 		}
 		if(endsWith(file,".fnt")){
-			load(file,BitmapFont.class);
+			safeLoad(file,BitmapFont.class);
 			return;
 		}
 		if(endsWith(file,".p",".particle")){
-			load(file,ParticleEffect.class);
+			safeLoad(file,ParticleEffect.class);
 			return;
 		}
 		// the images folder is scanned twice (as Texture, then as TiledMap for the .tmx maps): any other file there (.webp, .gif...)
 		// was queued as a Texture by the first pass and as a TiledMap by the second, which crashed ("already in preload queue")
 		if(Type==TiledMap.class) return;
 		if(Type!=null){
-			if(isLoaded(file) || contains(file)) return;
-			load(file,Type);
+			safeLoad(file,Type);
 			return;
 		}
 	}
 	
+	/**
+	 * Queues a file unless it is already queued or loaded. A file the AssetManager refuses (queued before as another type...) is
+	 * skipped with a note in the game log instead of closing the app.
+	 */
+	private void safeLoad(String file, Class<?> type){
+		try {
+			if(isLoaded(file) || contains(file)) return;
+			load(file,type);
+		} catch(Throwable t){
+			try { GameLog.write("assets", "skipped " + file + " (" + type.getSimpleName() + "): " + t + "\n"); } catch(Throwable ignored){}
+		}
+	}
+
 	public static boolean endsWith(String string,String... with){
 		for(String s:with)
 			if(string.toLowerCase().endsWith(s.toLowerCase()))

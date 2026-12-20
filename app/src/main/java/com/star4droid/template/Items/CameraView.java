@@ -189,9 +189,15 @@ public class CameraView extends Actor implements PlayerItem {
 		PlayerItem src = source();
 		if (src == null) return;
 		int fw = Math.min(2048, fboW()), fh = Math.min(2048, fboH());
-		if (fbo == null || fbo.getWidth() != fw || fbo.getHeight() != fh) {
+		if (fbo == null || com.badlogic.gdx.graphics.glutils.SafeFrameBuffers.isBroken(fbo) || fbo.getWidth() != fw || fbo.getHeight() != fh) {
 			if (fbo != null) fbo.dispose();
-			fbo = new FrameBuffer(Pixmap.Format.RGBA8888, fw, fh, true);
+			fbo = null;
+			try {
+				fbo = new FrameBuffer(Pixmap.Format.RGBA8888, fw, fh, true);
+			} catch (Throwable t) { // a GPU that refuses this buffer: the view stays empty instead of the game closing
+				Gdx.app.error("Star2D", "camera view buffer: " + t);
+				return;
+			}
 			region = new TextureRegion(fbo.getColorBufferTexture());
 			region.flip(false, true);
 		}

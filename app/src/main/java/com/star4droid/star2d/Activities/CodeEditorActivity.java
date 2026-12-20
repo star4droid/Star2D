@@ -127,6 +127,7 @@ public class CodeEditorActivity extends AppCompatActivity {
 		// no keyboard suggestions / auto-correct while coding
 		editor.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE
 				| android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS | android.text.InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD);
+		com.star4droid.star2d.CodeEditor.SafePopups.install(editor);
 		try {
 			io.github.rosemoe.sora.widget.component.EditorAutoCompletion ac = editor.getComponent(io.github.rosemoe.sora.widget.component.EditorAutoCompletion.class);
 			ac.setEnabledAnimation(true);

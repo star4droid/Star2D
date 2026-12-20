@@ -478,7 +478,8 @@ public class EditorShell extends FrameLayout implements ControlLayer.NativeUi, T
                         Tr.t("editorRestartNote", "The scenes will be saved and reopened."), null,
                         () -> Bridge.gl(() -> Bridge.controls().actionToggleOrientation())));
         into.addView(rot);
-        into.addView(EdIcons.button(c, R.drawable.ic_s2_logs, Tr.t("ui_logs", "Logs"), v -> LogsDialog.show(activity)));
+        // the red number: how many logs there are, shown again only when a new one is written
+        into.addView(LogsBadge.wrap(c, EdIcons.button(c, R.drawable.ic_s2_logs, Tr.t("ui_logs", "Logs"), v -> LogsDialog.show(activity))));
         // Settings and Export are in the dock's + menu (no top-bar button)
         ImageView coll = EdIcons.button(c, R.drawable.ic_s2_collections, Tr.t("ui_collections", "Collections (free assets)"), v ->
                 Bridge.query(() -> Bridge.editor().getProject().getPath(), p -> CollectionsDialog.show(activity, new java.io.File(p), files::refreshList)));
@@ -1107,6 +1108,11 @@ public class EditorShell extends FrameLayout implements ControlLayer.NativeUi, T
             return;
         }
         panels.hide();
+        if (playDialog != null) {
+            // a build window that was hidden: show it again instead of starting a second build
+            try { playDialog.show(); } catch (Throwable ignored) {}
+            return;
+        }
         Context c = activity;
         LinearLayout box = Ui.column(c);
         box.setPadding(Ui.dp(c, 20), Ui.dp(c, 16), Ui.dp(c, 20), Ui.dp(c, 8));
@@ -1121,10 +1127,16 @@ public class EditorShell extends FrameLayout implements ControlLayer.NativeUi, T
         sv.addView(playStatus);
         box.addView(sv, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         playDialog = new AlertDialog.Builder(c)
-                .setTitle(Tr.t("compiler", "Building your game"))
+                .setTitle(Tr.t("play_title", "Building your game"))
                 .setView(box)
                 .setCancelable(false)
+                // the build goes on in the background; Play shows the window again
+                .setNegativeButton(Tr.t("play_hide", "Hide"), null)
                 .create();
+        playDialog.setOnShowListener(x -> {
+            android.widget.Button hide = playDialog == null ? null : playDialog.getButton(AlertDialog.BUTTON_NEGATIVE);
+            if (hide != null) hide.setOnClickListener(v -> { if (playDialog != null) playDialog.hide(); });
+        });
         playDialog.show(); com.star4droid.star2d.ui.Ui.fitDialog(playDialog);
         Bridge.gl(() -> Bridge.controls().actionPlay());
     }
@@ -1227,6 +1239,11 @@ public class EditorShell extends FrameLayout implements ControlLayer.NativeUi, T
                     console.clear();
                     playDialog.dismiss();
                     playDialog = null;
+                    break;
+                case 4: // Play did not start: close the window and say why
+                    playDialog.dismiss();
+                    playDialog = null;
+                    if (text != null && !text.isEmpty()) Ui.toast(activity, text);
                     break;
             }
         });

@@ -154,7 +154,8 @@ public class Editor extends FrameLayout {
 	}
 	
 	public String getScene() {
-		return getLibgdxEditor().getScene();
+		// the canvas may be gone (project closed, activity rebuilt) when a late callback asks
+		return getLibgdxEditor() == null ? null : getLibgdxEditor().getScene();
 	}
 
 	public Editor setScene(String s) {

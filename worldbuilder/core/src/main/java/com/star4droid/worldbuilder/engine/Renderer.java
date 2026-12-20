@@ -229,7 +229,7 @@ public final class Renderer {
         boolean scaled = rs < 0.99f;
         if (scaled) {
             int w = Math.max(64, Math.round(width * rs)), h = Math.max(64, Math.round(height * rs));
-            if (sceneFbo == null || sceneFbo.getWidth() != w || sceneFbo.getHeight() != h) {
+            if (sceneFbo == null || com.badlogic.gdx.graphics.glutils.SafeFrameBuffers.isBroken(sceneFbo) || sceneFbo.getWidth() != w || sceneFbo.getHeight() != h) {
                 if (sceneFbo != null) sceneFbo.dispose();
                 sceneFbo = fbo(w, h);
                 sceneFbo.getColorBufferTexture().setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear);
@@ -436,7 +436,7 @@ public final class Renderer {
     // ------------------------------------------------------------------ shadow map
     private void shadowPass() {
         int size = Settings.shadows == 2 ? 2048 : 1024;
-        if (shadowFbo == null || shadowFbo.getWidth() != size) {
+        if (shadowFbo == null || com.badlogic.gdx.graphics.glutils.SafeFrameBuffers.isBroken(shadowFbo) || shadowFbo.getWidth() != size) {
             if (shadowFbo != null) shadowFbo.dispose();
             shadowFbo = fbo(size, size);
             shadowFbo.getColorBufferTexture().setFilter(Texture.TextureFilter.Nearest, Texture.TextureFilter.Nearest);
@@ -510,7 +510,7 @@ public final class Renderer {
     public float thumbStep(int count) {
         int total = Assets.defs.size, rows = (total + THUMB_COLS - 1) / THUMB_COLS;
         int th = MathUtils.nextPowerOfTwo(rows * THUMB);
-        if (thumbFbo == null || thumbFbo.getHeight() != th) {
+        if (thumbFbo == null || com.badlogic.gdx.graphics.glutils.SafeFrameBuffers.isBroken(thumbFbo) || thumbFbo.getHeight() != th) {
             if (thumbFbo != null) thumbFbo.dispose();
             thumbFbo = new FrameBuffer(Pixmap.Format.RGBA8888, THUMB_COLS * THUMB, th, true);
             thumbFbo.getColorBufferTexture().setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear);

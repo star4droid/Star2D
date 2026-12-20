@@ -30,7 +30,11 @@ public class star2dApp extends Application {
 	}
 	public void onCreate() {
 		com.star4droid.star2d.logs.Logs.init(this);
-		com.star4droid.star2d.logs.Logs.recordLastExit(this);
+		// reading the last exit reasons (and their trace files) is slow on some phones: not on the startup thread (ANR)
+		final android.content.Context app = this;
+		new Thread(() -> com.star4droid.star2d.logs.Logs.recordLastExit(app), "last-exit").start();
+		// freezes are written to logs/editor/freezes.txt only (no message is shown)
+		com.star4droid.star2d.logs.FreezeWatch.start(this);
 		EngineSettings.init(this);
 		com.star4droid.star2d.ui.Theme.init(this);
 		Utils.setLanguage(this);

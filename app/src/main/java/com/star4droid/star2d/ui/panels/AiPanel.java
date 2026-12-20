@@ -900,7 +900,9 @@ public class AiPanel implements PanelHost.Panel {
             final List<AiClient.Model> fm = models;
             final String ferr = err;
             Ui.ui(() -> {
-                loading.dismiss();
+                try { loading.dismiss(); } catch (Exception ignored) {}
+                // the models arrive later: the screen may be gone by then (no window to show the list in)
+                if (c instanceof android.app.Activity && (((android.app.Activity) c).isFinishing() || ((android.app.Activity) c).isDestroyed())) return;
                 LinearLayout col = Ui.column(c);
                 col.setPadding(Ui.dp(c, 16), Ui.dp(c, 4), Ui.dp(c, 16), 0);
                 if (ferr != null) {

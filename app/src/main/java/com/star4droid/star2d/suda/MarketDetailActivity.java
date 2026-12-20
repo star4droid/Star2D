@@ -286,6 +286,7 @@ public class MarketDetailActivity extends Activity {
                     zip.delete();
                     runOnUiThread(() -> {
                         hideProgress();
+                        if (isFinishing() || isDestroyed()) return; // the page was closed while downloading
                         com.star4droid.star2d.ui.Ui.fitDialog(new AlertDialog.Builder(this).setTitle(Tr.t("mk_saved", "Downloaded"))
                                 .setMessage(String.format(Locale.US, Tr.t("mk_saved_msg", "Saved to your projects as \"%s\"."), target.getName()))
                                 .setPositiveButton(Tr.t("ok", "OK"), (d, w) -> finish()).show());
@@ -309,6 +310,7 @@ public class MarketDetailActivity extends Activity {
                 zip.delete();
                 runOnUiThread(() -> {
                     hideProgress();
+                    if (isFinishing() || isDestroyed()) return;
                     TextView list = Ui.text(this, BlocksPack.describe(pack), 13.5f, Ui.TEXT_2);
                     list.setPadding(Ui.dp(this, 22), Ui.dp(this, 8), Ui.dp(this, 22), Ui.dp(this, 8));
                     list.setTextIsSelectable(true);

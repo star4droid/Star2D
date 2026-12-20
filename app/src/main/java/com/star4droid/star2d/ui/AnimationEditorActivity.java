@@ -348,8 +348,11 @@ public class AnimationEditorActivity extends AppCompatActivity {
             @Override public void onSwiped(@NonNull RecyclerView.ViewHolder vh, int dir) {}
             @Override public void clearView(@NonNull RecyclerView rv, @NonNull RecyclerView.ViewHolder vh) {
                 super.clearView(rv, vh);
-                framesAdapter.notifyDataSetChanged();
-                restart();
+                // clearView can run while the list is still laying out: changing the adapter there throws IllegalStateException
+                rv.post(() -> {
+                    framesAdapter.notifyDataSetChanged();
+                    restart();
+                });
             }
         }).attachToRecyclerView(framesList);
 

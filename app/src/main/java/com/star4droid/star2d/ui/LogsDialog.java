@@ -43,6 +43,7 @@ public final class LogsDialog {
 	}
 
 	public static void show(Activity a) {
+		LogsBadge.markSeen(a);
 		Logs.cleanEmptyFolders();
 		final List<Item> all = collect();
 		final String[] filter = {"all"};
@@ -61,6 +62,22 @@ public final class LogsDialog {
 		title.setTypeface(Typeface.DEFAULT_BOLD);
 		title.setPadding(Ui.dp(a, 10), 0, 0, 0);
 		head.addView(title, Ui.weight(1));
+		ImageView send = Ui.iconButton(a, R.drawable.ic_s2_send, Tr.t("logs_send", "Send the logs to the Star3D team"), null);
+		send.setOnClickListener(v -> {
+			if (all.isEmpty()) { Ui.toast(a, Tr.t("logs_empty", "No logs here.")); return; }
+			Dialogs.confirm(a, Tr.t("logs_send", "Send the logs to the Star3D team"),
+					Tr.t("logs_send_note", "All the logs listed here are sent, with your app version and phone model, to help fix the problems. Your projects are not sent."),
+					Tr.t("crash_send", "Send"), () -> {
+						send.setEnabled(false);
+						send.setAlpha(0.4f);
+						CrashReport.sendLogs(a, bundle(all), ok -> {
+							send.setEnabled(true);
+							send.setAlpha(1f);
+							Snack.show(ok ? Tr.t("crash_sent", "Sent. Thank you!") : Tr.t("crash_sent_later", "No connection: it will be sent later."));
+						});
+					});
+		});
+		head.addView(send);
 		head.addView(Ui.iconButton(a, R.drawable.ic_s2_close, Tr.t("close", "Close"), v -> d.dismiss()));
 		root.addView(head, Ui.matchWrap());
 
@@ -177,6 +194,21 @@ public final class LogsDialog {
 			if (name.endsWith(".txt")) name = name.substring(0, name.length() - 4);
 			out.add(new Item(f, cat, name.replace("/", " / ")));
 		}
+	}
+
+	/** All the logs in one text, newest first, each one cut to its last part (the report has a size limit). */
+	private static String bundle(List<Item> items) {
+		StringBuilder sb = new StringBuilder("Logs sent from the editor\n\n");
+		SimpleDateFormat f = new SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US);
+		for (Item it : items) {
+			if (sb.length() > 56000) { sb.append("... (more logs not sent)\n"); break; }
+			String t = Logs.read(it.file);
+			if (t == null) t = "";
+			if (t.length() > 8000) t = "...\n" + t.substring(t.length() - 8000);
+			sb.append("===== ").append(catLabel(it.cat)).append(" / ").append(it.name).append("  (").append(f.format(new Date(it.file.lastModified()))).append(")\n");
+			sb.append(t).append("\n\n");
+		}
+		return sb.toString();
 	}
 
 	private static String catLabel(String cat) {

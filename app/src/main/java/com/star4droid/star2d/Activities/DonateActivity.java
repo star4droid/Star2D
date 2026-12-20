@@ -352,7 +352,12 @@ public class DonateActivity extends AppCompatActivity implements PurchasesUpdate
 
     /** The brand mark of a link at the start of its row or button. */
     private void brandIcon(TextView t, int res, int color) {
-        android.graphics.drawable.Drawable dr = getDrawable(res);
+        android.graphics.drawable.Drawable dr;
+        try {
+            dr = getDrawable(res);
+        } catch (RuntimeException e) {
+            return; // some devices cannot read a vector icon (Resources$NotFoundException): the row goes without it
+        }
         if (dr == null) return;
         dr = dr.mutate();
         dr.setTint(color);

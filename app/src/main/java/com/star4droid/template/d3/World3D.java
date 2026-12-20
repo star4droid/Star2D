@@ -842,7 +842,7 @@ public class World3D implements Disposable {
 				target.dispose();
 				target = null;
 			}
-			if (target == null && (fbo == null || fbo.getWidth() != fw || fbo.getHeight() != fh)) {
+			if (target == null && (fbo == null || com.badlogic.gdx.graphics.glutils.SafeFrameBuffers.isBroken(fbo) || fbo.getWidth() != fw || fbo.getHeight() != fh)) {
 				if (fbo != null) fbo.dispose();
 				fbo = null;
 				fboHdr = fboDepth = false;
@@ -1226,7 +1226,7 @@ public class World3D implements Disposable {
 		if (glassFailed) return;
 		int tw = pot(w / 2, 1024), th = pot(h / 2, 512);
 		try {
-			if (glassFbo == null || glassFbo.getWidth() != tw || glassFbo.getHeight() != th) {
+			if (glassFbo == null || com.badlogic.gdx.graphics.glutils.SafeFrameBuffers.isBroken(glassFbo) || glassFbo.getWidth() != tw || glassFbo.getHeight() != th) {
 				if (glassFbo != null) glassFbo.dispose();
 				glassFbo = new FrameBuffer(Pixmap.Format.RGBA8888, tw, th, true);
 			}
@@ -1459,19 +1459,28 @@ public class World3D implements Disposable {
 
 	public void touchStart(Object3D o, float x, float y, int pointer) {
 		InputEvent e = event(x, y, pointer, InputEvent.Type.touchDown);
-		if (o.getScript() != null) o.getScript().touchStart(e);
-		else if (o.elementEvent != null) o.elementEvent.onTouchStart(o, e);
+		try {
+			if (o.getScript() != null) o.getScript().touchStart(e);
+			else if (o.elementEvent != null) o.elementEvent.onTouchStart(o, e);
+		} catch (Throwable t) { if (stage != null) stage.reportGameError(t); }
 	}
 
 	public void touchEnd(Object3D o, float x, float y, int pointer) {
 		InputEvent e = event(x, y, pointer, InputEvent.Type.touchUp);
-		if (o.getScript() != null) o.getScript().touchEnd(e);
-		else if (o.elementEvent != null) o.elementEvent.onTouchEnd(o, e);
+		try {
+			if (o.getScript() != null) o.getScript().touchEnd(e);
+			else if (o.elementEvent != null) o.elementEvent.onTouchEnd(o, e);
+		} catch (Throwable t) { if (stage != null) stage.reportGameError(t); }
 	}
 
 	public void click(Object3D o) {
-		if (o.getScript() != null) o.getScript().click();
-		else if (o.elementEvent != null) o.elementEvent.onClick(o);
+		try {
+			if (o.getScript() != null) o.getScript().click();
+			else if (o.elementEvent != null) o.elementEvent.onClick(o);
+		} catch (Throwable t) {
+			// the click comes from the input thread: an error in the game's code is shown at the next frame, not a closed app
+			if (stage != null) stage.reportGameError(t);
+		}
 	}
 
 	// ------------------------------------------------------------------ helpers for blocks

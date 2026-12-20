@@ -98,7 +98,7 @@ public final class Reflect3D {
 		if (Quality3D.LOW.equals(lv) && (r.frame & 1) == 1 && r.fbo != null) return;
 		int rw = Math.max(64, (int) (width * sc)), rh = Math.max(64, (int) (height * sc));
 		try {
-			if (r.fbo == null || r.fbo.getWidth() != rw || r.fbo.getHeight() != rh) {
+			if (r.fbo == null || com.badlogic.gdx.graphics.glutils.SafeFrameBuffers.isBroken(r.fbo) || r.fbo.getWidth() != rw || r.fbo.getHeight() != rh) {
 				if (r.fbo != null) r.fbo.dispose();
 				r.fbo = new FrameBuffer(Pixmap.Format.RGBA8888, rw, rh, true);
 				r.fbo.getColorBufferTexture().setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear);

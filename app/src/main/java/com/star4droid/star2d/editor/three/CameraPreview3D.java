@@ -148,7 +148,7 @@ public final class CameraPreview3D {
 		// a frame buffer the size of the window (at most 1024 on its long side)
 		float k = Math.min(1f, 1024f / Math.max(rw, rh));
 		int fw = Math.max(16, Math.round(rw * k)), fh = Math.max(16, Math.round(rh * k));
-		if (fbo == null || fbo.getWidth() != fw || fbo.getHeight() != fh) {
+		if (fbo == null || com.badlogic.gdx.graphics.glutils.SafeFrameBuffers.isBroken(fbo) || fbo.getWidth() != fw || fbo.getHeight() != fh) {
 			if (fbo != null) fbo.dispose();
 			fbo = null;
 			try {

@@ -124,6 +124,10 @@ final class GameTools {
                     res.text = text == null ? "" : text;
                 } else if (state == 2 && res.failed) {
                     res.done.countDown();
+                } else if (state == 4) { // Play did not start (scene loading, another build running...)
+                    res.failed = true;
+                    res.text = text == null ? "" : text;
+                    res.done.countDown();
                 }
             }
 

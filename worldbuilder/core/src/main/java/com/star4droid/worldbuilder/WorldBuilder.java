@@ -53,6 +53,7 @@ public class WorldBuilder extends ApplicationAdapter {
     private int jobsTotal;
 
     @Override public void create() {
+		try { com.badlogic.gdx.graphics.glutils.SafeFrameBuffers.install(); } catch (Throwable ignored) {} // frame buffers rebuilt safely after a resume
         Settings.load();
         Ui.load();
         renderer = new Renderer();
@@ -94,6 +95,19 @@ public class WorldBuilder extends ApplicationAdapter {
         }, editor);
         Gdx.input.setInputProcessor(input);
         ui.setLoading(jobs.size > 0, "", 0);
+    }
+
+    private int rebuildTries;
+
+    /** One more try a frame later (the GL context may still be settling); gives up after a few. */
+    private void rebuildUiLater() {
+        if (++rebuildTries > 5) return;
+        try {
+            rebuildUi();
+            rebuildTries = 0;
+        } catch (RuntimeException e) {
+            Gdx.app.postRunnable(this::rebuildUiLater);
+        }
     }
 
     public void rebuildUi() {
@@ -273,9 +287,18 @@ public class WorldBuilder extends ApplicationAdapter {
 
     @Override public void resume() {
         if (Assets.generatedLost()) {          // the graphics context was dropped while the app was in the background
-            Assets.remakeGenerated();
-            renderer.invalidateThumbs();
-            rebuildUi();
+            // rebuilt on the first frame, when the new GL context is ready: some GPUs refuse to compile shaders during
+            // resume() ("Error compiling shader" from the UI's SpriteBatch)
+            Gdx.app.postRunnable(() -> {
+                try {
+                    Assets.remakeGenerated();
+                    renderer.invalidateThumbs();
+                    rebuildUi();
+                } catch (RuntimeException e) {
+                    Gdx.app.error("WorldBuilder", "rebuilding the UI after resume", e);
+                    Gdx.app.postRunnable(this::rebuildUiLater);
+                }
+            });
         }
     }
 

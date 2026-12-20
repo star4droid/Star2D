@@ -286,9 +286,9 @@ public class SupportChatActivity extends Activity {
                 if (!dir.renameTo(target)) throw new java.io.IOException("move failed");
                 MarketPack.deleteRecursive(tmp);
                 zip.delete();
-                Ui.ui(() -> com.star4droid.star2d.ui.Ui.fitDialog(new AlertDialog.Builder(this).setTitle(Tr.t("mk_saved", "Downloaded"))
+                Ui.ui(() -> { if (!isFinishing() && !isDestroyed()) com.star4droid.star2d.ui.Ui.fitDialog(new AlertDialog.Builder(this).setTitle(Tr.t("mk_saved", "Downloaded"))
                         .setMessage(String.format(Locale.US, Tr.t("mk_saved_msg", "Saved to your projects as \"%s\"."), target.getName()))
-                        .setPositiveButton(Tr.t("ok", "OK"), null).show()));
+                        .setPositiveButton(Tr.t("ok", "OK"), null).show()); });
             } catch (Exception e) { zip.delete(); Ui.ui(() -> Ui.toast(this, Social.err(e))); }
         });
     }

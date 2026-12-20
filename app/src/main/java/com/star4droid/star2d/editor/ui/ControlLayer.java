@@ -542,6 +542,8 @@ public class ControlLayer extends Table {
 			nativeUi.onPlayStatus(state, text);
 			return;
 		}
+		if(textShow == null) return;
+		if(state == 4){ textShow.remove(); return; }
 		if(state == 0 || state == 1) textShow.setText(text);
 		if(state == 2) textShow.setEnabled(true);
 	}
@@ -553,12 +555,39 @@ public class ControlLayer extends Table {
 
 	/** Generate code, compile when needed, then run the current scene. */
 	public void actionPlay(){
-		if(app.getEditor() != null && app.getEditor().isLoading()){
-			app.toast("please wait, the scene is still loading...");
+		try {
+			actionPlay0();
+		} catch(Throwable t){
+			// whatever went wrong, the build window must not stay open forever with the editor's input switched off
+			compilingSince = 0;
+			if(savedInput != null) Gdx.input.setInputProcessor(savedInput);
+			com.star4droid.star2d.logs.Logs.editorError("play", "Play failed to start", t);
+			playStatus(1, com.star4droid.star2d.ui.Tr.t("play_failed", "The game could not be started:") + "\n" + t);
+			playStatus(2, "");
+		}
+	}
+
+	/** The editor's input while a build runs (it is switched off meanwhile). */
+	private InputProcessor savedInput;
+
+	/** Play could not start (still loading, a build already running...): the build window closes and shows why. */
+	private void notStarted(String why){
+		if(nativeUi == null) app.toast(why);
+		playStatus(4, why);
+	}
+
+	private void actionPlay0(){
+		if(app.getEditor() == null || app.getEditor().getProject() == null){
+			notStarted(com.star4droid.star2d.ui.Tr.t("play_no_project", "Open a project first."));
+			return;
+		}
+		if(app.getEditor().isLoading()){
+			// a project being opened or imported: Play used to leave the build window open with nothing happening
+			notStarted(com.star4droid.star2d.ui.Tr.t("play_scene_loading", "Please wait, the scene is still loading..."));
 			return;
 		}
 		if((compilingSince != 0 && System.currentTimeMillis() - compilingSince < 5 * 60 * 1000) || com.star4droid.star2d.Helpers.CompileThread.isBuilding()){
-			app.toast(com.star4droid.star2d.ui.Tr.t("build_running", "A build is already running, please wait..."));
+			notStarted(com.star4droid.star2d.ui.Tr.t("build_running", "A build is already running, please wait..."));
 			return;
 		}
 		// taken now (code generation included) and released on every way out: a second Play, a remote run or a build-only
@@ -577,13 +606,15 @@ public class ControlLayer extends Table {
 			getStage().addActor(textShow);
 		} else playStatus(0, getTrans("generatingCode"));
 		final InputProcessor inputProcessor = Gdx.input.getInputProcessor();
+		savedInput = inputProcessor;
 		//disable all inputs...
 		Gdx.input.setInputProcessor(null);
 		CodeGenerator.generateAllFor(app.getEditor(),(allScenes, anyChanged)->{
+		  try {
 			if(allScenes == null){
 				compilingSince = 0;
 				Gdx.input.setInputProcessor(inputProcessor);
-				playStatus(1, "Code generation failed. See logs/build/code_generation.txt");
+				playStatus(1, com.star4droid.star2d.ui.Tr.t("play_codegen_failed", "Code generation failed. See logs/build/code_generation.txt"));
 				playStatus(2, "");
 				return;
 			}
@@ -618,7 +649,12 @@ public class ControlLayer extends Table {
 				@Override
 				public void onSuccess(String message) {
 					if(errorLog.exists()) com.star4droid.star2d.logs.Logs.delete(errorLog.file());
-					textShow.remove();
+					if(textShow != null) textShow.remove();
+					// the build ends on its own thread: the project may have been closed meanwhile
+					if(app.getEditor() == null || app.getEditor().getProject() == null){
+						playStatus(4, "");
+						return;
+					}
 					FileHandle fileHandle = new FileHandle(app.getEditor().getProject().getDex());
 					FileHandle built = Gdx.files.absolute(app.getEditor().getProject().getPath()+"/java/classes.dex");
 					if(!built.exists() || built.length() == 0){
@@ -643,13 +679,14 @@ public class ControlLayer extends Table {
 						return;
 					}
 					
+					markBuiltByThisEngine();
 					playStatus(3, "");
 					if(!buildOnly) app.play(app.getEditor().getProject().getPath(),app.getEditor().getScene());
 				}
 				
 			});
 			
-			if(anyChanged){
+			if(anyChanged || builtByOtherEngine()){
 			    compilingSince = System.currentTimeMillis();
 			    compileThread.start();
 			} else {
@@ -682,8 +719,39 @@ public class ControlLayer extends Table {
 					}
 				});
 			}
-			
+		  } catch(Throwable t){
+			compilingSince = 0;
+			Gdx.input.setInputProcessor(inputProcessor);
+			com.star4droid.star2d.logs.Logs.editorError("play", "Play failed after code generation", t);
+			playStatus(1, com.star4droid.star2d.ui.Tr.t("play_failed", "The game could not be started:") + "\n" + t);
+			playStatus(2, "");
+		  }
 		});
+	}
+
+	/**
+	 * The game code (dex/scenes.dex) is kept between runs and only rebuilt when the project changes. After an engine update the
+	 * old build still points at engine classes and methods that changed (NoSuchMethodError, NoSuchFieldError,
+	 * IncompatibleClassChangeError when the game starts): a build made by another engine version is rebuilt once.
+	 */
+	private java.io.File engineStamp(){
+		return new java.io.File(new java.io.File(app.getEditor().getProject().getDex()).getParentFile(), "engine.version");
+	}
+
+	private boolean builtByOtherEngine(){
+		try {
+			java.io.File f = engineStamp();
+			if(!f.exists()) return true;
+			return !String.valueOf(com.star4droid.star2d.evo.BuildConfig.VERSION_CODE).equals(Gdx.files.absolute(f.getAbsolutePath()).readString().trim());
+		} catch(Throwable t){
+			return false;
+		}
+	}
+
+	private void markBuiltByThisEngine(){
+		try {
+			Gdx.files.absolute(engineStamp().getAbsolutePath()).writeString(String.valueOf(com.star4droid.star2d.evo.BuildConfig.VERSION_CODE), false);
+		} catch(Throwable ignored){}
 	}
 
 	/**
@@ -1219,10 +1287,12 @@ public class ControlLayer extends Table {
 	
 	public void bodySelected(){
 		if (app.getEditor().getSelectedActor() != null && lockBtn != null && lockBtn.getStyle() != null) {
-            String isLock = PropertySet.getPropertySet(app.getEditor().getSelectedActor()).getString("lock");
-            lockBtn.getStyle().imageUp = (drawable(isLock.equals("true") ? "lock.png" : "unlock.png"));
+            // an element without a "lock" value (older scenes) or without properties is simply unlocked
+            PropertySet<String,Object> ps = PropertySet.getPropertySet(app.getEditor().getSelectedActor());
+            boolean locked = ps != null && "true".equals(ps.getString("lock"));
+            lockBtn.getStyle().imageUp = (drawable(locked ? "lock.png" : "unlock.png"));
         }
-		bodiesList.update();
+		if(bodiesList != null) bodiesList.update();
 		try {
 			propertiesItem.refresh();
 		} catch(Exception e){

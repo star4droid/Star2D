@@ -136,10 +136,21 @@ public class LibgdxEditor extends Stage {
 	}
 
 	/** After a gizmo edit: undo buttons and auto save. */
+	private com.badlogic.gdx.utils.Timer.Task saveTask3D;
+
 	public void afterEdit3D(){
 		if(controlLayer!=null) controlLayer.updateUndoRedo();
 		if(editorListener!=null) editorListener.onUpdateUndoRedo();
-		if(AUTO_SAVE) project.save(this);
+		if(!AUTO_SAVE) return;
+		// 3D edits come many times a second (gizmo drags, painting): saving the scene and its whole undo history each time
+		// froze the app (ANR in Project.save). The save waits for a short pause in the editing and runs on the render thread.
+		if(saveTask3D != null) saveTask3D.cancel();
+		saveTask3D = new com.badlogic.gdx.utils.Timer.Task(){
+			@Override public void run(){
+				try { project.save(LibgdxEditor.this); } catch(Throwable t){ Gdx.app.error("Star2D", "3D autosave", t); }
+			}
+		};
+		com.badlogic.gdx.utils.Timer.schedule(saveTask3D, 0.8f);
 	}
 
 	private void ensure3D(){
@@ -409,7 +420,7 @@ public class LibgdxEditor extends Stage {
 				dragKidsStart = Hierarchy.snapshot(dragKids);
 			} catch(Throwable ignored){}
 		}
-		if(selectedActor!=null){
+		if(selectedActor!=null && PropertySet.getPropertySet(selectedActor)!=null){
 			PropertySet<String,Object> ps = PropertySet.getPropertySet(selectedActor);
 			startTransform = new String[]{
 				"x",ps.getString("x"),
@@ -1476,13 +1487,19 @@ public class LibgdxEditor extends Stage {
 	}
 	
 	// get undo/redo json data (the new system)
+	private static final int SAVED_UNDO_STEPS = 60;
+
 	public String getUndoRedoJson(){
 		ArrayList<String> undo = new ArrayList<>(),
 			redo = new ArrayList<>();
+		// only the most recent steps are kept in the file: turning a long history into JSON on every save stalled the
+		// render thread long enough for the app to stop answering (ANR in PropertySet.toString)
+		int skip = Math.max(0, undoNStack.size() - SAVED_UNDO_STEPS), i = 0;
 		for(EditorAction action:undoNStack)
-			undo.add(action.toString());
+			if(i++ >= skip) undo.add(action.toString());
+		skip = Math.max(0, redoNStack.size() - SAVED_UNDO_STEPS); i = 0;
 		for(EditorAction action:redoNStack)
-			redo.add(action.toString());
+			if(i++ >= skip) redo.add(action.toString());
 		PropertySet<String,Object> ps = new PropertySet<>();
 		ps.put("undo",new Gson().toJson(undo));
 		ps.put("redo",new Gson().toJson(redo));

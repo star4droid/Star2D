@@ -505,6 +505,7 @@ public class StageImp extends ApplicationAdapter {
 	
 	@Override
 	public final void create() {
+		try { com.badlogic.gdx.graphics.glutils.SafeFrameBuffers.install(); } catch (Throwable ignored) {} // frame buffers rebuilt safely after a resume
 		super.create();
 		debugRenderer = new Box2DDebugRenderer();
 		//try {
@@ -602,6 +603,7 @@ public class StageImp extends ApplicationAdapter {
     private int finishTime=0;
 	@Override
 	public final void render() {
+		rethrowContactError(); // an error from a touch or key event of the game (see ZOrderedInputProcessor)
 		super.render();
 		if(assetLoader!=null)
 			assetLoader.update();
@@ -679,7 +681,11 @@ public class StageImp extends ApplicationAdapter {
 	}
 	
 	public StageImp setBackgroundColor(String hex){
-		backgroundColorGdx = Color.valueOf(hex);
+		try {
+			backgroundColorGdx = Color.valueOf(hex == null ? "000000" : hex.trim());
+		} catch(RuntimeException e){
+			backgroundColorGdx = new Color(Color.BLACK); // not a color value (NumberFormatException): black
+		}
 		backgroundColor = Color.argb8888(backgroundColorGdx.a,backgroundColorGdx.r,backgroundColorGdx.g,backgroundColorGdx.b);
 		return this;
 	}
@@ -734,6 +740,7 @@ public class StageImp extends ApplicationAdapter {
 		}
 		if(n <= 1){
 			world.step(dt,8,3);
+			rethrowContactError();
 			return;
 		}
 		boolean clear = world.getAutoClearForces();
@@ -743,6 +750,7 @@ public class StageImp extends ApplicationAdapter {
 			world.clearForces();
 			world.setAutoClearForces(true);
 		}
+		rethrowContactError();
 	}
 
 	/** Physics sub-steps per frame (6 by default, 1 after setWorldGravity). Velocities in px/s are divided by it so behaviors move at true speed. */
@@ -945,14 +953,14 @@ public class StageImp extends ApplicationAdapter {
 					//Utils.showMessage(getContext(),ex.toString());
 					//Utils.Log("star2dXXX",ex.toString());
 				}
-				if(body1!=null && body2!=null){
+				if(body1!=null && body2!=null) try {
 				    if(body1.getScript()!=null) body1.getScript().collisionBegin(body2);
 						else if(body1.getElementEvents()!=null) body1.getElementEvents().onCollisionBegin(body1,body2);
 
 					if(body2.getScript()!=null) body2.getScript().collisionBegin(body1);
 						else if(body2.getElementEvents()!=null) body2.getElementEvents().onCollisionBegin(body2,body1);
 				    onCollisionBegin(body1,body2);
-				}
+				} catch(Throwable t){ contactError(t); }
 			}
 
 			@Override
@@ -966,14 +974,14 @@ public class StageImp extends ApplicationAdapter {
 				} catch(Exception ex){
 					//Utils.Log("star2dXXX",ex.toString());
 				}
-				if(body1!=null && body2!=null){
+				if(body1!=null && body2!=null) try {
 				    if(body1.getScript()!=null) body1.getScript().collisionEnd(body2);
 						else if(body1.getElementEvents()!=null) body1.getElementEvents().onCollisionEnd(body1,body2);
 
 					if(body2.getScript()!=null) body2.getScript().collisionEnd(body1);
 						else if(body2.getElementEvents()!=null) body2.getElementEvents().onCollisionEnd(body2,body1);
 				    onCollisionEnd(body1,body2);
-				}
+				} catch(Throwable t){ contactError(t); }
 			}
 			@Override
 			public void postSolve(Contact arg0, ContactImpulse arg1) {}
@@ -982,6 +990,30 @@ public class StageImp extends ApplicationAdapter {
 		});
 	}
 	
+	/**
+	 * An error thrown by a collision event. Box2D calls these from native code: an exception left pending there aborts the whole
+	 * app (SIGABRT in World.postSolve). It is kept and thrown again after the physics step, where the editor can show it.
+	 */
+	private Throwable pendingContactError;
+
+	private void contactError(Throwable t){
+		if(pendingContactError == null) pendingContactError = t;
+	}
+
+	/** An error of the game's code caught outside the frame (touch of a 3D object...): thrown at the next frame. */
+	public void reportGameError(Throwable t){
+		contactError(t);
+	}
+
+	private void rethrowContactError(){
+		Throwable t = pendingContactError;
+		if(t == null) return;
+		pendingContactError = null;
+		if(t instanceof RuntimeException) throw (RuntimeException) t;
+		if(t instanceof Error) throw (Error) t;
+		throw new RuntimeException(t);
+	}
+
 	public void onCollisionBegin(PlayerItem body1,PlayerItem body2){}
 
 	// ------------------------------------------------------------------ 3D
@@ -1090,23 +1122,33 @@ public class StageImp extends ApplicationAdapter {
 		//return null;
 	}
 	
+	/** The loaded sound, or null (with a note in the game log) when the file is missing or could not be loaded. */
 	private Music getMusic(String sound){
-		return assetLoader.get((project.get("sounds")+sound).replace("//","/"),Music.class);
+		String path = (project.get("sounds")+sound).replace("//","/");
+		try {
+			return assetLoader.get(path,Music.class);
+		} catch(RuntimeException e){
+			// "Asset not loaded": a sound that was deleted or renamed must not close the game
+			try { com.star4droid.template.Utils.GameLog.write("sounds", "missing sound " + sound + ": " + e.getMessage() + "\n"); } catch(Throwable ignored){}
+			return null;
+		}
 	}
 	
 	public void loopSound(String sound,boolean loop){
-		getMusic(sound).setLooping(loop);
+		Music m = getMusic(sound);
+		if(m != null) m.setLooping(loop);
 	}
 	
 	public void releaseSound(String sound){
 		Music music = getMusic(sound);
-		if(music.isPlaying())
+		if(music != null && music.isPlaying())
 			music.stop();
 	}
 	
 	public void pauseSound(String sound){
-		if(getMusic(sound).isPlaying())
-			getMusic(sound).pause();
+		Music m = getMusic(sound);
+		if(m != null && m.isPlaying())
+			m.pause();
 	}
 	
 	public void setAnimation(PlayerItem playerItem,String anim){
@@ -1121,7 +1163,8 @@ public class StageImp extends ApplicationAdapter {
 	public void createSound(String sound,String id){}
 	
 	public void startSound(String sound){
-		getMusic(sound).play();
+		Music m = getMusic(sound);
+		if(m != null) m.play();
 	}
 	
 	public void openScene(String scene){
@@ -1300,6 +1343,7 @@ public class StageImp extends ApplicationAdapter {
 	// }
 	
 	public boolean draw() {
+		rethrowContactError();
 		if(preferences==null) return false;
 		if(followX!=null&&followY!=null){
 			getCamera().position.set(followX.getActorX()+followX.getActor().getWidth()*0.5f+cameraOffset[0],followY.getActorY()+followY.getActor().getHeight()*0.5f+cameraOffset[1],0);
@@ -1674,8 +1718,7 @@ public class StageImp extends ApplicationAdapter {
             return (uiZ >= gameZ) ? UiStage : GameStage;
         }
 
-        @Override
-        public boolean keyDown(int keycode) {
+        private boolean keyDown0(int keycode) {
             if(keycode == 4) { // Back Key
                 // GameStage has the override for Back key, so prioritize it or ensure it gets it
                 if(GameStage.keyDown(keycode)) return true;
@@ -1685,14 +1728,12 @@ public class StageImp extends ApplicationAdapter {
             return GameStage.keyDown(keycode);
         }
 
-        @Override
-        public boolean keyUp(int keycode) {
+        private boolean keyUp0(int keycode) {
              if(UiStage.keyUp(keycode)) return true;
              return GameStage.keyUp(keycode);
         }
 
-        @Override
-        public boolean keyTyped(char character) {
+        private boolean keyTyped0(char character) {
             if(UiStage.keyTyped(character)) return true;
             return GameStage.keyTyped(character);
         }
@@ -1708,8 +1749,7 @@ public class StageImp extends ApplicationAdapter {
          * elements of a UI holder have the same switch (interceptTouch).
          * (Before, each stage picked by its own child order, so an element added later caught touches over one drawn on top of it.)
          */
-        @Override
-        public boolean touchDown(int screenX, int screenY, int pointer, int button) {
+        private boolean touchDown0(int screenX, int screenY, int pointer, int button) {
             touchOrder.clear();
             touchOrder.addAll(orderBodies());
             boolean passThrough = false;
@@ -1794,16 +1834,14 @@ public class StageImp extends ApplicationAdapter {
             return fire(st, st.getRoot(), screenX, screenY, pointer, button);
         }
 
-        @Override
-        public boolean touchUp(int screenX, int screenY, int pointer, int button) {
+        private boolean touchUp0(int screenX, int screenY, int pointer, int button) {
              // Dispatch to both to ensure release events are caught by whoever has focus
              boolean ui = UiStage.touchUp(screenX, screenY, pointer, button);
              boolean game = GameStage.touchUp(screenX, screenY, pointer, button);
              return ui || game;
         }
 
-        @Override
-        public boolean touchDragged(int screenX, int screenY, int pointer) {
+        private boolean touchDragged0(int screenX, int screenY, int pointer) {
             // Dispatch to both; Stage handles focus internally
             boolean ui = UiStage.touchDragged(screenX, screenY, pointer);
             boolean game = GameStage.touchDragged(screenX, screenY, pointer);
@@ -1823,13 +1861,63 @@ public class StageImp extends ApplicationAdapter {
             return GameStage.scrolled(amountX, amountY);
         }
         
-        @Override
-        public boolean touchCancelled(int screenX, int screenY, int pointer, int button) {
+        private boolean touchCancelled0(int screenX, int screenY, int pointer, int button) {
             boolean ui = UiStage.touchCancelled(screenX, screenY, pointer, button);
             boolean game = GameStage.touchCancelled(screenX, screenY, pointer, button);
             return ui || game;
         }
-    }
+    
+        // an error in a game's touch or key event (its code, a block) is kept and thrown at the next frame, where the editor
+        // shows it, instead of closing the app from the input thread
+        @Override
+        public boolean touchDown(int screenX, int screenY, int pointer, int button) {
+            try {
+                return touchDown0(screenX, screenY, pointer, button);
+            } catch(Throwable t){ contactError(t); return true; }
+        }
+
+        @Override
+        public boolean touchUp(int screenX, int screenY, int pointer, int button) {
+            try {
+                return touchUp0(screenX, screenY, pointer, button);
+            } catch(Throwable t){ contactError(t); return true; }
+        }
+
+        @Override
+        public boolean touchDragged(int screenX, int screenY, int pointer) {
+            try {
+                return touchDragged0(screenX, screenY, pointer);
+            } catch(Throwable t){ contactError(t); return true; }
+        }
+
+        @Override
+        public boolean touchCancelled(int screenX, int screenY, int pointer, int button) {
+            try {
+                return touchCancelled0(screenX, screenY, pointer, button);
+            } catch(Throwable t){ contactError(t); return true; }
+        }
+
+        @Override
+        public boolean keyDown(int keycode) {
+            try {
+                return keyDown0(keycode);
+            } catch(Throwable t){ contactError(t); return true; }
+        }
+
+        @Override
+        public boolean keyUp(int keycode) {
+            try {
+                return keyUp0(keycode);
+            } catch(Throwable t){ contactError(t); return true; }
+        }
+
+        @Override
+        public boolean keyTyped(char character) {
+            try {
+                return keyTyped0(character);
+            } catch(Throwable t){ contactError(t); return true; }
+        }
+}
 
 	/**
 	 * Hands every element (by name) to the Body Scripts and the Scene Script that extend a generated

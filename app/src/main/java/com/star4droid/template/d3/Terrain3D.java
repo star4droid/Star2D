@@ -279,7 +279,7 @@ public class Terrain3D {
 		if (splatPixmap == null) splatPixmap = new Pixmap(data.splatRes, data.splatRes, Pixmap.Format.RGBA8888);
 		copySplat();
 		if (splatTexture != null && splatTexture.getWidth() == data.splatRes) {
-			splatTexture.draw(splatPixmap, 0, 0);
+			uploadSplat();
 		} else {
 			if (splatTexture != null) splatTexture.dispose();
 			splatTexture = new Texture(new com.badlogic.gdx.graphics.glutils.PixmapTextureData(splatPixmap, null, false, false, true));
@@ -296,12 +296,23 @@ public class Terrain3D {
 	}
 
 	/** The paint changed: uploads it (call at most a few times per second while painting). */
+	/**
+	 * The paint texture is managed (it comes back after the GL context is lost), and Texture.draw refuses managed textures
+	 * ("can't draw to a managed texture"): the changed pixels are uploaded directly.
+	 */
+	private void uploadSplat() {
+		splatTexture.bind();
+		com.badlogic.gdx.Gdx.gl.glPixelStorei(com.badlogic.gdx.graphics.GL20.GL_UNPACK_ALIGNMENT, 1);
+		com.badlogic.gdx.Gdx.gl.glTexSubImage2D(com.badlogic.gdx.graphics.GL20.GL_TEXTURE_2D, 0, 0, 0, splatPixmap.getWidth(), splatPixmap.getHeight(),
+				splatPixmap.getGLFormat(), splatPixmap.getGLType(), splatPixmap.getPixels());
+	}
+
 	public void splatChanged() {
 		if (!painted) return;
 		if (splatPixmap == null || splatTexture == null) buildSplatTexture();
 		else {
 			copySplat();
-			splatTexture.draw(splatPixmap, 0, 0);
+			uploadSplat();
 		}
 		data.revision++;
 		if (foliage != null) foliage.grassChanged();

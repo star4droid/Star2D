@@ -71,6 +71,7 @@ public class VisualScriptingDialog {
 		final Context context = editor.getContext();
 		Project project = editor.getProject();
 		String body="",scene = editor.getScene();
+		if(scene == null || project == null) return; // the editor was closed meanwhile
 		if(isBody){
 			if(editor.getSelectedView()==null) return;
 			PropertySet ps = PropertySet.getPropertySet(editor.getSelectedView());

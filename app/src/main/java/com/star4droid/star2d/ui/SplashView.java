@@ -46,6 +46,7 @@ public class SplashView extends View {
 
     @Override
     protected void onSizeChanged(int w, int h, int ow, int oh) {
+        if (w <= 0 || h <= 0) return; // a gradient needs a radius above 0 (IllegalArgumentException)
         glow = new RadialGradient(w / 2f, h / 2f, Math.max(w, h) * 0.55f, new int[]{(ACCENT & 0x00FFFFFF) | 0x30000000, 0x00000000}, null, Shader.TileMode.CLAMP);
         for (Dot d : dots) reset(d, true, w, h);
     }

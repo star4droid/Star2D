@@ -82,22 +82,40 @@ public final class ModelDef {
     /** The draw groups for a scale ratio (1,1,1 = the shared default meshes). Call {@link #release} when done with a smart one. */
     public Built build(float rx, float ry, float rz) {
         boolean plain = !smart() || (Math.abs(rx - 1) < 0.02f && Math.abs(ry - 1) < 0.02f && Math.abs(rz - 1) < 0.02f);
-        if (plain) {
-            if (base == null) base = make(1, 1, 1);
-            return base;
-        }
+        if (plain) return plain();
         int key = (Math.round(rx * 20) & 1023) | (Math.round(ry * 20) & 1023) << 10 | (Math.round(rz * 20) & 1023) << 20;
         Built b = smartCache.get(key);
-        if (b == null) { b = make(Math.round(rx * 20) / 20f, Math.round(ry * 20) / 20f, Math.round(rz * 20) / 20f); smartCache.put(key, b); }
+        if (b == null) {
+            // every new stretch of a smart model is a mesh of its own: past a limit (or when memory runs out)
+            // the shared mesh is used, scaled, instead of the app closing with OutOfMemoryError
+            if (smartMeshes >= MAX_SMART_MESHES) return plain();
+            try {
+                b = make(Math.round(rx * 20) / 20f, Math.round(ry * 20) / 20f, Math.round(rz * 20) / 20f);
+            } catch (OutOfMemoryError e) {
+                smartMeshes = MAX_SMART_MESHES;
+                return plain();
+            }
+            smartCache.put(key, b);
+            smartMeshes++;
+        }
         b.refs++;
         return b;
+    }
+
+    /** Smart-model meshes alive in the whole world (all models). */
+    private static int smartMeshes;
+    private static final int MAX_SMART_MESHES = 400;
+
+    private Built plain() {
+        if (base == null) base = make(1, 1, 1);
+        return base;
     }
 
     public void release(Built b) {
         if (b == null || b == base) return;
         if (--b.refs <= 0) {
             int k = smartCache.findKey(b, true, -1);
-            if (k != -1) smartCache.remove(k);
+            if (k != -1) { smartCache.remove(k); smartMeshes = Math.max(0, smartMeshes - 1); }
             for (Group g : b.groups) g.mesh.dispose();
         }
     }
@@ -196,6 +214,7 @@ public final class ModelDef {
     public void dispose() {
         if (base != null) for (Group g : base.groups) g.mesh.dispose();
         for (Built b : smartCache.values()) for (Group g : b.groups) g.mesh.dispose();
+        smartMeshes = Math.max(0, smartMeshes - smartCache.size);
         base = null; smartCache.clear();
     }
 }

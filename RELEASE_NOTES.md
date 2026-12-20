@@ -70,6 +70,11 @@
 - Game code sees every method of PlayerItem (getParentItem, setTint with a Color...): an old copy of it hid the newer ones.
 - Crash "No buffer allocated!" when a scene that was opened from another one closes itself (game -> game over -> game -> game over).
 - Crash when a post's comments were opened and the screen was closed before the post loaded.
+- Crashes reported on Google Play: touching the color slider of World Builder, an error in a collision event (now shown in the editor instead of closing the app), a scene that fails to load or start, painting a terrain, a file queued twice by the asset loader, the "Downloaded" message of the support chat after leaving it, a build finishing after the project was closed, and icons some devices cannot read on the support page.
+- More Google Play crashes and freezes: an error inside a touch, key or 3D click event (now shown in the editor), a missing sound or font file, a wrong background color, games built by an older engine version (they are rebuilt once), selecting or moving an element right after loading, the animation editor list, very large block files, World Builder after returning to the app, the splash screen on some phones, and pop-ups opening after their screen closed. Importing a folder or large files no longer freezes the app, saving a 3D scene waits until you stop editing, and the app starts faster.
+- Play while a project is still opening or importing no longer leaves the "Building your game" window stuck: it closes and says why. The window now has a Hide button (the build goes on, Play shows it again), and all its texts are translated.
+- Logs button: a red number shows how many logs there are when a new one was written; it goes away when you open Logs. A new Send button sends the logs to the Star3D team.
+- More crash fixes: frame buffers that can't be rebuilt after returning to the app (now made again instead of closing the app), the code editor's pop-ups opening after the screen closed, and memory running out with many stretched World Builder models. Freezes are now written quietly to logs/editor/freezes.txt to find their cause.
 
 ### العربية
 
@@ -109,6 +114,11 @@
 - كود اللعبة يرى كل دوال PlayerItem (مثل getParentItem)، كانت نسخة قديمة منه تخفي الدوال الجديدة.
 - انهيار "No buffer allocated!" عند إغلاق مشهد فُتح من مشهد آخر (اللعب ← الخسارة ← اللعب ← الخسارة).
 - انهيار عند فتح تعليقات منشور ثم إغلاق الشاشة قبل أن يكتمل تحميله.
+- انهيارات من تقارير Google Play: شريط الألوان في محرر العالم، خطأ داخل حدث تصادم (يظهر الآن في المحرر بدل إغلاق التطبيق)، مشهد يفشل تحميله أو بدؤه، رسم التضاريس، ملف يُحمَّل مرتين، رسالة "تم التنزيل" في دردشة الدعم بعد الخروج منها، بناء ينتهي بعد إغلاق المشروع، وأيقونات لا تقرأها بعض الأجهزة في صفحة الدعم.
+- انهيارات وتجمّدات أخرى من Google Play: خطأ داخل حدث لمس أو زر أو نقرة ثلاثية الأبعاد (يظهر الآن في المحرر)، ملف صوت أو خط مفقود، لون خلفية خاطئ، ألعاب بُنيت بإصدار أقدم من المحرك (يُعاد بناؤها مرة واحدة)، تحديد عنصر أو تحريكه بعد التحميل مباشرة، قائمة محرر الحركة، ملفات بلوكات كبيرة جداً، محرر العالم بعد العودة للتطبيق، شاشة البداية في بعض الهواتف، ونوافذ تُفتح بعد إغلاق شاشتها. استيراد مجلد أو ملفات كبيرة لم يعد يجمّد التطبيق، وحفظ المشهد ثلاثي الأبعاد ينتظر حتى تتوقف عن التعديل، والتطبيق يبدأ أسرع.
+- الضغط على تشغيل أثناء فتح مشروع أو استيراده لم يعد يترك نافذة "تجهيز لعبتك" عالقة: تُغلق وتوضّح السبب. أصبح في النافذة زر إخفاء (الترجمة تستمر، وزر التشغيل يُظهرها مجدداً)، وكل نصوصها مترجمة.
+- زر السجلات: رقم أحمر يوضح عدد السجلات عند إضافة سجل جديد، ويختفي عند فتح السجلات. وزر إرسال جديد يرسل السجلات لفريق Star3D.
+- إصلاح انهيارات أخرى: إطارات الرسم التي تفشل إعادة بنائها بعد العودة للتطبيق (يُعاد إنشاؤها بدل إغلاق التطبيق)، نوافذ محرر الكود المنبثقة بعد إغلاق الشاشة، ونفاد الذاكرة مع نماذج كثيرة ممطوطة في محرر العالم. التجمّدات تُسجَّل الآن بصمت في logs/editor/freezes.txt لمعرفة سببها.
 
 ## Star3D 0.6.7 Beta
 

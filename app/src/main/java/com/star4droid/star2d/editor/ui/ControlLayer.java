@@ -1277,6 +1277,8 @@ public class ControlLayer extends Table {
 	}
 	
 	public void updateUndoRedo(){
+		// a finger lifted while the project is closing or before the bars are made
+		if(app.getEditor() == null || undoBtn == null || redoBtn == null) return;
 		undoBtn.setDisabled(!app.getEditor().canUndo());
 		undoBtn.setColor(app.getEditor().canUndo()?Color.YELLOW:Color.WHITE);
 		

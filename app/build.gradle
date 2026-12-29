@@ -42,8 +42,8 @@ android {
         applicationId "com.star4droid.star2d.evo"
         minSdk 24
         targetSdk 36
-        versionCode 67
-        versionName "0.6.7Beta"
+        versionCode 68
+        versionName "0.6.8Beta"
         // AdMob ids come from -P properties / env (GitHub secrets). With no ids the build has NO ads (a small dismissible
         // notice is shown instead). -PADMOB_TEST=true (or env) uses Google's test ids to try ads locally.
         def prop = { String key -> (project.findProperty(key) ?: System.getenv(key) ?: '').toString().trim() }
@@ -122,6 +122,8 @@ dependencies {
     implementation(projects.najma) // Najma, the Arabic scripting language (.njm to .java, editor only)
     implementation("com.android.billingclient:billing:9.1.0")
     implementation("com.google.android.gms:play-services-ads:25.5.0") // AdMob (+ UMP consent form)
+    // comes with AdMob; named here because the app starts it by itself (star2dApp.getWorkManagerConfiguration)
+    implementation("androidx.work:work-runtime:2.7.0")
     implementation("androidx.constraintlayout:constraintlayout:2.1.4")
     implementation("androidx.appcompat:appcompat:1.7.1")
     implementation(fileTree(dir: "libs", include: ["*.jar","*.aar"]))

@@ -19,7 +19,14 @@ import com.star4droid.star2d.Helpers.EngineSettings;
 import com.star4droid.star2d.Helpers.FileUtil;
 import com.star4droid.star2d.Utils;
 
-public class star2dApp extends Application {
+public class star2dApp extends Application implements androidx.work.Configuration.Provider {
+	/** WorkManager (used by AdMob) opens its database when it is first needed: at every start it delayed the app (ANR on slow phones). */
+	@androidx.annotation.NonNull
+	@Override
+	public androidx.work.Configuration getWorkManagerConfiguration() {
+		return new androidx.work.Configuration.Builder().build();
+	}
+
 	private static Thread.UncaughtExceptionHandler uncaughtExceptionHandler;
 	private static Context mApplicationContext;
 	public static Context getContext() {
@@ -42,6 +49,7 @@ public class star2dApp extends Application {
 		com.star4droid.star2d.ui.tutorial.Tutorial.install(this);
 		com.star4droid.star2d.ui.CrashReport.install(this);
 		com.star4droid.star2d.ui.a11y.A11y.install(this);
+		com.star4droid.star2d.ui.FocusGuard.install(this);
 		
 		new com.github.anrwatchdog.ANRWatchDog(7000).setANRListener(new ANRWatchDog.ANRListener() {
     		@Override

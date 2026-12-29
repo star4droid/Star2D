@@ -167,15 +167,6 @@ public class StageImp extends ApplicationAdapter {
 		if(project==null)
 		    project = new Project(Gdx.files.getExternalStoragePath());
 		initDone = true;
-		if(spriteSheetLoader!=null&&assetLoader!=null&&!isMain()){
-			applyPhysicsConfig();
-			onCreate();
-			if(sceneScript!=null)
-			sceneScript.onCreate();
-	    onCreateCalled = true;
-	    notifyBodies();
-	}
-		
 		rayHandler = new RayHandler(world);
 		rayHandler.setAmbientLight(0.1f, 0.1f, 0.1f, 1f);
 		setupLight();
@@ -200,18 +191,10 @@ public class StageImp extends ApplicationAdapter {
 				loadComplete = true;
 			});
 		} else {
-			loadComplete = true;
-			onCreateCalled = true;
-			if(assetLoader.isFinished()){
-		    	applyPhysicsConfig();
-		    	onCreate();
-			if(sceneScript!=null)
-				sceneScript.onCreate();
-			notifyBodies();
-		} else {
+			// "When created" runs in begin(), at the first frame. It used to run right here, before the scene was ready: elements got
+			// their event while the others did not exist yet (and a second time after), and the camera was reset afterwards.
 			onCreateCalled = false;
-				loadComplete = false;
-			}
+			loadComplete = false;
 		}
 		assetLoader.setAssetsLoadListener(()->{
 			spriteSheetLoader.start();
@@ -572,7 +555,7 @@ public class StageImp extends ApplicationAdapter {
 			onResume();
 			if(sceneScript!=null)
 				sceneScript.onResume();
-		} else currentStage.onResume();
+		} else if(currentStage.onCreateCalled) currentStage.onResume();
 	}
 
 	@Override
@@ -584,7 +567,7 @@ public class StageImp extends ApplicationAdapter {
 			onPause();
 			if(sceneScript!=null)
 				sceneScript.onPause();
-		} else currentStage.onPause();
+		} else if(currentStage.onCreateCalled) currentStage.onPause();
 	}
 	
 	public void Pause(){
@@ -600,6 +583,26 @@ public class StageImp extends ApplicationAdapter {
         return onCreateCalled;
     }
     
+	/**
+	 * Builds the scene and runs its "When created" events, once, as soon as the pictures and animations are loaded and the scene is
+	 * complete (camera, lights, the scene it was opened from). True when the scene runs.
+	 */
+	private boolean begin(){
+		if(onCreateCalled) return true;
+		// a scene opened from another one: everything was loaded for the first one
+		if(!loadComplete && assetLoader!=null && spriteSheetLoader!=null && assetLoader.isFinished() && spriteSheetLoader.isDone())
+			loadComplete = true;
+		if(!loadComplete || !initDone) return false;
+		applyPhysicsConfig();
+		onCreate();
+		if(sceneScript!=null)
+			sceneScript.onCreate();
+		onCreateCalled = true;
+		// elements built inside onCreate wait for this (they skip OnBodyCreated while onCreateCalled is false)
+		notifyBodies();
+		return true;
+	}
+
     private int finishTime=0;
 	@Override
 	public final void render() {
@@ -620,15 +623,7 @@ public class StageImp extends ApplicationAdapter {
 		Color bg = (currentStage==null)?backgroundColorGdx:currentStage.getBackgroundColor();
 		Gdx.gl.glClearColor(bg.r,bg.g,bg.b,bg.a);
 		Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT);
-		if(loadComplete&&(!onCreateCalled)){
-			applyPhysicsConfig();
-			onCreate();
-			if(sceneScript!=null)
-				sceneScript.onCreate();
-			onCreateCalled = true;
-			// elements built inside onCreate wait for this (they skip OnBodyCreated while onCreateCalled is false)
-			notifyBodies();
-		}
+		if(currentStage==null) begin();
 		
 		if(!loadComplete){
 			if(loadingStage!=null){
@@ -646,11 +641,15 @@ public class StageImp extends ApplicationAdapter {
 			    if(finishTime > 10) Gdx.app.exit();
 			}
 		} else {
-		    if(!currentStage.initComplete())
-		        currentStage.init(null);
-			currentStage.act();
-			currentStage.draw();
-			if(currentStage.initComplete() && currentStage.framesAfterReady < 1000) currentStage.framesAfterReady++;
+		    StageImp opened = currentStage;
+		    if(!opened.initComplete())
+		        opened.init(null);
+		    // its "When created" may open or close a scene
+			if(opened.begin() && opened == currentStage){
+				opened.act();
+				opened.draw();
+				if(opened.initComplete() && opened.framesAfterReady < 1000) opened.framesAfterReady++;
+			}
 			//if(!currentStage.draw())
 			    //throw new RuntimeException("game not drawn for unknown reason...");
 		}
@@ -1946,22 +1945,19 @@ public class StageImp extends ApplicationAdapter {
 		}
 	}
 
+	/** "When created" of every element. The events may add, copy or destroy elements: the list is taken first, so none is skipped or told twice. */
 	public void notifyBodies(){
-		if(GameStage!=null)
-		for(Actor actor : GameStage.getActors()){
-		   if(actor instanceof PlayerItem){
-			   PlayerItem item = (PlayerItem)actor;
-			   if(item.getElementEvents()!=null) item.getElementEvents().onBodyCreated(item);
-			   if(item.getScript()!=null) item.getScript().bodyCreated();
-		   }
+		ArrayList<PlayerItem> items = new ArrayList<>();
+		Stage[] stages = {GameStage, UiStage};
+		for(Stage st : stages){
+			if(st == null) continue;
+			Object[] actors = st.getActors().toArray();
+			for(Object actor : actors) if(actor instanceof PlayerItem) items.add((PlayerItem) actor);
 		}
-		if(UiStage!=null)
-		for(Actor actor : UiStage.getActors()){
-		   if(actor instanceof PlayerItem){
-			   PlayerItem item = (PlayerItem)actor;
-				 if(item.getElementEvents()!=null) item.getElementEvents().onBodyCreated(item);
-			   if(item.getScript()!=null) item.getScript().bodyCreated();
-		   }
+		for(PlayerItem item : items){
+			if(item.getActor() != null && item.getActor().getStage() == null) continue; // destroyed by the event of another one
+			if(item.getElementEvents()!=null) item.getElementEvents().onBodyCreated(item);
+			if(item.getScript()!=null) item.getScript().bodyCreated();
 		}
 	}
 }

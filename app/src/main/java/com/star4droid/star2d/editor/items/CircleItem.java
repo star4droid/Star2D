@@ -154,6 +154,7 @@ public class CircleItem extends Image implements EditorItem {
 			return;
 		}
 		
+        ShapeSwitch.to(propertySet, "CIRCLE");
         // Merge properties
         for (String s : temp.keySet()) {
             if (!propertySet.containsKey(s)) {

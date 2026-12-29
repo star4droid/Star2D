@@ -20,6 +20,7 @@ import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.widget.SwitchCompat;
 import com.star4droid.star2d.Helpers.ExportThread;
 import com.star4droid.star2d.Helpers.FileUtil;
+import com.star4droid.star2d.Helpers.ManifestValues;
 import com.star4droid.star2d.evo.R;
 import com.star4droid.star2d.ui.FilePickerDialog;
 import com.star4droid.star2d.ui.Tr;
@@ -184,6 +185,7 @@ public class ExportDialog {
 		form.addView(name,Ui.matchWrap());
 		form.addView(label(context,t("export_package","Package name")));
 		form.addView(pkg,Ui.matchWrap());
+		form.addView(packageHint(context,pkg),Ui.matchWrap());
 		LinearLayout vr = Ui.row(context);
 		LinearLayout v1 = Ui.column(context), v2 = Ui.column(context);
 		v1.addView(label(context,t("export_version_code","Version code")));
@@ -311,6 +313,57 @@ public class ExportDialog {
 		return e;
 	}
 
+	/** What is wrong with a package name, or null when Android takes it. */
+	private static String packageProblem(String s){
+		switch(ManifestValues.problem(s)){
+			case ManifestValues.OK: return null;
+			case ManifestValues.NO_DOT: return t("export_pkg_no_dot","It needs at least two parts with a dot between them, like com.project.MyGame");
+			case ManifestValues.EMPTY_PART: return t("export_pkg_empty_part","A part is empty: there must be a name before and after each dot");
+			case ManifestValues.STARTS_WRONG: return t("export_pkg_starts_wrong","Each part must start with an English letter, not with a digit or _");
+			case ManifestValues.TOO_LONG: return t("export_pkg_too_long","The package name is too long");
+			default: return t("export_pkg_bad_char","Only English letters, digits, _ and dots can be used");
+		}
+	}
+
+	/** Under the package name: tells while typing why Android would refuse the APK, and offers a name that works. */
+	private static View packageHint(Context c,EditText pkg){
+		LinearLayout box = Ui.column(c);
+		box.setPadding(Ui.dp(c,2),Ui.dp(c,6),Ui.dp(c,2),0);
+		TextView why = Ui.text(c,"",12.5f,Ui.DANGER);
+		TextView use = Ui.text(c,"",13.5f,Ui.ACCENT_TEXT);
+		use.setTypeface(Typeface.DEFAULT_BOLD);
+		use.setGravity(Gravity.CENTER_VERTICAL);
+		use.setMinHeight(Ui.dp(c,44));
+		use.setPadding(Ui.dp(c,12),Ui.dp(c,8),Ui.dp(c,12),Ui.dp(c,8));
+		use.setBackground(Ui.rounded(Ui.ACCENT_SOFT,Ui.dp(c,10)));
+		LinearLayout.LayoutParams lp = Ui.matchWrap();
+		lp.topMargin = Ui.dp(c,6);
+		box.addView(why);
+		box.addView(use,lp);
+		final Runnable paint = () -> {
+			String s = pkg.getText().toString().trim();
+			String problem = s.isEmpty() ? null : packageProblem(s);
+			box.setVisibility(problem == null ? View.GONE : View.VISIBLE);
+			if(problem == null) return;
+			why.setText(problem);
+			// the name reads left to right inside an Arabic line too
+			use.setText(t("export_pkg_use","Use")+" \u2066"+ManifestValues.suggest(s)+"\u2069");
+		};
+		use.setOnClickListener(v->{
+			String s = ManifestValues.suggest(pkg.getText().toString());
+			pkg.setError(null);
+			pkg.setText(s);
+			pkg.setSelection(s.length());
+		});
+		pkg.addTextChangedListener(new android.text.TextWatcher(){
+			@Override public void beforeTextChanged(CharSequence s,int a,int b,int d){}
+			@Override public void onTextChanged(CharSequence s,int a,int b,int d){}
+			@Override public void afterTextChanged(android.text.Editable e){ paint.run(); }
+		});
+		paint.run();
+		return box;
+	}
+
 	private static TextView label(Context c,String s){
 		TextView t = Ui.text(c,s,12.5f,Ui.TEXT_2);
 		t.setTypeface(Typeface.DEFAULT_BOLD);
@@ -395,6 +448,13 @@ public class ExportDialog {
 				f[i].setError(t("export_enter_value","Enter a value"));
 				ok = false;
 			} else ed.putString(project+ids[i],out[i]);
+		}
+		// Android can't open an APK with a wrong package name: stop here, not after the export
+		String wrong = out[2].isEmpty() ? null : packageProblem(out[2]);
+		if(wrong != null){
+			pkg.setError(wrong);
+			pkg.requestFocus();
+			ok = false;
 		}
 		if(!ok) return null;
 		ed.putBoolean(project+"or",portrait);

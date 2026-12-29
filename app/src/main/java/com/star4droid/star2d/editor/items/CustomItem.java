@@ -224,6 +224,7 @@ public class CustomItem extends Image implements EditorItem {
 		    return;
 		}
 		
+        ShapeSwitch.to(propertySet, "CUSTOM");
         // Merge properties
         for (String s : temp.keySet()) {
             if (!propertySet.containsKey(s)) {

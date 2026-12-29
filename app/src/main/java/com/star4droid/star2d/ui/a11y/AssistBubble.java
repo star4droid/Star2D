@@ -138,7 +138,7 @@ final class AssistBubble {
         };
         LinearLayout col = Ui.column(a);
         col.setPadding(Ui.dp(a, 8), Ui.dp(a, 4), Ui.dp(a, 8), Ui.dp(a, 8));
-        AlertDialog d = new AlertDialog.Builder(a).setTitle(Tr.t("a11y_menu_title", "Help and navigation")).setNegativeButton(Tr.t("close", "Close"), null).create();
+        AlertDialog d = new AlertDialog.Builder(com.star4droid.star2d.ui.Ui.themed(a)).setTitle(Tr.t("a11y_menu_title", "Help and navigation")).setNegativeButton(Tr.t("close", "Close"), null).create();
         for (Object[] it : items) {
             LinearLayout r = Ui.row(a);
             r.setPadding(Ui.dp(a, 10), Ui.dp(a, 10), Ui.dp(a, 10), Ui.dp(a, 10));
@@ -183,7 +183,7 @@ final class AssistBubble {
         t.setTextIsSelectable(true);
         ScrollView sv = new ScrollView(a);
         sv.addView(t);
-        new AlertDialog.Builder(a).setTitle(title).setView(sv).setPositiveButton(Tr.t("close", "Close"), null).show();
+        new AlertDialog.Builder(com.star4droid.star2d.ui.Ui.themed(a)).setTitle(title).setView(sv).setPositiveButton(Tr.t("close", "Close"), null).show();
         t.postDelayed(() -> t.announceForAccessibility(text), 400);
     }
 
@@ -219,7 +219,7 @@ final class AssistBubble {
         if (ts.isEmpty()) { say(a, Tr.t("a11y_a_buttons", "Important buttons"), Tr.t("a11y_no_buttons", "There are no buttons on this screen right now.")); return; }
         String[] labels = new String[ts.size()];
         for (int i = 0; i < ts.size(); i++) labels[i] = ts.get(i).label;
-        new AlertDialog.Builder(a).setTitle(Tr.t("a11y_a_buttons", "Important buttons") + " (" + ts.size() + ")")
+        new AlertDialog.Builder(com.star4droid.star2d.ui.Ui.themed(a)).setTitle(Tr.t("a11y_a_buttons", "Important buttons") + " (" + ts.size() + ")")
                 .setItems(labels, (d, i) -> use(a, ts.get(i), true))
                 .setNegativeButton(Tr.t("close", "Close"), null).show();
     }
@@ -270,7 +270,7 @@ final class AssistBubble {
         ScrollView sv = new ScrollView(a);
         sv.addView(list);
         col.addView(sv, new LinearLayout.LayoutParams(-1, Ui.dp(a, 280)));
-        AlertDialog d = new AlertDialog.Builder(a).setTitle(Tr.t("a11y_a_search", "Find something")).setView(col).setNegativeButton(Tr.t("close", "Close"), null).create();
+        AlertDialog d = new AlertDialog.Builder(com.star4droid.star2d.ui.Ui.themed(a)).setTitle(Tr.t("a11y_a_search", "Find something")).setView(col).setNegativeButton(Tr.t("close", "Close"), null).create();
         Runnable fill = () -> {
             list.removeAllViews();
             String w = q.getText().toString().trim().toLowerCase();
@@ -322,7 +322,7 @@ final class AssistBubble {
     private static void recentList(Activity a) {
         ArrayList<String> r = A11y.recent();
         if (r.isEmpty()) { say(a, Tr.t("a11y_a_recent", "What just happened?"), Tr.t("a11y_recent_none", "Nothing has happened yet.")); return; }
-        new AlertDialog.Builder(a).setTitle(Tr.t("a11y_a_recent", "What just happened?"))
+        new AlertDialog.Builder(com.star4droid.star2d.ui.Ui.themed(a)).setTitle(Tr.t("a11y_a_recent", "What just happened?"))
                 .setItems(r.toArray(new String[0]), null)
                 .setNegativeButton(Tr.t("close", "Close"), null).show();
     }
@@ -359,7 +359,7 @@ final class AssistBubble {
         col.addView(off, Ui.margins(new LinearLayout.LayoutParams(-1, Ui.dp(a, 48)), a, 0, 8, 0, 8));
         ScrollView sv = new ScrollView(a);
         sv.addView(col);
-        new AlertDialog.Builder(a).setTitle(Tr.t("a11y_a_settings", "Bubble settings")).setView(sv).setPositiveButton(Tr.t("close", "Close"), null).show();
+        new AlertDialog.Builder(com.star4droid.star2d.ui.Ui.themed(a)).setTitle(Tr.t("a11y_a_settings", "Bubble settings")).setView(sv).setPositiveButton(Tr.t("close", "Close"), null).show();
     }
 
     private static SwitchCompat sw(Activity a, SharedPreferences p, String key, boolean def, String label) {

@@ -117,7 +117,7 @@ public interface PlayerItem {
 	    getActor().setX(x);
 	}
 	default public void setActorY(float y){
-	    getActor().setX(y);
+	    getActor().setY(y);
 	}
 	default public float angleToPoint(float x,float y){
 	    float cx1 = getBodyX() + getActor().getWidth()*0.5f;

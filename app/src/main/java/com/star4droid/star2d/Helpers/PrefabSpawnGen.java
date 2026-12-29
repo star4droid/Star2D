@@ -106,7 +106,7 @@ final class PrefabSpawnGen {
         String rootVar = null;
         for (int i = 0; i < m.nodes.size(); i++) {
             PrefabModel.Node n = m.nodes.get(i);
-            String type = str(n.props.get("TYPE"));
+            String type = com.star4droid.star2d.editor.items.ShapeSwitch.typeOf(str(n.props.get("TYPE")), str(n.props.get("Shape")));
             String defType = CodeGenerator.getType(type);
             if ("Unknown".equals(defType) || "LightDef".equals(defType)) {
                 body.append("\t\t// ").append(n.name).append(": ").append(type).append(" is not made by Create from prefab\n");

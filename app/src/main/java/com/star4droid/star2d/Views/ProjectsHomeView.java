@@ -684,13 +684,14 @@ public class ProjectsHomeView extends FrameLayout {
         }
         File[] files = projectsDir.listFiles(File::isDirectory);
         List<File> all = files == null ? new ArrayList<>() : new ArrayList<>(Arrays.asList(files));
-        java.util.Collections.sort(all, (a, b) -> Long.compare(b.lastModified(), a.lastModified()));
+        // each date is read once: the storage was asked again for every comparison
+        final java.util.HashMap<File, Long> dates = new java.util.HashMap<>();
+        for (File f : all) dates.put(f, f.lastModified());
+        java.util.Collections.sort(all, (a, b) -> Long.compare(dates.get(b), dates.get(a)));
         projectsCount.setText(String.format(T("home_count", "%d project(s) in workspace"), all.size()));
 
         String query = search.getText().toString().trim().toLowerCase(Locale.ROOT);
         projectsList.removeAllViews();
-        SimpleDateFormat format = new SimpleDateFormat("MMM d, yyyy HH:mm", Locale.ENGLISH);
-        LayoutInflater inflater = LayoutInflater.from(activity);
         filtered.clear();
         for (File project : all) if (project.getName().toLowerCase(Locale.ROOT).contains(query)) filtered.add(project);
         shownRows = 0;
@@ -724,6 +725,7 @@ public class ProjectsHomeView extends FrameLayout {
             if ((i % cols) == 0 || row == null) {
                 row = new LinearLayout(activity);
                 row.setOrientation(LinearLayout.HORIZONTAL);
+                row.setBaselineAligned(false); // each card is measured once (see Ui.row)
                 projectsList.addView(row, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
             }
             File project = filtered.get(i);
@@ -777,6 +779,7 @@ public class ProjectsHomeView extends FrameLayout {
         LinearLayout info = new LinearLayout(activity);
         info.setOrientation(LinearLayout.HORIZONTAL);
         info.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        info.setBaselineAligned(false);
         info.setPadding(dp(6), dp(6), 0, dp(4));
         LinearLayout texts = new LinearLayout(activity);
         texts.setOrientation(LinearLayout.VERTICAL);
@@ -871,32 +874,40 @@ public class ProjectsHomeView extends FrameLayout {
         LinearLayout list = findViewById(R.id.templates_list);
         LayoutInflater inflater = LayoutInflater.from(activity);
         AssetManager assets = activity.getAssets();
-        List<String> examples = new ArrayList<>();
-        try {
-            String[] names = assets.list("files/examples");
-            if (names != null)
-                for (String n : names)
-                    if (!n.endsWith(".txt")) examples.add(n);
-        } catch (Exception ignored) {}
+        // listing the files inside the app package took seconds on some phones and stopped the app while it opened
+        com.star4droid.star2d.suda.Suda3D.IO.execute(() -> {
+            List<String> examples = new ArrayList<>();
+            try {
+                String[] names = assets.list("files/examples");
+                if (names != null)
+                    for (String n : names)
+                        if (!n.endsWith(".txt")) examples.add(n);
+            } catch (Exception ignored) {}
+            List<String> sorted = sortTemplates(examples);
+            for (String folder : sorted) ui.post(() -> addTemplate(list, inflater, folder));
+        });
+    }
 
+    private static List<String> sortTemplates(List<String> examples) {
         // Known templates first, in the designed order; any other example after them.
         String[] order = {"MazeChase", "WifiStars", "City3D", "HorrorHouse3D", "EndlessRoad3D", "SeaDock3D", "StarValley", "platformer", "CarsExample", "Paul", "example1"};
         List<String> sorted = new ArrayList<>();
         for (String o : order) if (examples.remove(o)) sorted.add(o);
         sorted.addAll(examples);
+        return sorted;
+    }
 
-        for (String folder : sorted) {
-            String[] info = templateInfo(folder);
-            View card = inflater.inflate(R.layout.home_item_template, list, false);
-            ((TextView) card.findViewById(R.id.template_title)).setText(T("tpl_" + folder + "_title", info[0]));
-            ((TextView) card.findViewById(R.id.template_tag)).setText(T("tpl_" + folder + "_tag", info[1]));
-            themeTag(card.findViewById(R.id.template_tag));
-            themePrimary(card.findViewById(R.id.template_use));
-            ((TextView) card.findViewById(R.id.template_desc)).setText(T("tpl_" + folder + "_desc", info[2]));
-            ((TextView) card.findViewById(R.id.template_use)).setText(T("home_use_template", "+ Use Template"));
-            card.findViewById(R.id.template_use).setOnClickListener(v -> useTemplate(folder));
-            list.addView(card);
-        }
+    private void addTemplate(LinearLayout list, LayoutInflater inflater, String folder) {
+        String[] info = templateInfo(folder);
+        View card = inflater.inflate(R.layout.home_item_template, list, false);
+        ((TextView) card.findViewById(R.id.template_title)).setText(T("tpl_" + folder + "_title", info[0]));
+        ((TextView) card.findViewById(R.id.template_tag)).setText(T("tpl_" + folder + "_tag", info[1]));
+        themeTag(card.findViewById(R.id.template_tag));
+        themePrimary(card.findViewById(R.id.template_use));
+        ((TextView) card.findViewById(R.id.template_desc)).setText(T("tpl_" + folder + "_desc", info[2]));
+        ((TextView) card.findViewById(R.id.template_use)).setText(T("home_use_template", "+ Use Template"));
+        card.findViewById(R.id.template_use).setOnClickListener(v -> useTemplate(folder));
+        list.addView(card);
     }
 
     /** {title, tag, description} for an example folder. */

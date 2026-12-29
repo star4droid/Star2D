@@ -145,7 +145,7 @@ public final class A11y {
         if (p.getBoolean(K_PROMPTED, false)) return;
         p.edit().putBoolean(K_PROMPTED, true).apply();
         try {
-            new androidx.appcompat.app.AlertDialog.Builder(a)
+            new androidx.appcompat.app.AlertDialog.Builder(com.star4droid.star2d.ui.Ui.themed(a))
                     .setTitle(com.star4droid.star2d.ui.Tr.t("a11y_prompt_title", "TalkBack"))
                     .setMessage(com.star4droid.star2d.ui.Tr.t("a11y_prompt", "We noticed TalkBack is on on your phone. Do you want to turn on the help and navigation bubble?"))
                     .setPositiveButton(com.star4droid.star2d.ui.Tr.t("a11y_yes", "Yes, turn it on"), (d, w) -> {

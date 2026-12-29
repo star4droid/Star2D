@@ -72,6 +72,77 @@ public final class PagedFileDialog {
 
     private static AlertDialog showText(Context c, File f, Runnable onSaved) {
         final java.util.ArrayList<String> pages = new java.util.ArrayList<>();
+        pages.add("");
+        final boolean[] ready = {false};
+        final Runnable[] go = new Runnable[1];
+        final boolean editable = f.length() <= MAX_EDIT && f.canWrite();
+        final int[] page = {0};
+        final EditText e = Ui.input(c, "", "");
+        e.setSingleLine(false);
+        e.setTypeface(Typeface.MONOSPACE);
+        e.setTextSize(12f);
+        e.setGravity(Gravity.TOP | Gravity.START);
+        e.setHorizontallyScrolling(true);
+        e.setMinLines(8);
+        if (!editable) e.setKeyListener(null);
+        final TextView info = Ui.text(c, "", 13, Ui.TEXT_2);
+        info.setGravity(Gravity.CENTER);
+        final int[] pending = {0};
+        final android.view.View prev = Ui.iconButton(c, R.drawable.ic_s2_arrow_back, Tr.t("pg_prev", "Previous"), v -> { pending[0] = -1; go[0].run(); });
+        final android.view.View next = Ui.iconButton(c, R.drawable.ic_s2_arrow_forward, Tr.t("pg_next", "Next"), v -> { pending[0] = 1; go[0].run(); });
+        go[0] = () -> {
+            if (editable && ready[0]) pages.set(page[0], e.getText().toString());
+            page[0] = Math.max(0, Math.min(pages.size() - 1, page[0] + pending[0]));
+            pending[0] = 0;
+            e.setText(pages.get(page[0]));
+            e.setSelection(0);
+            info.setText(String.format(Locale.ENGLISH, "%d / %d", page[0] + 1, pages.size()));
+            prev.setAlpha(page[0] > 0 ? 1f : 0.35f);
+            next.setAlpha(page[0] < pages.size() - 1 ? 1f : 0.35f);
+        };
+        go[0].run();
+        e.setEnabled(false);
+        // a file of many MB takes seconds to read and cut on a slow phone: the dialog opens at once and the text comes after
+        new Thread(() -> {
+            final java.util.ArrayList<String> read = new java.util.ArrayList<>();
+            final String err = readPages(f, read);
+            Ui.ui(() -> {
+                if (err != null) {
+                    Ui.toast(c, err);
+                    return; // never editable: saving now would empty the file
+                }
+                pages.clear();
+                pages.addAll(read);
+                go[0].run();
+                ready[0] = true;
+                e.setEnabled(true);
+            });
+        }, "read-pages").start();
+        LinearLayout box = Ui.column(c);
+        box.setPadding(Ui.dp(c, 12), Ui.dp(c, 4), Ui.dp(c, 12), 0);
+        box.addView(pager(c, prev, info, next, f.length() > TEXT_PAGE ? Tr.t("pg_big_text", "Large file: shown in pages") : null));
+        box.addView(e, new LinearLayout.LayoutParams(-1, (int) (c.getResources().getDisplayMetrics().heightPixels * 0.5f)));
+        AlertDialog.Builder b = new AlertDialog.Builder(c).setTitle(f.getName()).setView(box)
+                .setNegativeButton(Tr.t("close", "Close"), null)
+                .setNeutralButton(Tr.t("copy", "Copy"), (d, w) -> Dialogs.copy(c, e.getText().toString()));
+        if (editable) b.setPositiveButton(Tr.t("save", "Save"), (d, w) -> {
+            if (!ready[0]) return; // the text is not here yet: saving would empty the file
+            pages.set(page[0], e.getText().toString());
+            StringBuilder sb = new StringBuilder();
+            for (String p : pages) sb.append(p);
+            try (OutputStream out = new FileOutputStream(f)) {
+                out.write(sb.toString().getBytes(StandardCharsets.UTF_8));
+                Ui.toast(c, Tr.t("saved", "Saved"));
+                if (onSaved != null) onSaved.run();
+            } catch (Exception ex) {
+                Ui.toast(c, ex.toString());
+            }
+        });
+        return com.star4droid.star2d.ui.Ui.fitDialog(b.show());
+    }
+
+    /** Fills {@code pages} with the text of the file, cut at line ends. Returns null or an error. */
+    private static String readPages(File f, java.util.ArrayList<String> pages) {
         try (InputStream in = new FileInputStream(f)) {
             byte[] b = new byte[(int) Math.min(f.length(), MAX_EDIT * 4)];
             int r = 0, k;
@@ -89,57 +160,10 @@ public final class PagedFileDialog {
                 s = end;
             }
             if (pages.isEmpty()) pages.add("");
-        } catch (Throwable e) {
-            Ui.toast(c, String.valueOf(e));
             return null;
+        } catch (Throwable e) {
+            return String.valueOf(e);
         }
-        final boolean editable = f.length() <= MAX_EDIT && f.canWrite();
-        final int[] page = {0};
-        final EditText e = Ui.input(c, "", "");
-        e.setSingleLine(false);
-        e.setTypeface(Typeface.MONOSPACE);
-        e.setTextSize(12f);
-        e.setGravity(Gravity.TOP | Gravity.START);
-        e.setHorizontallyScrolling(true);
-        e.setMinLines(8);
-        if (!editable) e.setKeyListener(null);
-        final TextView info = Ui.text(c, "", 13, Ui.TEXT_2);
-        info.setGravity(Gravity.CENTER);
-        final Runnable[] go = new Runnable[1];
-        final int[] pending = {0};
-        final android.view.View prev = Ui.iconButton(c, R.drawable.ic_s2_arrow_back, Tr.t("pg_prev", "Previous"), v -> { pending[0] = -1; go[0].run(); });
-        final android.view.View next = Ui.iconButton(c, R.drawable.ic_s2_arrow_forward, Tr.t("pg_next", "Next"), v -> { pending[0] = 1; go[0].run(); });
-        go[0] = () -> {
-            if (editable) pages.set(page[0], e.getText().toString());
-            page[0] = Math.max(0, Math.min(pages.size() - 1, page[0] + pending[0]));
-            pending[0] = 0;
-            e.setText(pages.get(page[0]));
-            e.setSelection(0);
-            info.setText(String.format(Locale.ENGLISH, "%d / %d", page[0] + 1, pages.size()));
-            prev.setAlpha(page[0] > 0 ? 1f : 0.35f);
-            next.setAlpha(page[0] < pages.size() - 1 ? 1f : 0.35f);
-        };
-        go[0].run();
-        LinearLayout box = Ui.column(c);
-        box.setPadding(Ui.dp(c, 12), Ui.dp(c, 4), Ui.dp(c, 12), 0);
-        box.addView(pager(c, prev, info, next, f.length() > TEXT_PAGE ? Tr.t("pg_big_text", "Large file: shown in pages") : null));
-        box.addView(e, new LinearLayout.LayoutParams(-1, (int) (c.getResources().getDisplayMetrics().heightPixels * 0.5f)));
-        AlertDialog.Builder b = new AlertDialog.Builder(c).setTitle(f.getName()).setView(box)
-                .setNegativeButton(Tr.t("close", "Close"), null)
-                .setNeutralButton(Tr.t("copy", "Copy"), (d, w) -> Dialogs.copy(c, e.getText().toString()));
-        if (editable) b.setPositiveButton(Tr.t("save", "Save"), (d, w) -> {
-            pages.set(page[0], e.getText().toString());
-            StringBuilder sb = new StringBuilder();
-            for (String p : pages) sb.append(p);
-            try (OutputStream out = new FileOutputStream(f)) {
-                out.write(sb.toString().getBytes(StandardCharsets.UTF_8));
-                Ui.toast(c, Tr.t("saved", "Saved"));
-                if (onSaved != null) onSaved.run();
-            } catch (Exception ex) {
-                Ui.toast(c, ex.toString());
-            }
-        });
-        return com.star4droid.star2d.ui.Ui.fitDialog(b.show());
     }
 
     // ----------------------------------------------------------------------------------------------- hex

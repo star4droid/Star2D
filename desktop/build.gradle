@@ -48,6 +48,7 @@ def androidOnly = [
         'com/star4droid/template/MainActivity.java',
         'com/star4droid/template/LoadingScreen.java',
         'com/star4droid/template/CrashLog.java',
+        'com/star4droid/template/SmoothSurface.java',
 ]
 
 def syncRuntime = tasks.register('syncRuntimeSources', Sync) {

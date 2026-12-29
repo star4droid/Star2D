@@ -1,5 +1,3 @@
-New: support points, always shown with a gold star. Each ad gives 10 points for a day without ads or an export without the wait.
-Better examples: Vehicle Physics (long desert road) and 2D Starter Core (gravity flip).
-Fixed: platformer walk animation and bouncing.
-New: Export in the + menu. AI: NVIDIA NIM and free trial keys.
-Fixed: copied objects sharing variables, silent sounds, .webp, renaming parents.
+Fixed the crashes and freezes reported here: importing 3D models, the Properties panel on slow phones, the keyboard, app start.
+Export: wrong package names are explained and corrected; symbols in the game's name are safe.
+Games: "When created" runs once when the scene is ready, in every scene. Changing a circle to a box keeps its size. Hidden 3D elements keep running.

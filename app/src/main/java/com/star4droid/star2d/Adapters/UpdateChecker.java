@@ -22,17 +22,24 @@ public class UpdateChecker {
         ExecutorService executorService = Executors.newSingleThreadExecutor();
         
         executorService.execute(() -> {
-            String latestVersion = fetchLatestVersion();
-            if(latestVersion!=null)
-				com.badlogic.gdx.Gdx.files.external("update/latest.txt").writeString("version : "+latestVersion+"\n",false);
+            String found = null;
+            try { found = fetchLatestVersion(); } catch(Throwable ignored){}
+            final String latestVersion = found;
+            if(Gdx.app == null) return; // closed meanwhile
+            // no storage permission, or the storage is full: the check goes on without its file
+            if(latestVersion!=null) save("update/latest.txt","version : "+latestVersion+"\n");
             Gdx.app.postRunnable(() -> {
                 if (latestVersion != null && isLarger(latestVersion, CURRENT_VERSION)) {
-                    Gdx.files.external("update/"+CURRENT_VERSION+".txt").writeString(latestVersion,false);
+                    save("update/"+CURRENT_VERSION+".txt",latestVersion);
 					showUpdateDialog(testApp);
                 }
             });
         });
     }
+	
+	private static void save(String file,String text){
+		try { Gdx.files.external(file).writeString(text,false); } catch(Throwable ignored){}
+	}
 	
 	private static boolean isLarger(String first,String second){
 		first = getNums(first);

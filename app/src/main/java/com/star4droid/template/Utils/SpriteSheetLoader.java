@@ -17,6 +17,7 @@ public class SpriteSheetLoader extends Thread {
 	LoadListener loadListener;
 	ProjectAssetLoader assetLoader;
 	boolean loaded = false;
+	private volatile boolean done = false;
 	Project project;
 	public SpriteSheetLoader(ProjectAssetLoader assetLoader,Project project,LoadListener loadListener){
 		super();
@@ -30,11 +31,13 @@ public class SpriteSheetLoader extends Thread {
 	public void run(){
 		File root = new File(path);
 		if(root.listFiles()==null) {
+			done = true;
 			if(loadListener!=null)
 				loadListener.onLoadComplete(true,"listFiles() return null!!");
 			return;
 		}
 		loadDir(root, "");
+		done = true;
 		if(loadListener!=null)
 			loadListener.onLoadComplete(false,null);
 		loaded = true;
@@ -105,6 +108,11 @@ public class SpriteSheetLoader extends Thread {
 		}
 		else loadListener.onLoadComplete(false,null);
 	}
+	/** The animations folder was read (or the project has none). */
+	public boolean isDone(){
+		return done;
+	}
+	
 	public Animation getAnimation(String anim){
 		Animation an = animations.containsKey(anim)?animations.get(anim):null;
 		return an;

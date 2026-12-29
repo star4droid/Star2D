@@ -866,6 +866,38 @@ public class TestApp implements ApplicationListener {
 	        frameHook = null;
 	        try { hook.run(); } catch(Throwable ignored){}
 	    }
+	    rest();
+	}
+	
+	private long frameAt, busyUntil, activeAt;
+	private float frameMs = 16;
+	private int sleptMs;
+	
+	/** Something changed in the editor (a touch, an edit from a panel): draw at full speed for a moment. */
+	public void wake(){
+		activeAt = System.currentTimeMillis();
+	}
+	
+	/**
+	 * A phone that cannot draw the scene smoothly spends all its CPU and GPU on a still picture, and the panels freeze behind
+	 * it. On such a phone the editor draws about 15 pictures a second while nobody touches it; fast phones and a running game
+	 * are never slowed down.
+	 */
+	private void rest(){
+		long now = System.currentTimeMillis();
+		float work = frameAt == 0 ? 16 : now - frameAt - sleptMs; // without the last rest
+		sleptMs = 0;
+		frameMs += (Math.min(work,400) - frameMs) * 0.1f;
+		if(frameMs > 30) busyUntil = now + 6000;
+		if(Gdx.input.isTouched()) activeAt = now;
+		if(editor != null && ((editor.timeline != null && editor.timeline.playing)
+			|| (editor.get3D() != null && editor.get3D().animating()))) activeAt = now;
+		boolean still = stageImp == null && !showVisual && editor != null && now - activeAt > 1500;
+		if(still && now < busyUntil){
+			sleptMs = (int)Math.max(Math.min(66 - work, 50), Math.min(work/3f, 50));
+			try { Thread.sleep(sleptMs); } catch(InterruptedException ex){ Thread.currentThread().interrupt(); }
+		}
+		frameAt = now;
 	}
 	
 	private void renderIn(){
@@ -936,7 +968,8 @@ public class TestApp implements ApplicationListener {
 	public void dispose() {
 		if(VisUI.isLoaded())
 			VisUI.dispose();
-	    visualScripting.dispose();
+		// the app can close before everything was made: free what there is
+		try { if(visualScripting!=null) visualScripting.dispose(); } catch(Throwable ignored){}
 		try {
 		    ThemeLoader.getOrangeSkin().dispose();
 		} catch(Error | Exception ex){}
@@ -950,8 +983,8 @@ public class TestApp implements ApplicationListener {
 		if(stageImp!=null)
 			stageImp.dispose();
 		currentApp = null;
-		NumberInputDialog.dispose();
-		for(LibgdxEditor editor:editors)
+		try { NumberInputDialog.dispose(); } catch(Throwable ignored){}
+		if(editors!=null) for(LibgdxEditor editor:editors)
 			if(editor!=null)
 				editor.dispose();
 	}

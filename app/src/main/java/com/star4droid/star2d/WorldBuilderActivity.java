@@ -40,5 +40,6 @@ public class WorldBuilderActivity extends AndroidApplication {
         c.numSamples = 2;
         c.depth = 24;
         initialize(new WorldBuilder(), c);
+        com.star4droid.template.SmoothSurface.install(((com.badlogic.gdx.backends.android.AndroidGraphics) getGraphics()).getView());
     }
 }

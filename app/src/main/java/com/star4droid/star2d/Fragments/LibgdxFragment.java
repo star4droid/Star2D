@@ -36,6 +36,7 @@ public class LibgdxFragment extends AndroidFragmentApplication implements Androi
 		com.badlogic.gdx.backends.android.AndroidApplicationConfiguration cfg = new com.badlogic.gdx.backends.android.AndroidApplicationConfiguration();
 		cfg.depth = 24;
 		View view = initializeForView(applicationListener, cfg);
+		com.star4droid.template.SmoothSurface.install(view);
 		//FileUtil.writeFile("logs/check.txt","listener : "+(applicationListener!=null)+", view : "+(view!=null));
 		return view;
     }

@@ -186,6 +186,7 @@ public class PropertiesPanel implements PanelHost.Panel {
 
     /** The layers icon in the header: scrolls down to the behaviors cards. */
     private void scrollToBehaviors() {
+        while (!build.isEmpty()) build.poll().run(); // the cards that are still to come
         if (root == null || content == null || behaviorSection == null) return;
         final View target = behaviorFirstChild < content.getChildCount() ? content.getChildAt(behaviorFirstChild) : null;
         if (target == null) return;
@@ -284,6 +285,7 @@ public class PropertiesPanel implements PanelHost.Panel {
         if (content == null) return;
         Context c = content.getContext();
         if (snap == null) {
+            stopBuild();
             selectedName = null;
             fieldsSignature = "";
             content.removeAllViews();
@@ -313,6 +315,10 @@ public class PropertiesPanel implements PanelHost.Panel {
             updateValues(v);
             return;
         }
+        stopBuild();
+        // the same element with other fields: keep the scroll position while the cards come back
+        content.setMinimumHeight(name.equals(builtFor) ? content.getHeight() : 0);
+        builtFor = name;
         fieldsSignature = sig;
         selectedName = name;
         values = v;
@@ -342,7 +348,8 @@ public class PropertiesPanel implements PanelHost.Panel {
             ArrayList<String> present = new ArrayList<>();
             for (String f : sec.getValue()) if (v.containsKey(f) && !f.equals(top) && (secs != sections3d || shows3d(type, f, v))) present.add(f);
             if (present.isEmpty()) continue;
-            addSection(c, sec.getKey(), present);
+            final String title = sec.getKey();
+            build.add(() -> addSection(c, title, present));
         }
         // fields not covered by the schema (keep them editable as text)
         ArrayList<String> extra = new ArrayList<>();
@@ -352,10 +359,42 @@ public class PropertiesPanel implements PanelHost.Panel {
         if (secs == sections3d) known.addAll(java.util.Arrays.asList("type", "Pivot", "Pivot X", "Pivot Y", "Version", "TYPE"));
         for (String k : v.keySet())
             if (!known.contains(k) && typeOf.containsKey(k) && !"static".equals(typeOf.get(k))) extra.add(k);
-        if (!extra.isEmpty()) addSection(c, "Other", extra);
+        if (!extra.isEmpty()) build.add(() -> addSection(c, "Other", extra));
         // public variables of the Body Script + "Additional behaviors" (stored in the element's scriptVars / behaviors)
         objectVarsSection = null;
         netSection = null;
+        build.add(() -> addScriptCards(name, snap));
+        build();
+    }
+
+    // The fields of a 3D element are more than a hundred views. Made and measured in one go they stopped slow phones for
+    // seconds, so the cards are added a few at a time: the first ones at once, the rest between the next frames.
+    private final java.util.ArrayDeque<Runnable> build = new java.util.ArrayDeque<>();
+    private final Runnable buildMore = this::build;
+    private String builtFor = null;
+
+    private void stopBuild() {
+        build.clear();
+        if (root != null) root.removeCallbacks(buildMore);
+    }
+
+    private void build() {
+        long end = android.os.SystemClock.uptimeMillis() + 12;
+        while (!build.isEmpty()) {
+            build.poll().run();
+            if (!build.isEmpty() && android.os.SystemClock.uptimeMillis() > end) {
+                if (!query.isEmpty()) applySearch();
+                root.postOnAnimation(buildMore);
+                return;
+            }
+        }
+        content.setMinimumHeight(0);
+        applySearch();
+    }
+
+    /** Below the fields: object variables, network card, script variables and behaviors. */
+    private void addScriptCards(String name, Object[] snap) {
+        LinkedHashMap<String, String> v = values;
         if (multiCount <= 1 && !in(String.valueOf(v.get("TYPE")), "LIGHT", "NAVGRID", "NETWORK")) {
             // object variables (property objectVars): fields of the element usable in all its events
             objectVarsSection = new com.star4droid.star2d.ui.behaviors.ObjectVarsSection(content, name, v.get(com.star4droid.star2d.behaviors.ObjectVarsGen.PROPERTY));
@@ -366,7 +405,6 @@ public class PropertiesPanel implements PanelHost.Panel {
             behaviorFirstChild = content.getChildCount();
             behaviorSection = new com.star4droid.star2d.ui.behaviors.BehaviorSection(shell, content, name, v.get("behaviors"), v.get("scriptVars"));
         }
-        applySearch();
     }
 
     /** The property shown in its own card at the top: World File of a WORLD, ui of a UI holder; else null. */
@@ -590,6 +628,7 @@ public class PropertiesPanel implements PanelHost.Panel {
     }
 
     private static float num(String s) {
+        if (s == null || s.isEmpty()) return 0; // asked twice a second: no exception for a missing value
         try { return Float.parseFloat(s); } catch (Throwable e) { return 0; }
     }
 

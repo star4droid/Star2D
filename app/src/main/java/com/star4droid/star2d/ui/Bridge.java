@@ -50,6 +50,7 @@ public final class Bridge {
         if (Gdx.app == null) return;
         Gdx.app.postRunnable(() -> {
             try {
+                if (app() != null) app().wake();
                 r.run();
             } catch (Throwable t) {
                 if (closed()) return;

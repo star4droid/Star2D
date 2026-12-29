@@ -31,7 +31,7 @@ public final class EditorEnv {
             }
 
             @Override public void addToScene(File saved) {
-                Bridge.gl(() -> Bridge.controls().actionAdd3D("OBJ3D", "MODEL", "/" + saved.getName()));
+                com.star4droid.star2d.ui.panels.AddItemPanel.addModels(shell.activity(), java.util.Collections.singletonList("/" + saved.getName()));
             }
         };
     }

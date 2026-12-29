@@ -47,7 +47,7 @@ public class GroupFollower {
         // last known pose (in the space of the node: world units for world nodes, ui pixels for ui nodes)
         float cx, cy, rot;
         // visibility cascade
-        boolean ownVisible = true, hidden, bodyWasActive = true, eff = true;
+        boolean ownVisible = true, hidden, eff = true;
         boolean warned;
         int depth;
     }
@@ -190,8 +190,6 @@ public class GroupFollower {
     private void restore(Node n) {
         if (!n.hidden) return;
         try {
-            Body b = n.item.getBody();
-            if (b != null) b.setActive(n.bodyWasActive);
             n.actor.setVisible(n.ownVisible);
         } catch (Throwable ignored) {}
         n.hidden = false;
@@ -333,11 +331,7 @@ public class GroupFollower {
             if (!n.hidden) {
                 n.ownVisible = a.isVisible();
                 n.hidden = true;
-                Body b = n.item.getBody();
-                if (b != null) {
-                    n.bodyWasActive = b.isActive();
-                    b.setActive(false);
-                }
+                // hidden only: like an element hidden by itself it still collides ("Active" turns the collisions off)
                 a.setVisible(false);
             } else if (a.isVisible()) {
                 // someone showed it on purpose while the parent is hidden: remember it, keep it hidden for now

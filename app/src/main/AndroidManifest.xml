@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+	xmlns:tools="http://schemas.android.com/tools">
 	<uses-permission android:name="android.permission.INTERNET" />
 	<!-- network games (Network element): find rooms on the Wi-Fi / hotspot while testing in the editor -->
 	<uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
@@ -158,6 +159,17 @@
 			android:configChanges="orientation|screenSize|keyboardHidden|smallestScreenSize|screenLayout" android:exported="false"/>
 		<activity android:name="com.star4droid.star2d.suda.ws.WorkspaceActivity" android:theme="@style/AppTheme.FullScreen"
 			android:configChanges="orientation|screenSize|keyboardHidden|smallestScreenSize|screenLayout" android:windowSoftInputMode="adjustResize" android:exported="false"/>
+		<!-- WorkManager is started when it is first needed (star2dApp.getWorkManagerConfiguration), not while the app opens -->
+		<provider
+			android:name="androidx.startup.InitializationProvider"
+			android:authorities="${applicationId}.androidx-startup"
+			android:exported="false"
+			tools:node="merge">
+			<meta-data
+				android:name="androidx.work.WorkManagerInitializer"
+				android:value="androidx.startup"
+				tools:node="remove" />
+		</provider>
 		<provider
 		android:name="androidx.core.content.FileProvider"
 		android:authorities="com.star4droid.star2d.evo.fileprovider"

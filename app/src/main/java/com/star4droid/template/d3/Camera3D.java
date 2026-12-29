@@ -367,6 +367,13 @@ public class Camera3D extends Actor implements PlayerItem {
 	}
 
 	@Override
+	public void act(float delta) {
+		super.act(delta);
+		// a hidden element is not drawn, so draw() can't run its behaviors / events: run them here
+		if (StageImp.hiddenNow(this)) update();
+	}
+
+	@Override
 	public Body getBody() {
 		return null;
 	}

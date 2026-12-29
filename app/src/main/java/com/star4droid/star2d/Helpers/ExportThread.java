@@ -122,7 +122,11 @@ public class ExportThread extends Thread {
 				zipFile.removeFile("scripts");
                 zipFile.removeFile("log");
 			} catch(Exception exception){}
-			String manifest = String.format(Utils.readAssetFile("java/manifest.xml",context),(Object[])manifest_values);
+			// version name and game name are texts whatever they look like ("0.1", "2048", "Tom & Jerry")
+			String[] mv = manifest_values.clone();
+			mv[1] = ManifestValues.text(mv[1]);
+			mv[3] = ManifestValues.text(mv[3]);
+			String manifest = String.format(Utils.readAssetFile("java/manifest.xml",context),(Object[])mv);
 			// ads (project ads.json): AdMob's parts of the manifest stay only when the game shows ads
 			manifest = AdsExport.applyManifest(manifest, AdsExport.config(project));
 			// a network game (NETWORK element / Network blocks) may wake the Wi-Fi multicast to find the rooms of the other phones
@@ -151,6 +155,10 @@ public class ExportThread extends Thread {
 			addScenesDex();
 			onProgress(com.star4droid.star2d.ui.Tr.t("export_p_manifest","Writing the manifest..."));
 			AxmlUtil.encodeFile(export_temp+"/manifest",export_temp+"/AndroidManifest.xml");
+			java.nio.file.Path encoded = java.nio.file.Paths.get(export_temp, "AndroidManifest.xml");
+			byte[] axml = java.nio.file.Files.readAllBytes(encoded);
+			ManifestValues.unmark(axml);
+			java.nio.file.Files.write(encoded, axml);
 			FileUtil.moveFile(export_temp+"/manifest",dataDir+"/manifest.debug.xml");
 			onProgress(com.star4droid.star2d.ui.Tr.t("export_p_build","Building the APK..."));
 			//FileUtil.copyFile(apk_path,dataDir+"/export.apk");

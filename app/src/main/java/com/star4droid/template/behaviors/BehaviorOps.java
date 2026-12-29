@@ -7,6 +7,14 @@ public final class BehaviorOps {
 	/** A behavior setting read with getBehaviorParam as a number (0 when missing or not a number). */
 	/** Behavior of an element (null when it has none). Static on purpose: scene code is compiled as Java 7, which does not see interface default methods. */
 	public static com.star4droid.template.behaviors.Behavior of(Object item, String id) {
+		com.star4droid.template.behaviors.Behavior b = find(item, id);
+		// a block of the behavior in "When created" runs before the behavior's own start, which then put everything back to its
+		// first state (damage, a timer started, a text shown...): start it now
+		if (b != null) b.engineStart();
+		return b;
+	}
+
+	private static com.star4droid.template.behaviors.Behavior find(Object item, String id) {
 		if (!(item instanceof com.star4droid.template.Utils.PlayerItem)) return null;
 		com.star4droid.template.Utils.ItemScript s = ((com.star4droid.template.Utils.PlayerItem) item).getScript();
 		return s == null ? null : s.getBehavior(id);
@@ -27,7 +35,7 @@ public final class BehaviorOps {
 	}
 
 	public static boolean has(Object item, String id) {
-		return of(item, id) != null;
+		return find(item, id) != null;
 	}
 
 	public static boolean enabled(Object item, String id) {

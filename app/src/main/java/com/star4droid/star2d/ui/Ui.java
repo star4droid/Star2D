@@ -329,6 +329,9 @@ public final class Ui {
         LinearLayout l = new LinearLayout(c);
         l.setOrientation(LinearLayout.HORIZONTAL);
         l.setGravity(Gravity.CENTER_VERTICAL);
+        // children are centered, not aligned by their text. Left on, every row measured its weighted children twice, and rows
+        // inside rows four, eight... times: panels full of fields froze slow phones.
+        l.setBaselineAligned(false);
         return l;
     }
 
@@ -344,6 +347,19 @@ public final class Ui {
      */
     public static LinearLayout.LayoutParams shrinkable(int width, int height) {
         return new LinearLayout.LayoutParams(width, height, 1f);
+    }
+
+    /**
+     * The context itself, or one with the app's theme when the screen has none that AppCompat dialogs accept (the 3D
+     * viewer, World Builder): "You need to use a Theme.AppCompat theme".
+     */
+    public static Context themed(Context c) {
+        android.content.res.TypedArray a = c.obtainStyledAttributes(new int[]{androidx.appcompat.R.attr.windowActionBar});
+        try {
+            return a.hasValue(0) ? c : new android.view.ContextThemeWrapper(c, com.star4droid.star2d.evo.R.style.AppTheme);
+        } finally {
+            a.recycle();
+        }
     }
 
     /**

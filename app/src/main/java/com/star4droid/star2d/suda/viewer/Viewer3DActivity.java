@@ -85,6 +85,7 @@ public class Viewer3DActivity extends AndroidApplication implements ModelViewerC
         cfg.useAccelerometer = false;
         cfg.useCompass = false;
         View gl = initializeForView(core, cfg);
+        com.star4droid.template.SmoothSurface.install(gl);
 
         FrameLayout root = new FrameLayout(this);
         root.setBackgroundColor(Ui.BG);

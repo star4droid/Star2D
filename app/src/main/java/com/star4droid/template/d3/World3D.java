@@ -427,6 +427,11 @@ public class World3D implements Disposable {
 		o.playAnimation(o.getDef().Animation, o.getDef().Animation_Loop, o.getDef().Animation_Speed);
 	}
 
+	/** Editor: an animation is being previewed (the view must stay smooth). */
+	public boolean isAnimPreview() {
+		return animPreview != null;
+	}
+
 	/** Editor: stops the preview and rebuilds the element so it returns to its rest pose. */
 	public void stopAnimPreview() {
 		Object3D o = animPreview;

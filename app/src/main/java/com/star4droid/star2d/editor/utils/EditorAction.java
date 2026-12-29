@@ -345,6 +345,20 @@ public class EditorAction {
 		return action;
 	}
 	
+	/** Several properties changed at once and some may exist only before or only after (another shape). Pushed. */
+	public static EditorAction propertiesReplaced(LibgdxEditor editor,String name,String message,java.util.Map<String,String> now,java.util.Map<String,String> was){
+		EditorAction action = new EditorAction(editor,ACTION.CHANGE_PROPERTY);
+		PropertySet<String,Object> ps = new PropertySet<>(), old = new PropertySet<>();
+		ps.putAll(now);
+		old.putAll(was);
+		action.put("message",message);
+		action.put("name",name);
+		action.put("new",ps.toString());
+		action.put("old",old.toString());
+		editor.pushUndoEvent(action);
+		return action;
+	}
+	
 	/** One property changed, the new or the old value may be empty (the normal factory skips empty values). Pushed. */
 	public static EditorAction propertyChangedRaw(LibgdxEditor editor,String name,String message,String key,String newValue,String oldValue){
 		EditorAction action = propertyChangedQuiet(editor,name,message,key,newValue,oldValue);

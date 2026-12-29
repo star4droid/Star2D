@@ -166,7 +166,8 @@ public class AddItemPanel implements PanelHost.Panel {
         final java.io.File tmp = new java.io.File(project, ".glb_import");
         com.star4droid.star2d.Helpers.FileUtil.deleteFile(tmp.getAbsolutePath());
         tmp.mkdirs();
-        Runnable done = () -> {
+        // unpacking a .zip and rewriting big .obj files takes seconds: in the background
+        Runnable done = () -> new Thread(() -> {
             final java.util.ArrayList<String> models = new java.util.ArrayList<>();
             try {
                 // .zip (obj + mtl + textures) unpacked; .mtl / textures found and renamed to safe names, references rewritten
@@ -178,12 +179,11 @@ public class AddItemPanel implements PanelHost.Panel {
                 Ui.toast(c, String.valueOf(t));
             }
             com.star4droid.star2d.Helpers.FileUtil.deleteFile(tmp.getAbsolutePath());
-            if (models.isEmpty()) {
-                Ui.toast(c, Tr.t("s3_import_none", "No .glb / .gltf / .obj model was chosen"));
-                return;
-            }
-            importList(c, project, models);
-        };
+            Ui.ui(() -> {
+                if (models.isEmpty()) Ui.toast(c, Tr.t("s3_import_none", "No .glb / .gltf / .obj model was chosen"));
+                else if (!shell.activity().isFinishing() && !shell.activity().isDestroyed()) importList(c, project, models);
+            });
+        }, "fix-models").start();
         if (folder) shell.host().importFolder(tmp.getAbsolutePath(), done);
         else shell.host().importFiles(tmp.getAbsolutePath(), done);
     }
@@ -217,12 +217,45 @@ public class AddItemPanel implements PanelHost.Panel {
                 .setView(sv)
                 .setPositiveButton(Tr.t("s3d_add_scene", "Add to scene"), (d, w) -> {
                     shell.panels.hide();
-                    Bridge.gl(() -> {
-                        for (int i = 0; i < models.size(); i++) if (add[i]) Bridge.controls().actionAdd3D("OBJ3D", "MODEL", models.get(i));
-                    });
+                    java.util.ArrayList<String> chosen = new java.util.ArrayList<>();
+                    for (int i = 0; i < models.size(); i++) if (add[i]) chosen.add(models.get(i));
+                    addModels(shell.activity(), chosen);
                 })
                 .setNegativeButton(Tr.t("s3d_keep_files", "Only keep the files"), null)
                 .show());
+    }
+
+    /**
+     * Adds a MODEL element for each file (paths inside models/), one after the other. The files are read in the background
+     * under a progress dialog: read on the drawing thread, big models stopped the whole app ("isn't responding").
+     */
+    public static void addModels(android.app.Activity a, java.util.List<String> models) {
+        if (models.isEmpty()) return;
+        final com.star4droid.star2d.git.ui.BusyDialog busy = new com.star4droid.star2d.git.ui.BusyDialog(a, Tr.t("s3d_view_loading", "Loading model…"), true).show();
+        new Thread(() -> {
+            try {
+                for (int i = 0; i < models.size() && !busy.cancelled(); i++) {
+                    final String m = models.get(i);
+                    busy.update(m.substring(m.lastIndexOf('/') + 1), i, models.size() > 1 ? models.size() : 0);
+                    com.star4droid.template.d3.Assets3D.prepare(m);
+                    final java.util.concurrent.CountDownLatch added = new java.util.concurrent.CountDownLatch(1);
+                    Bridge.gl(() -> {
+                        try {
+                            if (!busy.cancelled() && Bridge.ready()) Bridge.controls().actionAdd3D("OBJ3D", "MODEL", m);
+                        } finally {
+                            com.star4droid.template.d3.Assets3D.dropPrepared(m);
+                            added.countDown();
+                        }
+                    });
+                    // the project may be closed meanwhile: never wait for ever
+                    added.await(60, java.util.concurrent.TimeUnit.SECONDS);
+                }
+            } catch (Throwable t) {
+                Ui.toast(a, String.valueOf(t));
+            } finally {
+                busy.dismiss();
+            }
+        }, "add-models").start();
     }
 
     /** "Generate with SUDA3D" entries + import of downloaded workspace / generated results. */
@@ -245,7 +278,7 @@ public class AddItemPanel implements PanelHost.Panel {
                     com.star4droid.star2d.suda.Store.saveToProject(a, f, project, saved -> {
                         if (is3d) {
                             shell.panels.hide();
-                            Bridge.gl(() -> Bridge.controls().actionAdd3D("OBJ3D", "MODEL", "/" + saved.getName()));
+                            addModels(a, java.util.Collections.singletonList("/" + saved.getName()));
                         }
                     });
                 }));

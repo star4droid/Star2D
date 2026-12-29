@@ -420,7 +420,7 @@ public final class Tutorial {
         H.removeCallbacks(TICK);
         detach();
         if (act == null) return;
-        com.star4droid.star2d.ui.Ui.fitDialog(new AlertDialog.Builder(act)
+        com.star4droid.star2d.ui.Ui.fitDialog(new AlertDialog.Builder(com.star4droid.star2d.ui.Ui.themed(act))
                 .setTitle("🎉 " + t("done_title", "Lesson complete!"))
                 .setMessage(t("done_msg", "Great job! This project is yours now: change it, add more blocks and make it your own game."))
                 .setPositiveButton(Tr.t("ok", "OK"), null)
@@ -465,7 +465,7 @@ public final class Tutorial {
 
     static void askEnd() {
         if (act == null) return;
-        com.star4droid.star2d.ui.Ui.fitDialog(new AlertDialog.Builder(act)
+        com.star4droid.star2d.ui.Ui.fitDialog(new AlertDialog.Builder(com.star4droid.star2d.ui.Ui.themed(act))
                 .setTitle(t("end_title", "End the lesson?"))
                 .setMessage(t("end_msg", "You can keep the project and continue on your own."))
                 .setPositiveButton(t("end", "End lesson"), (d, w) -> stop(true))
@@ -498,7 +498,7 @@ public final class Tutorial {
         Step s = step();
         if (s != null && s.allowBack) return false;
         if (!ready) return false;
-        com.star4droid.star2d.ui.Ui.fitDialog(new AlertDialog.Builder(a)
+        com.star4droid.star2d.ui.Ui.fitDialog(new AlertDialog.Builder(com.star4droid.star2d.ui.Ui.themed(a))
                 .setTitle(t("pause_title", "Pause the lesson?"))
                 .setMessage(t("pause_msg", "While paused you can use the editor freely. Tap \"Continue lesson\" at the top to come back."))
                 .setPositiveButton(t("pause", "Pause"), (d, w) -> pause())

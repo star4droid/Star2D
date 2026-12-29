@@ -1,3 +1,42 @@
+## Star3D 0.6.8 Beta
+
+### What's new
+
+**Crashes and freezes reported on Google Play**
+- The app no longer freezes ("isn't responding") while a model, a terrain or a collision mesh is being made: the screen keeps answering, and imported 3D models are read in the background with a progress window.
+- The Properties panel is much lighter on slow phones: its fields are measured once and appear a few at a time.
+- On phones that cannot draw the scene smoothly, the editor rests while nobody touches it, so its panels stay responsive. Fast phones and running games are not slowed down.
+- Fixed: the crash "parameter must be a descendant of this view" with the keyboard open, closing the app before it finished opening, the update check without storage, the end of a tutorial above another screen, and slow starts.
+
+**Export**
+- A package name Android refuses (com.project.3dShooter: a part starts with a digit) is explained while you type, with a corrected name one tap away. Before, the APK was made but the phone said "problem parsing the package".
+- Version names such as 0.10 stay as written, and quotes, &, < and ! in the game's name no longer break the APK.
+
+**Games**
+- "When created" runs once, when the whole scene is ready. In scenes opened with Open scene (and in projects without pictures) it ran before the other elements existed, and the camera position and zoom set there were lost. Blocks of a behavior (damage, start timer...) work there too.
+- Changing an element's shape (circle, box, custom) keeps its size and is played with the new shape; undo brings everything back.
+- The children of a hidden element keep colliding, like an element hidden by itself. Use Active to turn collisions off.
+- Hidden 3D elements, lights and cameras keep running their events and behaviors.
+- The blocks Set x and Set y no longer turn a rotated element.
+
+### العربية
+
+**الأعطال والتجمّد التي أبلغ عنها Google Play**
+- لا يتجمد التطبيق («لا يستجيب») أثناء تجهيز مجسم أو أرض أو شكل تصادم، ومجسمات 3D المستوردة تُقرأ في الخلفية مع نافذة تقدّم.
+- لوحة الخصائص أخف كثيراً على الهواتف البطيئة.
+- على الهواتف التي لا ترسم المشهد بسلاسة يرتاح المحرر عندما لا يلمسه أحد، فتبقى اللوحات سريعة. الهواتف السريعة والألعاب أثناء التشغيل لا تتأثر.
+- إصلاح التعطل مع لوحة المفاتيح، وعند إغلاق التطبيق قبل اكتمال فتحه، وعند نهاية الدرس، وبطء البدء.
+
+**التصدير**
+- اسم الحزمة الذي يرفضه أندرويد (مثل com.project.3dShooter) يُشرح أثناء الكتابة مع اسم مصحح بضغطة واحدة.
+- رقم الإصدار مثل 0.10 يبقى كما كُتب، والرموز في اسم اللعبة لا تكسر ملف APK.
+
+**الألعاب**
+- حدث «عند الإنشاء» يعمل مرة واحدة بعد اكتمال المشهد كله، ومكان الكاميرا وتقريبها المضبوطان فيه لا يضيعان، وبلوكات السلوكيات تعمل فيه.
+- تغيير شكل العنصر (دائرة، مربع، مخصص) يحافظ على حجمه ويعمل في اللعبة بالشكل الجديد، والتراجع يعيد كل شيء.
+- أبناء العنصر المخفي يبقى تصادمهم يعمل. استخدم Active لإيقاف التصادم.
+- عناصر 3D المخفية تواصل أحداثها وسلوكياتها.
+
 ## Star3D 0.6.7 Beta
 
 ### What's new

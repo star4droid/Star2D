@@ -350,7 +350,8 @@ public class CodeGenerator {
                     };
                     
                     try {
-                        String defType = getType(propertySet.getString("TYPE"));
+                        // (scenes saved before 0.6.8 may hold a changed shape with its old type)
+                        String defType = getType(com.star4droid.star2d.editor.items.ShapeSwitch.typeOf(propertySet.getString("TYPE"), propertySet.getString("Shape")));
                         String initCode = "";
                         String name = propertySet.getString("name");
                         String script = propertySet.getString("Script");

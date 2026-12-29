@@ -292,13 +292,40 @@ public final class PropertyEditing {
     public static void applySpinner(TestApp app, String field, String value) {
         LibgdxEditor editor = app.getEditor();
         PropertySet<String, Object> p = ps(editor);
+        if (field.equals("Shape")) {
+            changeShape(editor, p, value);
+            return;
+        }
         String old = p.getString(field);
         p.put(field, value);
         EditorAction action = EditorAction.propertiesChanged(editor, editor.getSelectedActor().getName(), field, new String[]{field, value}, new String[]{field, old});
-        if (field.equals("Light Type") || field.equals("Shape"))
+        if (field.equals("Light Type"))
             ((EditorItem) (editor.getSelectedActor())).setProperties(ps(editor));
         if (action != null) action.setItemProperties();
         editor.getSaveState();
+    }
+
+    /** Another shape has other properties: one undo step brings all of them back. */
+    private static void changeShape(LibgdxEditor editor, PropertySet<String, Object> p, String shape) {
+        if (shape.equals(p.getString("Shape"))) return;
+        String name = editor.getSelectedActor().getName();
+        java.util.LinkedHashMap<String, String> was = texts(p);
+        p.put("Shape", shape);
+        ((EditorItem) editor.getSelectedActor()).setProperties(p);
+        java.util.LinkedHashMap<String, String> is = texts(p);
+        // only what changed: later edits of the other properties stay when this step is undone
+        java.util.LinkedHashMap<String, String> same = new java.util.LinkedHashMap<>(was);
+        same.entrySet().retainAll(is.entrySet());
+        was.entrySet().removeAll(same.entrySet());
+        is.entrySet().removeAll(same.entrySet());
+        EditorAction.propertiesReplaced(editor, name, "Shape", is, was).setItemProperties();
+        editor.getSaveState();
+    }
+
+    private static java.util.LinkedHashMap<String, String> texts(PropertySet<String, Object> p) {
+        java.util.LinkedHashMap<String, String> m = new java.util.LinkedHashMap<>();
+        for (String k : p.keySet()) m.put(k, p.getString(k));
+        return m;
     }
 
     /** type "string" (name / Text). Returns an error message, or null when applied. */

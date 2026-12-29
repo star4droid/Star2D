@@ -147,6 +147,7 @@ public class BoxItem extends Image implements EditorItem {
 		    return;
 		}
 		
+		ShapeSwitch.to(propertySet, "BOX");
 		PropertySet<String,Object> temp = PropertySet.getDefualt(this,"box.json");
 		for(String s:temp.keySet()){
 			if(!propertySet.containsKey(s)){

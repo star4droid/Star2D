@@ -232,6 +232,11 @@ public class Editor3D {
 		flyT = 0f;
 	}
 
+	/** The camera glides or an animation is previewed: every frame shows something new. */
+	public boolean animating() {
+		return turnT < 1f || flyT < 1f || (world != null && world.isAnimPreview());
+	}
+
 	private void stepFly(float dt) {
 		if (flyT >= 1f) return;
 		flyT = Math.min(1f, flyT + dt / 0.5f);

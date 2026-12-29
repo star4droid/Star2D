@@ -83,9 +83,16 @@ public final class Assets3D {
 		}
 		try {
 			String ext = f.extension().toLowerCase();
-			if (ext.equals("glb")) a = new GLBLoader().load(f, true);
+			Prepared ready = PREPARED.remove(k);
+			if (ready != null && !ready.stamp.equals(stamp(f))) {
+				ready.dispose();
+				ready = null;
+			}
+			if (ready != null && ready.gltf != null) a = (ext.equals("glb") ? new GLBLoader() : new GLTFLoader()).load(ready.gltf, true);
+			else if (ready != null) a = objAsset(f, new Model(ready.obj));
+			else if (ext.equals("glb")) a = new GLBLoader().load(f, true);
 			else if (ext.equals("gltf")) a = new GLTFLoader().load(f, true);
-			else if (ext.equals("obj")) a = loadObj(f);
+			else if (ext.equals("obj")) a = objAsset(f, new Model(readObj(f)));
 			else {
 				ERRORS.put(k, "unsupported model format: " + ext + " (use .glb, .gltf or .obj)");
 				log(ERRORS.get(k));
@@ -121,8 +128,85 @@ public final class Assets3D {
 		}
 	}
 
-	/** Wavefront .obj (+ its .mtl and the pictures next to it) wrapped like a glTF asset. */
-	private static SceneAsset loadObj(final FileHandle src) {
+	/** A model read by {@link #prepare}: only its upload to the graphics chip is left. */
+	private static final class Prepared implements net.mgsx.gltf.loaders.shared.data.DataFileResolver {
+		String stamp;
+		com.badlogic.gdx.graphics.g3d.model.data.ModelData obj;
+		/** This object when the file is a .glb / .gltf (it answers the loader from what was read). */
+		Prepared gltf;
+		private net.mgsx.gltf.loaders.shared.data.DataFileResolver in;
+		private final java.util.IdentityHashMap<net.mgsx.gltf.data.texture.GLTFImage, Pixmap> pictures = new java.util.IdentityHashMap<net.mgsx.gltf.data.texture.GLTFImage, Pixmap>();
+
+		@Override
+		public void load(FileHandle file) {
+			in.load(file);
+			if (in.getRoot().images != null)
+				for (net.mgsx.gltf.data.texture.GLTFImage i : in.getRoot().images) pictures.put(i, in.load(i));
+		}
+
+		@Override
+		public net.mgsx.gltf.data.GLTF getRoot() {
+			return in.getRoot();
+		}
+
+		@Override
+		public java.nio.ByteBuffer getBuffer(int buffer) {
+			return in.getBuffer(buffer);
+		}
+
+		@Override
+		public Pixmap load(net.mgsx.gltf.data.texture.GLTFImage image) {
+			Pixmap p = pictures.remove(image);
+			return p != null ? p : in.load(image);
+		}
+
+		void dispose() {
+			for (Pixmap p : pictures.values()) {
+				try {
+					p.dispose();
+				} catch (Throwable ignored) {
+				}
+			}
+			pictures.clear();
+		}
+	}
+
+	private static final java.util.concurrent.ConcurrentHashMap<String, Prepared> PREPARED = new java.util.concurrent.ConcurrentHashMap<String, Prepared>();
+
+	/**
+	 * Reads a model file (geometry, animations, pictures) on the calling thread, which must not be the drawing one:
+	 * {@link #model} then only has to send it to the graphics chip, so adding a big model does not stop the screen for
+	 * seconds. A file that cannot be read is left for {@link #model}, which reports the error.
+	 */
+	public static void prepare(String path) {
+		FileHandle f = file(path, "models");
+		if (f == null) return;
+		Prepared p = new Prepared();
+		try {
+			String ext = f.extension().toLowerCase();
+			p.stamp = stamp(f);
+			if (ext.equals("obj")) p.obj = readObj(f);
+			else if (ext.equals("glb") || ext.equals("gltf")) {
+				p.in = ext.equals("glb") ? new net.mgsx.gltf.loaders.glb.BinaryDataFileResolver() : new net.mgsx.gltf.loaders.gltf.SeparatedDataFileResolver();
+				p.load(f);
+				p.gltf = p;
+			} else return;
+			if (p.obj == null && p.gltf == null) return;
+			Prepared old = PREPARED.put(cacheKey(path), p);
+			if (old != null) old.dispose();
+		} catch (Throwable t) {
+			p.dispose();
+		}
+	}
+
+	/** Frees what {@link #prepare} read and nobody used (the model was already loaded, or adding it was cancelled). */
+	public static void dropPrepared(String path) {
+		Prepared p = PREPARED.remove(cacheKey(path));
+		if (p != null) p.dispose();
+	}
+
+	/** Geometry and materials of a Wavefront .obj (+ its .mtl). Makes no GL call: any thread. */
+	private static com.badlogic.gdx.graphics.g3d.model.data.ModelData readObj(final FileHandle src) {
 		// libGDX's ObjLoader keeps one material per group ("g"): files that only switch "usemtl" (Blender's default export)
 		// would get the last material everywhere. Start a group at each usemtl that has none.
 		FileHandle f = src;
@@ -159,13 +243,19 @@ public final class Assets3D {
 		} catch (Throwable t) {
 			f = src;
 		}
-		Model m = new com.badlogic.gdx.graphics.g3d.loader.ObjLoader(new com.badlogic.gdx.assets.loaders.resolvers.AbsoluteFileHandleResolver() {
+		com.badlogic.gdx.graphics.g3d.model.data.ModelData d = new com.badlogic.gdx.graphics.g3d.loader.ObjLoader(new com.badlogic.gdx.assets.loaders.resolvers.AbsoluteFileHandleResolver() {
 			@Override
 			public FileHandle resolve(String fileName) {
 				FileHandle h = Gdx.files.absolute(fileName);
 				return h.exists() ? h : Gdx.files.internal(fileName);
 			}
-		}).loadModel(f, true);
+		}).loadModelData(f, new com.badlogic.gdx.graphics.g3d.loader.ObjLoader.ObjLoaderParameters(true));
+		if (d == null) throw new RuntimeException("empty model");
+		return d;
+	}
+
+	/** An .obj model (its pictures lie next to it) wrapped like a glTF asset. */
+	private static SceneAsset objAsset(FileHandle src, Model m) {
 		SceneAsset a = new SceneAsset();
 		a.scene = new net.mgsx.gltf.scene3d.scene.SceneModel();
 		a.scene.model = m;

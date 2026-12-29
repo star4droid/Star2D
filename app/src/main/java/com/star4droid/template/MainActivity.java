@@ -38,6 +38,7 @@ public class MainActivity extends AndroidApplication {
 			@Override public void resume() { if (game != null) game.resume(); }
 			@Override public void dispose() { if (game != null) game.dispose(); }
 		}, configuration);
+		com.star4droid.template.SmoothSurface.install(((com.badlogic.gdx.backends.android.AndroidGraphics) getGraphics()).getView());
 	}
 	
 	private String firstGameDir() {

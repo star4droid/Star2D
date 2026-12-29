@@ -117,6 +117,27 @@ jobs:
         env: *admob
         run: ./gradlew bundleRelease
 
+      # 🔎 R8 must not remove what the projects' code uses (it is compiled on the phone against cp.zip and game.zip)
+      - name: Check the shrunk code
+        run: |
+          python3 tools/check_release_dex.py app/build/outputs/apk/release/app-release.apk
+          python3 tools/check_release_dex.py app/build/outputs/bundle/release/app-release.aab
+          unzip -p app/build/outputs/bundle/release/app-release.aab BUNDLE-METADATA/com.android.tools/r8.json | python3 -c "
+          import json, sys
+          s = json.load(sys.stdin)['stats']
+          for k in ('Obfuscation', 'Optimization', 'Shrinking'):
+              v = 100 - s['no%sPercentage' % k]
+              print('%s: %.1f%% (Google Play asks for 25%%)' % (k, v))
+              if v < 25: print('::warning::%s covers only %.1f%% of the code, Google Play asks for 25%%' % (k, v))"
+
+      # 🗺 Names of the shrunk code, to read a crash log of an APK that did not come from Google Play
+      - name: Upload mapping
+        uses: actions/upload-artifact@v4
+        with:
+          name: mapping
+          path: app/build/outputs/mapping/release/mapping.txt
+          retention-days: 90
+
       # 📦 Upload APK as artifact
       - name: Upload APK
         uses: actions/upload-artifact@v4

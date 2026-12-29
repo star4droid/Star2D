@@ -76,11 +76,13 @@ android {
     buildTypes {
         release {
             signingConfig signingConfigs.release
-            minifyEnabled false
+            // Google Play: at least 25% of the DEX code shrunk, optimized and renamed (see proguard-rules.pro). The resources stay
+            // whole: the exporter and the themes find some of them by name
+            minifyEnabled true
             shrinkResources false
             // native debug symbols go inside the AAB; Play Console reads them automatically
             ndk { debugSymbolLevel 'FULL' }
-            proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
     }
     sourceSets {

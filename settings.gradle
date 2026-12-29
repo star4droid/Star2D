@@ -1,4 +1,10 @@
 pluginManagement {
+  // R8 that shrinks the release build. The one inside AGP 8.13.2 (8.13.19) stops on this app with a NullPointerException.
+  // Not the D8 the engine carries for the Play button (com.android.tools:r8 in app/build.gradle).
+  buildscript {
+    repositories { google() }
+    dependencies { classpath 'com.android.tools:r8:9.6.3' }
+  }
   repositories {
     gradlePluginPortal()
     google()

@@ -19,6 +19,10 @@
 - Hidden 3D elements, lights and cameras keep running their events and behaviors.
 - The blocks Set x and Set y no longer turn a rotated element.
 
+**App**
+- The app's code is less than half its old size, so the download is smaller.
+- Fixed: the Play button always failed when "dx" was chosen as the dexer.
+
 ### العربية
 
 **الأعطال والتجمّد التي أبلغ عنها Google Play**
@@ -36,6 +40,10 @@
 - تغيير شكل العنصر (دائرة، مربع، مخصص) يحافظ على حجمه ويعمل في اللعبة بالشكل الجديد، والتراجع يعيد كل شيء.
 - أبناء العنصر المخفي يبقى تصادمهم يعمل. استخدم Active لإيقاف التصادم.
 - عناصر 3D المخفية تواصل أحداثها وسلوكياتها.
+
+**التطبيق**
+- حجم كود التطبيق صار أقل من النصف، فالتحميل أصغر.
+- إصلاح: زر التشغيل كان يفشل دائماً عند اختيار «dx» كمحوّل للكود.
 
 ## Star3D 0.6.7 Beta
 

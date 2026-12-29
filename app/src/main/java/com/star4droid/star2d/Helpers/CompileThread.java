@@ -387,7 +387,8 @@ public class CompileThread extends Thread {
 		java.io.ByteArrayOutputStream log = new java.io.ByteArrayOutputStream();
 		com.android.dx.command.dexer.DxContext ctx = new com.android.dx.command.dexer.DxContext(log, log);
 		com.android.dx.command.dexer.Main.Arguments a = new com.android.dx.command.dexer.Main.Arguments(ctx);
-		a.parseFlags(new String[]{ "--min-sdk-version=24", "--output=" + new java.io.File(out, "classes.dex").getAbsolutePath(), jar.getAbsolutePath() });
+		a.parseFlags(new String[]{ "--min-sdk-version=24", "--output=" + new java.io.File(out, "classes.dex").getAbsolutePath() });
+		a.fileNames = new String[]{ jar.getAbsolutePath() }; // parseFlags reads the options only: dx stopped with a NullPointerException
 		int r = new com.android.dx.command.dexer.Main(ctx).runDx(a);
 		if(r != 0){
 			String text = log.toString("UTF-8").trim();
